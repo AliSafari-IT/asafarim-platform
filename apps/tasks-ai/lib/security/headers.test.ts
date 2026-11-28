@@ -29,6 +29,12 @@ describe("contentSecurityPolicy", () => {
     expect(csp).not.toContain("'strict-dynamic'");
   });
 
+  it("lets the Umami Cloud tracker load and report page views", () => {
+    const csp = contentSecurityPolicy({ nonce: "abc" });
+    expect(csp).toMatch(/script-src [^;]*https:\/\/cloud\.umami\.is/);
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/gateway\.umami\.is/);
+  });
+
   it("allows https: images so cross-origin avatars load", () => {
     expect(contentSecurityPolicy()).toContain("img-src 'self' data: blob: https:");
   });

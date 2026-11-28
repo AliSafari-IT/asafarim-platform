@@ -20,6 +20,7 @@ import {
   getPlatformLinks,
   toAppSwitcherLinks,
 } from "@asafarim/ui";
+import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "@asafarim/country-language-selector/styles.css";
 import "./resumatch.css";
@@ -97,6 +98,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             default for sustained reading. The toggle still wins, and its
             choice persists. */}
         <ThemeScript defaultTheme="light" />
+        <UmamiScript />
       </head>
       <body className="antialiased">
         <I18nProvider initialLocale={initialLocale} dictionaries={resumatchDictionaries}>

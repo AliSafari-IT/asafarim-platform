@@ -8,6 +8,7 @@ import type {} from "@asafarim/auth/types";
 import { ThemeProvider, ThemeToggle } from "@asafarim/theme-toggle";
 import { ThemeScript } from "@asafarim/theme-toggle/script";
 import { AppShell, AppSwitcher, TopNav, getPlatformLinks, toAppSwitcherLinks } from "@asafarim/ui";
+import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "./labs.css";
 
@@ -55,11 +56,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Labs hangs dark by default, same as TimelineAI's workbench-adjacent
             mood — the light palette only applies once the user picks it. */}
         <ThemeScript defaultTheme="dark" />
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="e7efaf01-0f6e-466a-98d5-05cd9bf580e5"
-        />
+        <UmamiScript />
       </head>
       <body className="antialiased">
         <ThemeProvider defaultTheme="dark">

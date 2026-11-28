@@ -25,6 +25,7 @@ import {
 import { site } from "../content/site";
 import { primaryNavItems } from "../lib/nav";
 import { hasListedTools } from "../lib/tools/catalogue";
+import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "@asafarim/country-language-selector/styles.css";
 
@@ -86,11 +87,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="e7efaf01-0f6e-466a-98d5-05cd9bf580e5"
-        />
+        <UmamiScript />
       </head>
       <body data-app="web">
         <I18nProvider initialLocale={initialLocale}>
