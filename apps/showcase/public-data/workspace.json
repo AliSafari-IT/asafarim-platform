@@ -16,10 +16,10 @@
       "kind": "app",
       "folder": "apps/admin",
       "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
-      "sha": "b1959196",
-      "date": "2026-11-11",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-04",
-      "commits": 106,
+      "commits": 107,
       "dependents": 0
     },
     {
@@ -49,10 +49,10 @@
       "kind": "app",
       "folder": "apps/appbuilder",
       "description": "ASafariM AppBuilder - metadata-driven AI application factory (appbuilder.asafarim.com)",
-      "sha": "44adb469",
-      "date": "2026-10-26",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-21",
-      "commits": 119,
+      "commits": 120,
       "dependents": 0
     },
     {
@@ -148,10 +148,10 @@
       "kind": "app",
       "folder": "apps/hub",
       "description": "ASafariM Hub - logged-in user dashboard (hub.asafarim.com)",
-      "sha": "44adb469",
-      "date": "2026-10-26",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-04",
-      "commits": 88,
+      "commits": 89,
       "dependents": 0
     },
     {
@@ -159,10 +159,10 @@
       "kind": "app",
       "folder": "apps/labs",
       "description": "ASafariM Labs - experimental workbench for what's being explored next (labs.asafarim.com)",
-      "sha": "44adb469",
-      "date": "2026-10-26",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-08-12",
-      "commits": 23,
+      "commits": 24,
       "dependents": 0
     },
     {
@@ -170,10 +170,10 @@
       "kind": "app",
       "folder": "apps/resumatch",
       "description": "ResuMatch - AI-powered CV tailoring: paste a job URL, tailor your resume to it (resumatch.asafarim.com)",
-      "sha": "0e878033",
+      "sha": "0a89e286",
       "date": "2026-11-28",
       "since": "2026-09-18",
-      "commits": 184,
+      "commits": 185,
       "dependents": 0
     },
     {
@@ -214,10 +214,10 @@
       "kind": "app",
       "folder": "apps/showcase",
       "description": "ASafariM Showcase - public demos and portfolio experiments (showcase.asafarim.com)",
-      "sha": "ce028755",
-      "date": "2026-11-21",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-04",
-      "commits": 508,
+      "commits": 509,
       "dependents": 0
     },
     {
@@ -236,10 +236,10 @@
       "kind": "app",
       "folder": "apps/tasks-ai",
       "description": "TasksAI - AI-native work execution: scattered intent to trusted execution (tasks-ai.asafarim.com)",
-      "sha": "44adb469",
-      "date": "2026-10-26",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-09-06",
-      "commits": 94,
+      "commits": 95,
       "dependents": 0
     },
     {
@@ -291,10 +291,10 @@
       "kind": "package",
       "folder": "packages/ui",
       "description": "ASafariM Platform design system: tokens, brand, and creative building blocks",
-      "sha": "3b405b5e",
-      "date": "2026-11-21",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-04",
-      "commits": 75,
+      "commits": 76,
       "dependents": 13
     },
     {
@@ -313,10 +313,10 @@
       "kind": "app",
       "folder": "apps/web",
       "description": "Public ASafariM Digital website (asafarim.com)",
-      "sha": "f669657b",
-      "date": "2026-11-11",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-04",
-      "commits": 91,
+      "commits": 92,
       "dependents": 0
     },
     {
@@ -324,10 +324,10 @@
       "kind": "app",
       "folder": "apps/edumatch",
       "description": "",
-      "sha": "1aaa5fee",
-      "date": "2026-10-26",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-08-05",
-      "commits": 129,
+      "commits": 130,
       "dependents": 0
     },
     {
@@ -335,10 +335,10 @@
       "kind": "app",
       "folder": "apps/testora",
       "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
-      "sha": "44adb469",
-      "date": "2026-10-26",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-21",
-      "commits": 151,
+      "commits": 152,
       "dependents": 0
     },
     {
@@ -346,10 +346,10 @@
       "kind": "app",
       "folder": "apps/timelineai",
       "description": "TimelineAI: create polished, visual timelines — project, historical, roadmap, Gantt, calendar, and interactive.",
-      "sha": "44adb469",
-      "date": "2026-10-26",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-08-08",
-      "commits": 97,
+      "commits": 98,
       "dependents": 0
     },
     {
@@ -357,10 +357,10 @@
       "kind": "app",
       "folder": "apps/vionto",
       "description": "",
-      "sha": "3b405b5e",
-      "date": "2026-11-21",
+      "sha": "0a89e286",
+      "date": "2026-11-28",
       "since": "2026-07-15",
-      "commits": 145,
+      "commits": 146,
       "dependents": 0
     }
   ],

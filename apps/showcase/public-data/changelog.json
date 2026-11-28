@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-11-28",
+    "title": "Analytics: one shared Umami script for every app, now in ResuMatch and Tasks AI too",
+    "sha": "0a89e286",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/0a89e286"
+  },
+  {
     "date": "2026-11-25",
     "title": "Resumatch: edit the CV skills paragraph by hand (0.6.16)",
     "sha": "72d6db77",
@@ -112,11 +118,5 @@
     "title": "Resumatch: optional, professional CV photo",
     "sha": "bc41203b",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/bc41203b"
-  },
-  {
-    "date": "2026-11-20",
-    "title": "Resumatch: CV PDF without page chrome; contact & links on the profile",
-    "sha": "1b4a0d25",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/1b4a0d25"
   }
 ]
