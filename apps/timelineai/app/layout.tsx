@@ -21,6 +21,7 @@ import {
   toAppSwitcherLinks,
 } from "@asafarim/ui";
 import { SessionProvider } from "@/components/SessionProvider";
+import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "./globals.css";
 
@@ -90,11 +91,7 @@ export default async function RootLayout({
     <html lang="en" data-app="timelineai" suppressHydrationWarning>
       <head>
         <ThemeScript defaultTheme="system" />
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="e7efaf01-0f6e-466a-98d5-05cd9bf580e5"
-        />
+        <UmamiScript />
       </head>
       <body className="antialiased">
         <ThemeProvider defaultTheme="dark">

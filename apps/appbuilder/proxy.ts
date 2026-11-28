@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAuthProxy } from "@asafarim/auth/proxy";
+import { UMAMI_COLLECT_ORIGIN } from "@asafarim/ui/analytics";
 import { isManagedAppsDomainHost, parseManagedAppHost } from "@/lib/routing/resolveAppHost";
 
 // Sign-in is centralized on the Hub app (platform SSO) — AppBuilder has no
@@ -126,6 +127,9 @@ export async function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https: http:",
+    // The root layout's nonce'd <UmamiScript> loads under strict-dynamic and
+    // posts page views to Umami Cloud's gateway.
+    `connect-src 'self' ${UMAMI_COLLECT_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'self'",

@@ -6,6 +6,8 @@
  * connect limited to self + the configured provider origins, frame-ancestors
  * none. Report-only can be toggled while a violation baseline is gathered.
  */
+import { UMAMI_COLLECT_ORIGIN, UMAMI_SCRIPT_ORIGIN } from "@asafarim/ui/analytics";
+
 export interface CspOptions {
   /** extra origins the browser may connect to (provider APIs, etc.) */
   connectSrc?: string[];
@@ -37,8 +39,10 @@ export function contentSecurityPolicy(opts: CspOptions = {}): string {
   const scriptSrc = opts.dev
     ? [self, "'unsafe-inline'", "'unsafe-eval'", "blob:"]
     : opts.nonce
-      ? [self, `'nonce-${opts.nonce}'`, "'strict-dynamic'"]
-      : [self, "'unsafe-inline'"];
+      ? // The host is ignored under strict-dynamic (the nonce'd Umami tag
+        // loads it); it only matters to browsers without strict-dynamic.
+        [self, `'nonce-${opts.nonce}'`, "'strict-dynamic'", UMAMI_SCRIPT_ORIGIN]
+      : [self, "'unsafe-inline'", UMAMI_SCRIPT_ORIGIN];
   const directives: Record<string, string[]> = {
     "default-src": [self],
     "base-uri": [self],
@@ -52,7 +56,14 @@ export function contentSecurityPolicy(opts: CspOptions = {}): string {
     // Scripts stay locked down separately — images are not an execution sink.
     "img-src": [self, "data:", "blob:", "https:"],
     "font-src": [self, "data:"],
-    "connect-src": [self, ...(opts.dev ? ["ws:", "http:"] : []), ...(opts.connectSrc ?? [])],
+    // Umami Cloud's tracker posts page views to its gateway (see
+    // @asafarim/ui/analytics).
+    "connect-src": [
+      self,
+      ...(opts.dev ? ["ws:", "http:"] : []),
+      ...(opts.connectSrc ?? []),
+      UMAMI_COLLECT_ORIGIN,
+    ],
     "worker-src": [self, "blob:"],
     "manifest-src": [self],
     // Only meaningful over https; on a localhost dev origin it just noisily

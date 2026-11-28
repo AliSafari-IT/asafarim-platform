@@ -22,6 +22,7 @@ import {
   getPlatformLinks,
   toAppSwitcherLinks,
 } from "@asafarim/ui";
+import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "@asafarim/country-language-selector/styles.css";
 
@@ -48,11 +49,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* The Gallery hangs dark by default; the light mood in tokens.css
             only applies once the user picks it. */}
         <ThemeScript defaultTheme="dark" />
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="e7efaf01-0f6e-466a-98d5-05cd9bf580e5"
-        />
+        <UmamiScript />
       </head>
       <body data-app="showcase">
         <ThemeProvider defaultTheme="dark">

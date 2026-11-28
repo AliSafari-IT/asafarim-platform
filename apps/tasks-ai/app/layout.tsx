@@ -16,6 +16,7 @@ import {
   getPlatformLinks,
   toAppSwitcherLinks,
 } from "@asafarim/ui";
+import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "./tasks-ai.css";
 import { ServiceWorker } from "../components/pwa/ServiceWorker";
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en" data-app="tasks-ai" suppressHydrationWarning>
       <head>
         <ThemeScript defaultTheme="light" nonce={nonce} />
+        <UmamiScript nonce={nonce} />
       </head>
       <body className="antialiased">
         <a href="#ta-main" className="ta-skip">Skip to main content</a>

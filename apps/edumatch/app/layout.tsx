@@ -7,6 +7,7 @@ import { EduFooter } from "@/components/EduFooter";
 import { I18nProvider } from "@asafarim/shared-i18n";
 import { resolveLocaleFromCookie } from "@asafarim/shared-i18n/server";
 import { edumatchDictionaries } from "@/lib/i18n-dictionaries";
+import { UmamiScript } from "@asafarim/ui/analytics";
 // @asafarim/ui/styles.css must load before ./globals.css: its base.css sets
 // an unscoped `body { color: var(--ink); background-color: var(--bg) }` for
 // apps that opt into the shared `data-app` mood system. EduMatch uses its
@@ -56,11 +57,7 @@ export default async function RootLayout({
       data-theme={initialTheme}
     >
       <head>
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="e7efaf01-0f6e-466a-98d5-05cd9bf580e5"
-        />
+        <UmamiScript />
       </head>
       <body className="flex min-h-screen flex-col bg-[var(--color-bg)] text-[var(--color-text)] antialiased">
         <I18nProvider

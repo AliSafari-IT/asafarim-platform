@@ -1,3 +1,4 @@
+import { UmamiScript } from "@asafarim/ui/analytics";
 import type { Metadata } from "next";
 import { ThemeProvider } from "@asafarim/theme-toggle";
 // ThemeScript must come from the /script subpath: the main entry is a client
@@ -41,11 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeScript defaultTheme="dark" syncClass="dark" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="e7efaf01-0f6e-466a-98d5-05cd9bf580e5"
-        />
+        <UmamiScript />
       </head>
       <body data-app="testora">
         <ThemeProvider defaultTheme="dark" syncClass="dark">
