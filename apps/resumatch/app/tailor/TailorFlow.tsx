@@ -1894,6 +1894,15 @@ export function TailorFlow({ confirmedVersionId, seed = null, editSeed = null, w
                 ? `resumatch.flow.fetchFailed.${state.reasonCode}`
                 : "resumatch.flow.fetchFailed.default",
             )}</Alert>
+          {/* The site refused our server, not the candidate's browser:
+              offer the bookmarklet (lib/tailoring/browserImport.ts). */}
+          {state.reasonCode === "BOT_BLOCKED" || state.reasonCode === "HTTP_ERROR" ? (
+            <div style={{ marginTop: "0.5rem" }}>
+              <Link href="/tailor/import" className="rx-link">
+                {t("resumatch.flow.fetchFailed.sendFromBrowser")}
+              </Link>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
