@@ -1,6 +1,6 @@
 {
   "name": "@asafarim/labs",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "ASafariM Labs - experimental workbench for what's being explored next (labs.asafarim.com)",
   "scripts": {

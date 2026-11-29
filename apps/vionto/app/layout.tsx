@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={initialLocale} data-theme={theme} style={{ colorScheme: theme }} suppressHydrationWarning>
       <head>
-        <UmamiScript />
+        <UmamiScript app="vionto" />
       </head>
       <body className="flex min-h-screen flex-col">
         <script

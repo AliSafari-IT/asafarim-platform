@@ -1,6 +1,6 @@
 {
   "name": "@asafarim/showcase",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "ASafariM Showcase - public demos and portfolio experiments (showcase.asafarim.com)",
   "scripts": {

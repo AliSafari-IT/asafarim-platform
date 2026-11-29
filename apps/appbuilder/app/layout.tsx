@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <ThemeScript defaultTheme="system" nonce={nonce} />
-        <UmamiScript nonce={nonce} />
+        <UmamiScript app="appbuilder" nonce={nonce} />
       </head>
       <body data-app="appbuilder">
         <ThemeProvider defaultTheme="light">

@@ -56,7 +56,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* Hub keeps its Mission Control dark as the default; the light mood
             in tokens.css only applies once the user picks it. */}
         <ThemeScript defaultTheme="dark" />
-        <UmamiScript />
+        <UmamiScript app="hub" />
       </head>
       <body data-app="hub">
         <ThemeProvider defaultTheme="dark">

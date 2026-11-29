@@ -35,7 +35,7 @@ export const privacySections: LegalSection[] = [
   },
   {
     title: "Website analytics",
-    body: "The public website uses Umami, a cookie-less analytics service, to count page views and a small set of product events (for example, that a tool ran or a result was exported). Events carry only the tool name, version, mode, and outcome category, never your text, results, email, or IP address.",
+    body: "The public website and apps use Umami, a cookie-less analytics service that we run on our own server (analytics.asafarim.site), to count page views and a small set of product events (for example, that a tool ran or a result was exported). Events carry only the tool name, version, mode, and outcome category, never your text, results, email, or IP address. The statistics stay on our server and are not shared.",
   },
   {
     title: "Where data lives",

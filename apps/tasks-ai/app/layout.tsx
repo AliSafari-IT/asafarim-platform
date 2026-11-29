@@ -71,7 +71,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en" data-app="tasks-ai" suppressHydrationWarning>
       <head>
         <ThemeScript defaultTheme="light" nonce={nonce} />
-        <UmamiScript nonce={nonce} />
+        <UmamiScript app="tasks-ai" nonce={nonce} />
       </head>
       <body className="antialiased">
         <a href="#ta-main" className="ta-skip">Skip to main content</a>

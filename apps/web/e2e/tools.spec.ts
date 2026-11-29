@@ -42,7 +42,7 @@ const TOOLS = [
 
 test.beforeEach(async ({ page }) => {
   // Analytics unavailable in every test: the tools must not depend on it.
-  await page.route("https://cloud.umami.is/**", (route) => route.abort());
+  await page.route("https://analytics.asafarim.site/**", (route) => route.abort());
 });
 
 /** Presses Tab until `target` has focus: a real keyboard traversal, not a programmatic focus. */

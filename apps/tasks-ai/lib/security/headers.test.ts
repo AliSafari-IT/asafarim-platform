@@ -29,10 +29,10 @@ describe("contentSecurityPolicy", () => {
     expect(csp).not.toContain("'strict-dynamic'");
   });
 
-  it("lets the Umami Cloud tracker load and report page views", () => {
+  it("lets the Umami tracker load from and report page views to analytics.asafarim.site", () => {
     const csp = contentSecurityPolicy({ nonce: "abc" });
-    expect(csp).toMatch(/script-src [^;]*https:\/\/cloud\.umami\.is/);
-    expect(csp).toMatch(/connect-src [^;]*https:\/\/gateway\.umami\.is/);
+    expect(csp).toMatch(/script-src [^;]*https:\/\/analytics\.asafarim\.site/);
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/analytics\.asafarim\.site/);
   });
 
   it("allows https: images so cross-origin avatars load", () => {

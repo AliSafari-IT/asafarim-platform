@@ -87,7 +87,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
-        <UmamiScript />
+        <UmamiScript app="web" />
       </head>
       <body data-app="web">
         <I18nProvider initialLocale={initialLocale}>

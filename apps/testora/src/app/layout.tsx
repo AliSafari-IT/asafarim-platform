@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeScript defaultTheme="dark" syncClass="dark" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
-        <UmamiScript />
+        <UmamiScript app="testora" />
       </head>
       <body data-app="testora">
         <ThemeProvider defaultTheme="dark" syncClass="dark">
