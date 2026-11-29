@@ -145,11 +145,31 @@ const ASAFARIM_TASKSAI: ProjectDef = {
   ],
 };
 
+// ASafariM Knowledge (asafarim-os, learn.asafarim.site): the first app tested the QA way. No Local target. QA is a
+// copy of production with its own database and its own sign-in (asafarim-os deploy/compose.qa.yml), so it is the
+// only target where data-changing fixtures may run; production gets read-only smoke.
+export const KNOWLEDGE_PROJECT_ID = "asafarim-knowledge";
+const KNOWLEDGE_PROD_BASE = "https://learn.asafarim.site";
+const KNOWLEDGE_QA_BASE = "https://learn.qa.asafarim.site";
+
+const ASAFARIM_KNOWLEDGE: ProjectDef = {
+  id: KNOWLEDGE_PROJECT_ID,
+  name: "ASafariM · Knowledge",
+  baseUrl: KNOWLEDGE_PROD_BASE,
+  apiUrl: KNOWLEDGE_PROD_BASE,
+  brand: { productName: "Knowledge", companyName: "ASafariM Digital" },
+  targets: [
+    { slug: "qa", name: "QA", baseUrl: KNOWLEDGE_QA_BASE, apiUrl: KNOWLEDGE_QA_BASE, hubUrl: "https://id.qa.asafarim.site", allowsMutations: true },
+    { slug: "production", name: "Production (read-only)", baseUrl: KNOWLEDGE_PROD_BASE, apiUrl: KNOWLEDGE_PROD_BASE, hubUrl: "https://id.asafarim.site" },
+  ],
+};
+
 export const PROJECTS: ProjectDef[] = [
   ASAFARIM_TIMELINEAI,
   ASAFARIM_EDUMATCH,
   ASAFARIM_VIONTO,
   ASAFARIM_TASKSAI,
+  ASAFARIM_KNOWLEDGE,
 ];
 
 /** The app new catalog entries (and untagged seed bundles) belong to by default. */
