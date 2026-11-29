@@ -133,7 +133,7 @@ Automated tests (unit / integration) are not included by default — add your pr
 
 Testora is deployed as part of the ASafariM Platform using Docker Compose and Caddy:
 
-- **App container** — built from `apps/testora/Dockerfile` (Next.js standalone), proxied by Caddy at `https://testora.asafarim.com`
+- **App container** — built from `apps/testora/Dockerfile` (Next.js standalone), proxied by Caddy at `https://testora.cloud` (the old `testora.asafarim.com` redirects there)
 - **Database** — isolated PostgreSQL in Docker
 - **Auth** — shared session via `@asafarim/auth` (sign-in on Hub)
 

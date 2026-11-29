@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { auth, isAdmin } from "@asafarim/auth";
+import { isAdmin } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { db } from "@/db/client";
 import { isUniqueViolation } from "@/db/pg-error";
 import { projects, functionalRequirements } from "@/db/schema";

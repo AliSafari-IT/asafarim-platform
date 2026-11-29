@@ -32,12 +32,12 @@ import { useCanManage } from "@/components/viewer-role";
 
 type Visibility = "public" | "private";
 
-const HUB_URL = process.env.NEXT_PUBLIC_HUB_URL || "http://localhost:3001";
 
 /** Send the viewer to the platform SSO sign-in, returning to the current page. */
 function goSignIn() {
-  const callbackUrl = typeof window !== "undefined" ? window.location.href : "";
-  window.location.href = `${HUB_URL}/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`;
+  // Testora's own sign-in route (#784), back to this page afterwards.
+  const here = `${window.location.pathname}${window.location.search}`;
+  window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(here)}`;
 }
 
 interface Draft {

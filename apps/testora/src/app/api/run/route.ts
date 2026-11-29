@@ -19,7 +19,7 @@ import {
   getCapacity,
   runStore,
 } from "@/test-engine/executors/runLog";
-import { auth } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { getActiveProjectId } from "@/lib/active-project";
 import { isProjectViewable } from "@/lib/app-access";
 import { requireTester } from "@/lib/viewer-role";

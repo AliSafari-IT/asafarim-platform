@@ -496,3 +496,25 @@ export const issuesRelations = relations(issues, ({ one }) => ({
     references: [projects.id],
   }),
 }));
+
+/**
+ * Back-channel logout notices from the ASafariM identity service (#784). When
+ * someone signs out at id.asafarim.site (or an admin ends their sessions), the
+ * provider POSTs a signed logout token to /api/auth/backchannel-logout. Testora's
+ * session is a stateless JWT cookie, so it can't be deleted; instead each notice
+ * is kept here and every session check refuses a session it covers:
+ *   - with `sid`: that one identity session;
+ *   - without `sid`: every session of `sub` that started before `receivedAt`.
+ * `jti` is the logout token's id, so a replayed token is refused. Rows older than
+ * the longest Testora session are useless and are pruned on insert.
+ */
+export const authLogoutEvents = pgTable(
+  "auth_logout_events",
+  {
+    jti: text("jti").primaryKey(),
+    sub: text("sub"),
+    sid: text("sid"),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auth_logout_events_sid_idx").on(t.sid), index("auth_logout_events_sub_idx").on(t.sub)],
+);

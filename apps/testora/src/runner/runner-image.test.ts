@@ -67,13 +67,29 @@ test("testora-runner: never on asafarim_net, no env_file, hardened", () => {
   assert.match(composeService("testora"), /- asafarim_net\n\s+- testora_control\n/);
 });
 
-test("Caddy answers 404 for /internal/* on the public Testora host", () => {
+test("Caddy answers 404 for /internal/* on both public Testora hosts", () => {
+  for (const file of [
+    read("infra", "caddy", "Caddyfile"),
+    read("infra", "edge", "caddy", "sites", "asafarim-com.caddy"),
+  ]) {
+    for (const host of ["testora.cloud {", "testora.asafarim.com {"]) {
+      const site = file.slice(file.indexOf(`\n${host}`) + 1);
+      const block = site.slice(0, site.indexOf("\n}\n"));
+      assert.ok(block.startsWith(host), host);
+      assert.match(block, /@internal path \/internal \/internal\/\*\n\s+handle @internal \{\n\s+respond 404/);
+      // Handles run in order: the 404 comes before anything that reaches the app.
+      assert.ok(block.indexOf("handle @internal") < block.indexOf("reverse_proxy"), host);
+    }
+  }
+});
+
+test("testora.cloud is the main address; the old host redirects all but /api (#784)", () => {
   const caddy = read("infra", "caddy", "Caddyfile");
-  const site = caddy.slice(caddy.indexOf("testora.asafarim.com {"));
-  const block = site.slice(0, site.indexOf("\n}\n"));
-  assert.match(block, /@internal path \/internal \/internal\/\*/);
-  assert.match(block, /respond @internal 404/);
-  assert.ok(block.indexOf("respond @internal 404") < block.indexOf("reverse_proxy"));
+  const old = caddy.slice(caddy.indexOf("\ntestora.asafarim.com {") + 1);
+  const block = old.slice(0, old.indexOf("\n}\n"));
+  assert.match(block, /@api path \/api \/api\/\*\n\s+handle @api \{\n\s+reverse_proxy testora:3000/);
+  assert.match(block, /handle \{\n\s+redir https:\/\/testora\.cloud\{uri\} 301\n\s+\}/);
+  assert.match(caddy, /www\.testora\.cloud \{\n\s+redir https:\/\/testora\.cloud\{uri\} 301/);
 });
 
 test("production Caddy follows Caddyfile replacement and the deploy proves it (#733)", () => {

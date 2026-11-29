@@ -4,7 +4,6 @@ import { LogIn, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
-const HUB_URL = process.env.NEXT_PUBLIC_HUB_URL || "http://localhost:3001";
 
 /**
  * Shown in place of a private app's data when the viewer is not signed in.
@@ -13,8 +12,9 @@ const HUB_URL = process.env.NEXT_PUBLIC_HUB_URL || "http://localhost:3001";
  */
 export function LockedApp({ name }: { projectId: string; name: string }) {
   function signIn() {
-    const callbackUrl = typeof window !== "undefined" ? window.location.href : "";
-    window.location.href = `${HUB_URL}/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`;
+    // Testora's own sign-in route (#784), back to this page afterwards.
+    const here = `${window.location.pathname}${window.location.search}`;
+    window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(here)}`;
   }
 
   return (

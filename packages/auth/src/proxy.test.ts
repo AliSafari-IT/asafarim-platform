@@ -148,3 +148,37 @@ describe("createAuthProxy — authorize hook (method-aware rules)", () => {
     expect(authorize).not.toHaveBeenCalled();
   });
 });
+
+describe("createAuthProxy — an app's own session (readToken, #784)", () => {
+  const readToken = vi.fn();
+  const proxy = createAuthProxy({ publicRoutes: ["/"], signInUrl: "/sign-in", readToken });
+
+  beforeEach(() => readToken.mockReset());
+
+  it("reads the session with readToken and never the platform cookie", async () => {
+    readToken.mockResolvedValue({ sub: "user-1", roles: ["tester"] });
+    const res = await proxy(req("/dashboard"));
+    expect(res.status).toBe(200);
+    expect(readToken).toHaveBeenCalledOnce();
+    expect(getToken).not.toHaveBeenCalled();
+  });
+
+  it("sends a visitor without a session to the app's own sign-in page, on its public origin", async () => {
+    readToken.mockResolvedValue(null);
+    const res = await proxy(
+      req("/runs?x=1", { headers: { "x-forwarded-host": "testora.cloud", "x-forwarded-proto": "https" } })
+    );
+    expect(res.status).toBe(307);
+    const location = new URL(res.headers.get("location")!);
+    expect(location.origin).toBe("https://testora.cloud");
+    expect(location.pathname).toBe("/sign-in");
+    // Same origin: the callback stays a path.
+    expect(location.searchParams.get("callbackUrl")).toBe("/runs?x=1");
+  });
+
+  it("passes the roles readToken returns to authorize", async () => {
+    readToken.mockResolvedValue({ sub: "user-1", roles: ["member"] });
+    const strict = createAuthProxy({ publicRoutes: [], readToken, authorize: ({ roles }) => roles.includes("tester") });
+    expect((await strict(req("/x"))).status).toBe(403);
+  });
+});

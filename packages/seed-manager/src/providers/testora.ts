@@ -136,7 +136,7 @@ export const testoraProvider: SeedProvider = {
   },
   externalLink: {
     label: "Open Testora",
-    href: "https://testora.asafarim.com",
+    href: "https://testora.cloud",
     note: 'Seed and reconcile from Testora\'s own "Update tests" action until its catalog is extracted into a shared package.',
   },
   manifest: [

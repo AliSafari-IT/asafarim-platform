@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { auth, signOut, getAppSwitcherApps } from "@asafarim/auth";
+import { getAppSwitcherApps } from "@asafarim/auth";
+import { auth, signInHref, signOutEverywhere } from "@/lib/auth";
 import {
   AppSwitcher,
   BrandWordmark,
@@ -17,7 +18,7 @@ import { ThemeToggle } from "@asafarim/theme-toggle";
 /**
  * The shared platform header — same brand mark, app-switcher and user-menu
  * dropdowns used across web/hub/showcase/admin, so testora reads as part of
- * the ASafariM platform. Server component: reads the SSO session directly and
+ * the ASafariM platform. Server component: reads the session directly (lib/auth) and
  * signs out via a server action. testora keeps its own tool sidebar below this.
  *
  * `nav` is left empty by default — the signed-in (app) layout already has
@@ -28,7 +29,8 @@ import { ThemeToggle } from "@asafarim/theme-toggle";
 export async function PlatformHeader({ nav }: { nav?: ReactNode } = {}) {
   const session = await auth();
   const links = getPlatformLinks();
-  const signInUrl = `${links.hub}/sign-in?callbackUrl=${encodeURIComponent(`${links.testora}/`)}`;
+  // Testora's own sign-in route: on testora.cloud it signs in through the ASafariM account and stays there (#784).
+  const signInUrl = signInHref("/");
 
   return (
     <>
@@ -61,7 +63,7 @@ export async function PlatformHeader({ nav }: { nav?: ReactNode } = {}) {
             <form
               action={async () => {
                 "use server";
-                await signOut({ redirectTo: "/" });
+                await signOutEverywhere();
               }}
             >
               <Button type="submit" variant="secondary" size="sm">

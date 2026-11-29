@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { cancelRun, getRun } from "@/test-engine/executors/runLog";
 import { isAdminRole } from "@/lib/access-policy";
 import { requireTester } from "@/lib/viewer-role";

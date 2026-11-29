@@ -1,6 +1,6 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { auth } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { db } from "@/db/client";
 import { projects } from "@/db/schema";
 import { isPlatformGithubConfigured } from "@/lib/github";
