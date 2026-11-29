@@ -6,7 +6,7 @@
  * connect limited to self + the configured provider origins, frame-ancestors
  * none. Report-only can be toggled while a violation baseline is gathered.
  */
-import { UMAMI_COLLECT_ORIGIN, UMAMI_SCRIPT_ORIGIN } from "@asafarim/ui/analytics";
+import { UMAMI_COLLECT_ORIGIN, UMAMI_SCRIPT_ORIGIN } from "@asafarim/ui/analytics-origins";
 
 export interface CspOptions {
   /** extra origins the browser may connect to (provider APIs, etc.) */
