@@ -1150,8 +1150,8 @@ export function RunPanel() {
               data-testid="fixture-mutation-hint"
             >
               This fixture changes data, and {selectedTarget?.name ?? "this target"} is a live deployment, so it
-              can&apos;t run here. Pick a read-only fixture, run it on Local from a local Testora, or choose a
-              test environment target that allows data-changing fixtures.
+              can&apos;t run here. Pick a read-only fixture, or run it on the app&apos;s QA target, which allows
+              data-changing fixtures.
             </p>
           )}
           {error && running && (
