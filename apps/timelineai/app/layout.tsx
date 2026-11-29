@@ -91,7 +91,7 @@ export default async function RootLayout({
     <html lang="en" data-app="timelineai" suppressHydrationWarning>
       <head>
         <ThemeScript defaultTheme="system" />
-        <UmamiScript />
+        <UmamiScript app="timelineai" />
       </head>
       <body className="antialiased">
         <ThemeProvider defaultTheme="dark">

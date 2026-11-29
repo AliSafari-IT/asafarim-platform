@@ -56,7 +56,7 @@ export function contentSecurityPolicy(opts: CspOptions = {}): string {
     // Scripts stay locked down separately — images are not an execution sink.
     "img-src": [self, "data:", "blob:", "https:"],
     "font-src": [self, "data:"],
-    // Umami Cloud's tracker posts page views to its gateway (see
+    // Our Umami's tracker posts page views to analytics.asafarim.site (see
     // @asafarim/ui/analytics).
     "connect-src": [
       self,

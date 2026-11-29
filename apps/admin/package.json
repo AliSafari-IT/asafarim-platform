@@ -1,6 +1,6 @@
 {
   "name": "@asafarim/admin",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
   "scripts": {

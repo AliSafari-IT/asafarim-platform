@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* The Gallery hangs dark by default; the light mood in tokens.css
             only applies once the user picks it. */}
         <ThemeScript defaultTheme="dark" />
-        <UmamiScript />
+        <UmamiScript app="showcase" />
       </head>
       <body data-app="showcase">
         <ThemeProvider defaultTheme="dark">

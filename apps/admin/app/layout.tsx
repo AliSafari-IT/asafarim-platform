@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             lives here rather than in (admin) so /sign-in and /denied —
             which are outside that group — switch theme too. */}
         <ThemeScript defaultTheme="dark" />
-        <UmamiScript />
+        <UmamiScript app="admin" />
       </head>
       <body data-app="admin">
         <ThemeProvider defaultTheme="dark">

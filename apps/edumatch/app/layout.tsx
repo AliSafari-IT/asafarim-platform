@@ -57,7 +57,7 @@ export default async function RootLayout({
       data-theme={initialTheme}
     >
       <head>
-        <UmamiScript />
+        <UmamiScript app="edumatch" />
       </head>
       <body className="flex min-h-screen flex-col bg-[var(--color-bg)] text-[var(--color-text)] antialiased">
         <I18nProvider

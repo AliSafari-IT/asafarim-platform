@@ -128,7 +128,7 @@ export async function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https: http:",
     // The root layout's nonce'd <UmamiScript> loads under strict-dynamic and
-    // posts page views to Umami Cloud's gateway.
+    // posts page views to our Umami at analytics.asafarim.site.
     `connect-src 'self' ${UMAMI_COLLECT_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",

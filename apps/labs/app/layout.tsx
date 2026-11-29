@@ -56,7 +56,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Labs hangs dark by default, same as TimelineAI's workbench-adjacent
             mood — the light palette only applies once the user picks it. */}
         <ThemeScript defaultTheme="dark" />
-        <UmamiScript />
+        <UmamiScript app="labs" />
       </head>
       <body className="antialiased">
         <ThemeProvider defaultTheme="dark">

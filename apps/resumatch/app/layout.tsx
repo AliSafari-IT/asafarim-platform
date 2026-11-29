@@ -98,7 +98,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             default for sustained reading. The toggle still wins, and its
             choice persists. */}
         <ThemeScript defaultTheme="light" />
-        <UmamiScript />
+        <UmamiScript app="resumatch" />
       </head>
       <body className="antialiased">
         <I18nProvider initialLocale={initialLocale} dictionaries={resumatchDictionaries}>
