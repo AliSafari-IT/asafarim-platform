@@ -230,6 +230,19 @@ export interface FitState {
    *  (lib/tailoring/jobFit.ts), unchanged, so behaviour without an AI
    *  analysis stays as it was. An AI assessment always wins over it. */
   gate: FitGate;
+  /** The candidate's active "no" answers that no row on the shown view
+   *  carries (the analysis that listed them was deleted, or the keyword
+   *  check did not find them). They still restrict tailoring, so the panel
+   *  lists them with Undo; they are not scored. */
+  hiddenDenials: { requirementId: string; quote: string | null }[];
+}
+
+/** Active "no" answers, latest per requirement, minus requirements the
+ *  candidate marked "not a requirement". */
+function activeDenials(context: FitContext): FitAnswer[] {
+  const corrections = latestCorrections(context.corrections);
+  const removed = (id: string) => corrections.get(id)?.action === "not_requirement";
+  return [...latestAnswers(context.answers).values()].filter((a) => a.answer === "no" && !removed(a.requirementId));
 }
 
 export interface FitGate {
@@ -263,9 +276,13 @@ export async function fitState(context: FitContext): Promise<FitState> {
     : null;
   const current = assessment && !assessment.meta?.stale ? assessment : null;
   const scope = current ? null : assessJobFit(context.version.content, context.inputs.jobText);
+  const shownIds = new Set((assessment ?? keywordView).rows.map((r) => r.id));
   return {
     assessment,
     keyword: keywordView,
+    hiddenDenials: activeDenials(context)
+      .filter((a) => !shownIds.has(a.requirementId))
+      .map((a) => ({ requirementId: a.requirementId, quote: a.requirementQuote ?? null })),
     gate: current
       ? { source: "ai", lowFit: current.score.lowFit, reason: current.score.lowFitReason, keywordScore: null }
       : { source: "keyword", lowFit: scope!.level === "low", reason: scope!.level === "low" ? "keyword_scope" : null, keywordScore: scope!.score },
@@ -465,9 +482,7 @@ export async function fitForTailoring(context: FitContext): Promise<{
   // The candidate's own "no" answers hold whatever analysis is shown, so a
   // stale assessment or a keyword-only view does not lose them; a
   // requirement they marked "not a requirement" restricts nothing.
-  const corrections = latestCorrections(context.corrections);
-  const removed = (id: string) => corrections.get(id)?.action === "not_requirement";
-  const denials = [...latestAnswers(context.answers).values()].filter((a) => a.answer === "no" && !removed(a.requirementId));
+  const denials = activeDenials(context);
   const quoteById = new Map(view.rows.map((r) => [r.id, r.quote] as const));
   const gaps = new Set(view.rows.filter((r) => !r.removed && (r.judgment === "unmet" || r.judgment === "conflict")).map((r) => r.quote));
   for (const a of denials) {
