@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-11-29",
+    "title": "Testora: sign in on testora.cloud through the ASafariM account (#784, 1.1.0)",
+    "sha": "a2cdc5d7",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a2cdc5d7"
+  },
+  {
+    "date": "2026-11-29",
     "title": "Analytics: count every app on our own Umami at analytics.asafarim.site",
     "sha": "ec9de272",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ec9de272"
@@ -112,11 +118,5 @@
     "title": "Resumatch: edit and regenerate a saved CV or cover letter",
     "sha": "14d849d6",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/14d849d6"
-  },
-  {
-    "date": "2026-11-21",
-    "title": "Resumatch: use the account photo as the CV photo",
-    "sha": "7673f42c",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/7673f42c"
   }
 ]
