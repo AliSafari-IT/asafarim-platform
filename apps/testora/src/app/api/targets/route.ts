@@ -7,6 +7,7 @@ import { auth } from "@asafarim/auth";
 import { originChanges, secretsMoveDecision } from "@/lib/target-origin-change";
 import { DEFAULT_PROJECT_ID } from "@/data/projects";
 import { checkStoredUrls } from "@/lib/run-target";
+import { isAdminRole } from "@/lib/access-policy";
 
 // Target environments (Local / Remote / user-added) a run can be pointed at.
 // Built-in entries are seeded per app by seedDatabase(); this route also lets the
@@ -41,6 +42,7 @@ export async function GET(request: Request) {
       apiUrl: t.apiUrl,
       hubUrl: t.hubUrl,
       seeded: t.seeded,
+      allowsMutations: t.allowsMutations,
       runnable: verdicts[i] === null,
       unrunnableReason: verdicts[i]?.body.error ?? null,
     })),
@@ -57,14 +59,30 @@ const createSchema = z.object({
   baseUrl: urlField,
   apiUrl: urlField,
   hubUrl: hubField.optional(),
+  allowsMutations: z.boolean().optional(),
 });
+
+// Opting a target in to data-changing fixtures is an admin decision about a
+// deployment the admin owns (#701): refuse it from anyone else, whatever the
+// proxy already allows.
+async function mutationOptInDenied(allowsMutations: boolean | undefined) {
+  if (allowsMutations !== true) return null;
+  const session = await auth();
+  if (isAdminRole(session?.user?.roles ?? [])) return null;
+  return NextResponse.json(
+    { error: "Only an admin can let a target run data-changing fixtures.", code: "MUTATION_OPT_IN_ADMIN_ONLY" },
+    { status: 403 },
+  );
+}
 
 export async function POST(request: Request) {
   const parsed = createSchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
-  const { projectId, name, baseUrl, apiUrl, hubUrl } = parsed.data;
+  const { projectId, name, baseUrl, apiUrl, hubUrl, allowsMutations } = parsed.data;
+  const optInDenied = await mutationOptInDenied(allowsMutations);
+  if (optInDenied) return optInDenied;
   // Saved targets are what testers run against — hold them to the network policy.
   const blocked = await checkStoredUrls([baseUrl, apiUrl, hubUrl]);
   if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
@@ -73,7 +91,17 @@ export async function POST(request: Request) {
   try {
     const [target] = await db
       .insert(targetEnvironments)
-      .values({ id, projectId, name, baseUrl, apiUrl, hubUrl: hubUrl ?? null, seeded: false, sortOrder: 0 })
+      .values({
+        id,
+        projectId,
+        name,
+        baseUrl,
+        apiUrl,
+        hubUrl: hubUrl ?? null,
+        allowsMutations: allowsMutations === true,
+        seeded: false,
+        sortOrder: 0,
+      })
       .returning();
     return NextResponse.json({ target }, { status: 201 });
   } catch {
@@ -87,12 +115,18 @@ const updateSchema = z
     baseUrl: urlField.optional(),
     apiUrl: urlField.optional(),
     hubUrl: hubField.optional(),
+    allowsMutations: z.boolean().optional(),
     // #713: required to move a target with stored secrets to another origin.
     confirmSecretsMove: z.boolean().optional(),
     secretsAction: z.enum(["keep", "clear"]).optional(),
   })
   .refine(
-    (v) => v.name !== undefined || v.baseUrl !== undefined || v.apiUrl !== undefined || v.hubUrl !== undefined,
+    (v) =>
+      v.name !== undefined ||
+      v.baseUrl !== undefined ||
+      v.apiUrl !== undefined ||
+      v.hubUrl !== undefined ||
+      v.allowsMutations !== undefined,
     { message: "Nothing to update" },
   );
 
@@ -108,6 +142,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
   const { confirmSecretsMove, secretsAction, ...fields } = parsed.data;
+  const optInDenied = await mutationOptInDenied(fields.allowsMutations);
+  if (optInDenied) return optInDenied;
   const blocked = await checkStoredUrls([fields.baseUrl, fields.apiUrl, fields.hubUrl]);
   if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
 
@@ -144,6 +180,20 @@ export async function PATCH(request: Request) {
       .returning();
     if (!row) return { kind: "not-found" as const };
     if (decision.clearSecrets) await tx.delete(targetSecrets).where(eq(targetSecrets.targetId, id));
+    // Audit turning data-changing fixtures on or off, like an origin move.
+    if (fields.allowsMutations !== undefined && fields.allowsMutations !== existing.allowsMutations) {
+      await tx.insert(targetChanges).values({
+        id: crypto.randomUUID(),
+        targetId: id,
+        projectId: existing.projectId,
+        field: "allowsMutations",
+        fromOrigin: String(existing.allowsMutations),
+        toOrigin: String(fields.allowsMutations),
+        secretsAction: "none",
+        userId: session?.user?.id ?? null,
+        userName: session?.user?.name ?? session?.user?.email ?? null,
+      });
+    }
     if (changes.length > 0) {
       await tx.insert(targetChanges).values(
         changes.map((change) => ({

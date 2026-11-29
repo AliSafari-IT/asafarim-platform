@@ -24,7 +24,8 @@ import { hubSsoLoginScript } from "./hub-sso";
  * Fixtures use relative paths, so the run's target decides the origin; the
  * requirement root defaults to Local, so a run with no target never lands on
  * production. Records a run creates carry a unique "[run:<tag>]" title prefix;
- * `tasks-ai test-data prune-runs` removes abandoned ones.
+ * the journey archives its own task when it ends (pass or fail), and
+ * `tasks-ai test-data prune-runs` removes archived and abandoned ones.
  */
 export const tasksaiFR: FunctionalRequirementDefinition = {
   id: TASKSAI_PROJECT_ID,
@@ -221,6 +222,8 @@ const dailyWorkJourney: TestCaseDefinition = {
     "const tag = '[run:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + ']';",
     "const title = tag + ' Daily work capture';",
     "console.log('[testora] TasksAI daily work: ' + title + ' in ' + ws);",
+    "let createdId = null;",
+    "try {",
     "",
     "// 1. Capture from My Work.",
     "await t.navigateTo(appOrigin + '/w/' + ws + '/my-work');",
@@ -256,6 +259,7 @@ const dailyWorkJourney: TestCaseDefinition = {
     "  await t.wait(500);",
     "}",
     "await t.expect(mine).ok('My Work API does not list the task');",
+    "createdId = mine.id;",
     "const todayLocal = await t.eval(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });",
     "await t.expect(String(mine.dueDate).slice(0, 10)).eql(todayLocal, 'expected due today (' + todayLocal + '), got ' + mine.dueDate);",
     "await t.expect(mine.completedAt).eql(null, 'must not be completed yet');",
@@ -287,6 +291,26 @@ const dailyWorkJourney: TestCaseDefinition = {
     "await t.expect(Selector('button').withExactText(title).exists).notOk('a completed task must not stay on My Work');",
     "const after = await api('/api/v1/workspaces/' + ws + '/my-work');",
     "await t.expect((after.body.data || []).some(x => x.title === title)).notOk('My Work API still lists the completed task');",
+    "",
+    "} finally {",
+    "  // Clean up after ourselves, pass or fail: archive the task this run made",
+    "  // (members may). `tasks-ai test-data prune-runs` removes the archived row.",
+    "  try {",
+    "    if (!createdId) {",
+    "      for (const q of ['?inbox=true&limit=100', '?limit=100']) {",
+    "        const list = await api('/api/v1/workspaces/' + ws + '/tasks' + q);",
+    "        const hit = (list.body && list.body.data || []).find(x => x.title === title);",
+    "        if (hit) { createdId = hit.id; break; }",
+    "      }",
+    "    }",
+    "    if (createdId) {",
+    "      const res = await api('/api/v1/workspaces/' + ws + '/tasks/' + createdId, { method: 'DELETE' });",
+    "      console.log('[testora] cleanup: archived ' + title + ' (status ' + res.status + ')');",
+    "    }",
+    "  } catch (cleanupError) {",
+    "    console.log('[testora] cleanup failed for ' + title + ': ' + (cleanupError && cleanupError.message));",
+    "  }",
+    "}",
     "",
   ].join("\n"),
 };

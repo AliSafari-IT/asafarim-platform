@@ -22,6 +22,11 @@ export interface TargetDef {
   apiUrl: string;
   /** The Hub this deployment signs in through (null/omitted = no Hub SSO). */
   hubUrl?: string | null;
+  /**
+   * Data-changing (`destructive`) fixtures may run here even though it is a
+   * web deployment. Only for an isolated test environment, never production.
+   */
+  allowsMutations?: boolean;
 }
 
 export interface ProjectDef {
@@ -133,6 +138,7 @@ const ASAFARIM_TASKSAI: ProjectDef = {
             baseUrl: TASKSAI_TEST_BASE,
             apiUrl: TASKSAI_TEST_BASE,
             hubUrl: TASKSAI_TEST_HUB,
+            allowsMutations: true,
           },
         ]
       : []),

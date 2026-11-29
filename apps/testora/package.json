@@ -1,6 +1,6 @@
 {
   "name": "testora",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
   "author": "Ali Safari <asafarim@gmail.com>",
   "license": "MIT",

@@ -1,0 +1,1 @@
+ALTER TABLE "target_environments" ADD COLUMN "allows_mutations" boolean DEFAULT false NOT NULL;

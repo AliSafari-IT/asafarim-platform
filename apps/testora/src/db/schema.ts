@@ -245,6 +245,11 @@ export const targetEnvironments = pgTable("target_environments", {
   // local Hub, Remote's the production one. Exposed to specs per run as
   // TESTORA_TARGET_HUB_URL (#700). Null = the app doesn't use Hub SSO.
   hubUrl: text("hub_url"),
+  // Whether data-changing (`destructive`) fixtures may run against this target
+  // when it is a web deployment. Local targets always may. Built-ins take it
+  // from code (TargetDef.allowsMutations); only an isolated test environment
+  // sets it. Raw URL overrides never carry it.
+  allowsMutations: boolean("allows_mutations").notNull().default(false),
   // Built-in (reconciled from code on each seed) vs user-added (kept as-is).
   seeded: boolean("seeded").notNull().default(false),
   // Orders the dropdown; seeded entries come first in their defined order.
