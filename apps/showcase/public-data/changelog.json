@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-11-29",
+    "title": "Analytics: count every app on our own Umami at analytics.asafarim.site",
+    "sha": "ec9de272",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ec9de272"
+  },
+  {
     "date": "2026-11-28",
     "title": "Analytics: one shared Umami script for every app, now in ResuMatch and Tasks AI too",
     "sha": "0a89e286",
@@ -112,11 +118,5 @@
     "title": "Resumatch: use the account photo as the CV photo",
     "sha": "7673f42c",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/7673f42c"
-  },
-  {
-    "date": "2026-11-20",
-    "title": "Resumatch: optional, professional CV photo",
-    "sha": "bc41203b",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/bc41203b"
   }
 ]
