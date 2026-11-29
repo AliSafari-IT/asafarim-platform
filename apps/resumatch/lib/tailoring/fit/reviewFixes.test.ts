@@ -135,3 +135,56 @@ describe("questions for partly supported essential conditions", () => {
     expect(quotes).toContain("French at C1 level");
   });
 });
+
+/** #974 review fixes. */
+describe("names and phone numbers in structured values and other formats", () => {
+  const RUBY = parseProfileContent({
+    fullName: "Ruby Martens",
+    phone: "+32 470 12 34 56",
+    headline: "Developer",
+    summary: "Ruby Martens builds web apps.",
+    skills: [{ name: "Ruby" }, { name: "Rails" }],
+  });
+
+  it("keeps a skill that equals a name part, masks the name in prose", () => {
+    const job = "Backend developer\nRequirements:\n- Ruby\n- Rails\n- Postgres";
+    const inputs = buildFitInputs({ profile: RUBY, rawJobText: job, evidence: NO_EVIDENCE });
+    expect(inputs.sources.find((s) => s.id === "skills")?.text).toContain("Ruby");
+    expect(inputs.sources.find((s) => s.id === "summary")?.text).toBe("[the candidate] builds web apps.");
+    expect(inputs.sourcesText).toMatch(/\[skills\][^\n]*Ruby/);
+    expect(inputs.sourcesText).not.toMatch(/Ruby Martens|Martens/);
+  });
+
+  it("masks the profile phone however it is written", () => {
+    const redact = contactRedactor(RUBY);
+    for (const written of ["+32470123456", "+32 (0)470 12 34 56", "0470/12.34.56", "0032 470-123-456", "470 123 456"]) {
+      expect(redact(`call ${written} today`), written).toBe("call [contact] today");
+    }
+    // Other numbers stay.
+    expect(redact("since 2019, 12 people")).toBe("since 2019, 12 people");
+  });
+});
+
+describe("validation rules are part of the fingerprint", () => {
+  it("a new validation version gives a different fingerprint for the same inputs", async () => {
+    const { vi } = await import("vitest");
+    const input = {
+      workspaceId: "w",
+      targetJobId: "j",
+      profileVersionId: "v",
+      jobFingerprint: "f",
+      evidenceRevisionIds: [],
+      method: "ai" as const,
+      provider: "p",
+      model: "m",
+      promptVersion: "x",
+    };
+    const { fitInputFingerprint } = await import("./inputs");
+    const current = fitInputFingerprint(input);
+    vi.resetModules();
+    vi.doMock("./contract", async (orig) => ({ ...(await orig<typeof import("./contract")>()), FIT_VALIDATION_VERSION: "fit_validation@1" }));
+    const older = (await import("./inputs")).fitInputFingerprint(input);
+    vi.doUnmock("./contract");
+    expect(older).not.toBe(current);
+  });
+});

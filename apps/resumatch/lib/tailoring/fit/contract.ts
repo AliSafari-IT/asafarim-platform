@@ -22,6 +22,12 @@ import { z } from "zod";
  */
 
 export const FIT_CONTRACT_VERSION = "fit_assessment@1";
+/** How model output is checked and what sources it is checked against
+ *  (validate.ts, inputs.ts). Part of the input fingerprint: a stored
+ *  assessment checked under older rules shows as out of date, so a fix
+ *  there reaches every job. Bump it with any such change.
+ *  @2 (0.7.9): degree met by level, contact masking in sources. */
+export const FIT_VALIDATION_VERSION = "fit_validation@2";
 
 export const FIT_PRIORITIES = ["required", "preferred", "unclear"] as const;
 export type FitPriority = (typeof FIT_PRIORITIES)[number];
