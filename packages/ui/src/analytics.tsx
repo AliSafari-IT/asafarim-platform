@@ -25,10 +25,14 @@
  * the tracker posts to the host it was loaded from.
  */
 
-export const UMAMI_ORIGIN = "https://analytics.asafarim.site";
-export const DEFAULT_UMAMI_SCRIPT_URL = `${UMAMI_ORIGIN}/script.js`;
-export const UMAMI_SCRIPT_ORIGIN = UMAMI_ORIGIN;
-export const UMAMI_COLLECT_ORIGIN = UMAMI_ORIGIN;
+import { DEFAULT_UMAMI_SCRIPT_URL } from "./analytics-origins";
+
+export {
+  DEFAULT_UMAMI_SCRIPT_URL,
+  UMAMI_COLLECT_ORIGIN,
+  UMAMI_ORIGIN,
+  UMAMI_SCRIPT_ORIGIN,
+} from "./analytics-origins";
 
 /** Every platform app's Umami website: its fixed id and the domain it counts on. */
 export const UMAMI_WEBSITES = {

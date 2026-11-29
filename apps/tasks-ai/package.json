@@ -1,6 +1,6 @@
 {
   "name": "@asafarim/tasks-ai",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "TasksAI - AI-native work execution: scattered intent to trusted execution (tasks-ai.asafarim.com)",
   "type": "module",
