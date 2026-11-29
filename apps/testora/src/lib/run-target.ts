@@ -31,6 +31,8 @@ export interface StoredTarget {
   baseUrl: string;
   apiUrl: string;
   hubUrl?: string | null;
+  /** Data-changing fixtures may run here (target_environments.allows_mutations). */
+  allowsMutations?: boolean;
 }
 
 /** A URL set already stored for a project (a target, or the project's own URLs). */
@@ -51,6 +53,12 @@ export interface ResolvedRunTarget {
   hubUrl?: string;
   /** The stored target's name, for the run log. */
   targetName?: string;
+  /**
+   * The stored target allows data-changing fixtures. Only ever true when the
+   * request named the target by `targetId`, read from the same row as the
+   * URLs; a raw-URL match never carries it.
+   */
+  allowsMutations?: boolean;
 }
 
 export type RunTargetResult =
@@ -108,6 +116,7 @@ export async function resolveRunTarget(
           apiUrl: stored.apiUrl,
           ...(stored.hubUrl ? { hubUrl: stored.hubUrl } : {}),
           targetName: stored.name,
+          allowsMutations: stored.allowsMutations === true,
         },
       };
     }

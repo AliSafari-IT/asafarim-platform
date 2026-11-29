@@ -51,8 +51,23 @@ test("a tester runs via targetId: the stored row's URLs are used", async () => {
       baseUrl: "https://tlai.asafarim.com",
       apiUrl: "https://tlai.asafarim.com/api",
       targetName: "Remote",
+      allowsMutations: false,
     },
   });
+});
+
+test("allowsMutations comes from the explicitly named target's row, never from a raw-URL match", async () => {
+  const qa: StoredTarget = { ...TARGETS[0]!, id: "asafarim-timelineai:qa", name: "QA", allowsMutations: true };
+  const ctx = {
+    ...context(true),
+    findTarget: async (id: string) => (id === qa.id ? qa : undefined),
+    storedUrlPairs: async () => [{ id: qa.id, baseUrl: qa.baseUrl, apiUrl: qa.apiUrl }],
+  };
+  const named = await resolveRunTarget({ targetId: qa.id }, ctx);
+  assert.equal(named.ok && named.target.allowsMutations, true);
+  const raw = await resolveRunTarget({ baseUrl: qa.baseUrl, apiUrl: qa.apiUrl }, ctx);
+  assert.equal(raw.ok, true);
+  assert.notEqual(raw.ok && raw.target.allowsMutations, true);
 });
 
 test("a non-admin run with a raw URL is refused with 403", async () => {

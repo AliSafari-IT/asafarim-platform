@@ -177,6 +177,8 @@ export async function POST(request: Request) {
     return NextResponse.json(resolved.body, { status: resolved.status });
   }
   const { baseUrl, apiUrl, hubUrl, targetName, targetId } = resolved.target;
+  // From the same target row as the URLs, and only for an explicit targetId.
+  const targetAllowsMutations = resolved.target.allowsMutations === true;
   // The target's test credentials (#702), decrypted server-side for this run
   // only; they reach the spec as its process.env / {{NAME}} placeholders.
   const secrets = targetId ? await loadTargetSecrets(targetId) : {};
@@ -223,14 +225,6 @@ export async function POST(request: Request) {
   // target is an isolated test environment that allows them. Judged per
   // fixture on where it will actually point (its retargeted page origin and
   // the API), since the seeds' own URLs are production (#701).
-  const targetAllowsMutations = targetId
-    ? (
-        await db.query.targetEnvironments.findFirst({
-          where: eq(targetEnvironments.id, targetId),
-          columns: { allowsMutations: true },
-        })
-      )?.allowsMutations === true
-    : false;
   const blocked = (unit: RunUnit) => mutationBlocked(unit, apiUrl, targetAllowsMutations);
   const skippedDestructive = runnableUnits.filter(blocked).map((unit) => unit.fixture.title);
   if (skippedDestructive.length > 0) {
