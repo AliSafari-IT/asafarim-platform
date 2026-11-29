@@ -236,10 +236,10 @@
       "kind": "app",
       "folder": "apps/tasks-ai",
       "description": "TasksAI - AI-native work execution: scattered intent to trusted execution (tasks-ai.asafarim.com)",
-      "sha": "ec9de272",
+      "sha": "5a1837d1",
       "date": "2026-11-29",
       "since": "2026-09-06",
-      "commits": 96,
+      "commits": 97,
       "dependents": 0
     },
     {
@@ -291,10 +291,10 @@
       "kind": "package",
       "folder": "packages/ui",
       "description": "ASafariM Platform design system: tokens, brand, and creative building blocks",
-      "sha": "ec9de272",
+      "sha": "5a1837d1",
       "date": "2026-11-29",
       "since": "2026-07-04",
-      "commits": 77,
+      "commits": 78,
       "dependents": 13
     },
     {
