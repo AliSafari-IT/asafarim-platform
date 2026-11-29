@@ -3,7 +3,7 @@ import { z } from "zod";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { targetChanges, targetEnvironments, targetSecrets } from "@/db/schema";
-import { auth } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { originChanges, secretsMoveDecision } from "@/lib/target-origin-change";
 import { DEFAULT_PROJECT_ID } from "@/data/projects";
 import { checkStoredUrls } from "@/lib/run-target";

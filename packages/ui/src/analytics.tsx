@@ -41,7 +41,7 @@ export const UMAMI_WEBSITES = {
   showcase: { id: "1c958ee1-74d5-411f-91c2-453de6e4302b", domain: "showcase.asafarim.com" },
   admin: { id: "61402a29-ef92-4414-9b43-0472237a1d4d", domain: "admin.asafarim.com" },
   vionto: { id: "522d9643-858e-4761-a052-39323462003e", domain: "vionto.asafarim.com" },
-  testora: { id: "84fa1b4e-61a8-4fbe-b882-a46a1baa22bb", domain: "testora.asafarim.com" },
+  testora: { id: "84fa1b4e-61a8-4fbe-b882-a46a1baa22bb", domain: "testora.cloud" },
   appbuilder: { id: "b7dfce7f-59f4-4955-8880-3afb03ce4d87", domain: "appbuilder.asafarim.com" },
   edumatch: { id: "f022c519-0c3d-442c-9ab3-34ae90b46b48", domain: "edumatch.asafarim.com" },
   timelineai: { id: "f1cfe6cc-db77-44b8-bb22-51e97c5a8c42", domain: "tlai.asafarim.com" },

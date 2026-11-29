@@ -1,7 +1,8 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
-import { auth, isAdmin } from "@asafarim/auth";
+import { isAdmin } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { db } from "@/db/client";
 import { getActiveProjectId } from "@/lib/active-project";
 import { WorkbenchImport } from "@/components/import/workbench-import";

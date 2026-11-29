@@ -183,6 +183,13 @@
       "when": 1795967860566,
       "tag": "0025_target_allows_mutations",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795988093046,
+      "tag": "0026_auth_logout_events",
+      "breakpoints": true
     }
   ]
 }

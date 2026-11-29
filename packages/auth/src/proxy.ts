@@ -42,6 +42,20 @@ interface AuthProxyOptions {
     method: string;
     roles: string[];
   }) => boolean;
+  /**
+   * Reads the session from the request instead of the platform's shared
+   * `.asafarim.com` cookie. For an app that signs people in on its own domain
+   * (Testora on testora.cloud, #784) with its own host-only cookie. Return
+   * null for "not signed in". Apps that don't pass it behave exactly as before.
+   */
+  readToken?: (req: NextRequest) => Promise<ProxyToken | null>;
+}
+
+/** What the proxy needs from a session token. */
+export interface ProxyToken {
+  sub?: string | null;
+  roles?: unknown;
+  isActive?: boolean;
 }
 
 export type AuthProxyAuthorize = NonNullable<AuthProxyOptions["authorize"]>;
@@ -52,6 +66,7 @@ export function createAuthProxy(options: AuthProxyOptions = {}) {
     signInUrl,
     roleRoutes = {},
     authorize,
+    readToken,
   } = options;
 
   return async (req: NextRequest) => {
@@ -78,32 +93,14 @@ export function createAuthProxy(options: AuthProxyOptions = {}) {
       return NextResponse.next();
 
     // Check authentication.
-    //
-    // cookieName/salt/secureCookie are pinned to match the NextAuth config in
-    // packages/auth/src/config.ts. This matters in production where the
-    // reverse proxy terminates TLS and forwards HTTP to Next.js: getToken's
-    // auto-detection would otherwise look for the non-secure cookie name
-    // while the browser actually holds `__Secure-authjs.session-token`.
-    const isProd = process.env.NODE_ENV === "production";
-    const cookieName = isProd
-      ? "__Secure-authjs.session-token"
-      : "authjs.session-token";
-    const token = await getToken({
-      req,
-      secret: process.env.AUTH_SECRET,
-      cookieName,
-      salt: cookieName,
-      secureCookie: isProd,
-    });
+    const token: ProxyToken | null = readToken
+      ? await readToken(req)
+      : await readPlatformToken(req);
     if (!token?.sub) {
       // Never redirect API calls — return 401 JSON so fetch() callers can handle it
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
-
-      const redirectUrl = signInUrl
-        ? new URL(signInUrl)
-        : new URL("/sign-in", req.nextUrl.origin);
 
       // If the sign-in page lives on a different origin (centralized SSO),
       // send an absolute callback URL so the sign-in app can bounce the
@@ -120,6 +117,9 @@ export function createAuthProxy(options: AuthProxyOptions = {}) {
         (forwardedHost ? `${forwardedProto}://${forwardedHost}` : null) ??
         process.env.AUTH_URL ??
         req.nextUrl.origin;
+
+      // A relative signInUrl ("/sign-in") is this app's own page, on its public origin.
+      const redirectUrl = new URL(signInUrl ?? "/sign-in", publicOrigin);
 
       const callbackUrl =
         redirectUrl.origin === new URL(publicOrigin).origin
@@ -156,6 +156,27 @@ export function createAuthProxy(options: AuthProxyOptions = {}) {
 
     return NextResponse.next();
   };
+}
+
+/**
+ * The platform session from the shared cookie.
+ *
+ * cookieName/salt/secureCookie are pinned to match the NextAuth config in
+ * packages/auth/src/config.ts. This matters in production where the
+ * reverse proxy terminates TLS and forwards HTTP to Next.js: getToken's
+ * auto-detection would otherwise look for the non-secure cookie name
+ * while the browser actually holds `__Secure-authjs.session-token`.
+ */
+async function readPlatformToken(req: NextRequest): Promise<ProxyToken | null> {
+  const isProd = process.env.NODE_ENV === "production";
+  const cookieName = isProd ? "__Secure-authjs.session-token" : "authjs.session-token";
+  return getToken({
+    req,
+    secret: process.env.AUTH_SECRET,
+    cookieName,
+    salt: cookieName,
+    secureCookie: isProd,
+  });
 }
 
 /**
