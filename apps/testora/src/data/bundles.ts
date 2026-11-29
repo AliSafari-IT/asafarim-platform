@@ -8,6 +8,7 @@ import { edumatchFR, edumatchSuites, edumatchFixtures, edumatchCases } from "@/d
 import { viontoFR, viontoSuites, viontoFixtures, viontoCases } from "@/data/asafarim/vionto";
 import { timelineaiFR, timelineaiSuites, timelineaiFixtures, timelineaiCases } from "@/data/asafarim/timelineai";
 import { tasksaiFR, tasksaiSuites, tasksaiFixtures, tasksaiCases } from "@/data/asafarim/tasksai";
+import { knowledgeFR, knowledgeSuites, knowledgeFixtures, knowledgeCases } from "@/data/asafarim/knowledge";
 
 /**
  * Every code-defined test catalog bundle. Dependency-free (no DB), so the
@@ -54,5 +55,13 @@ export const SEED_BUNDLES: SeedBundle[] = [
     fixtures: tasksaiFixtures,
     cases: tasksaiCases,
     projectId: "asafarim-tasks-ai",
+  },
+  {
+    // Tested on QA (everything) and production (read-only smoke) only.
+    fr: knowledgeFR,
+    suites: knowledgeSuites,
+    fixtures: knowledgeFixtures,
+    cases: knowledgeCases,
+    projectId: "asafarim-knowledge",
   },
 ];

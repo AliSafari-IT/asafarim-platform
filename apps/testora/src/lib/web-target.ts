@@ -27,3 +27,19 @@ export function isWebTarget(url: string | undefined | null): boolean {
 export function unitTargetsWeb(unit: { fixture: { baseUrl?: string } }, apiUrl?: string): boolean {
   return isWebTarget(unit.fixture.baseUrl) || (apiUrl !== undefined && isWebTarget(apiUrl));
 }
+
+/**
+ * Whether the destructive-fixture guard (#701) keeps this unit out of the run:
+ * it changes data (`metadata.destructive`), it would touch a web deployment,
+ * and the run's stored target does not allow data-changing fixtures (only an
+ * isolated test environment does — never production).
+ */
+export function mutationBlocked(
+  unit: { fixture: { baseUrl?: string; metadata?: Record<string, unknown> } },
+  apiUrl: string | undefined,
+  targetAllowsMutations: boolean,
+): boolean {
+  if (unit.fixture.metadata?.destructive !== true) return false;
+  if (!unitTargetsWeb(unit, apiUrl)) return false;
+  return !targetAllowsMutations;
+}

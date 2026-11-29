@@ -25,7 +25,7 @@ import { isProjectViewable } from "@/lib/app-access";
 import { requireTester } from "@/lib/viewer-role";
 import { isAdminRole } from "@/lib/access-policy";
 import { resolveRunTarget } from "@/lib/run-target";
-import { unitTargetsWeb } from "@/lib/web-target";
+import { mutationBlocked } from "@/lib/web-target";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import { projects, targetEnvironments } from "@/db/schema";
@@ -177,6 +177,8 @@ export async function POST(request: Request) {
     return NextResponse.json(resolved.body, { status: resolved.status });
   }
   const { baseUrl, apiUrl, hubUrl, targetName, targetId } = resolved.target;
+  // From the same target row as the URLs, and only for an explicit targetId.
+  const targetAllowsMutations = resolved.target.allowsMutations === true;
   // The target's test credentials (#702), decrypted server-side for this run
   // only; they reach the spec as its process.env / {{NAME}} placeholders.
   const secrets = targetId ? await loadTargetSecrets(targetId) : {};
@@ -219,22 +221,21 @@ export async function POST(request: Request) {
     runnableUnits = runnableUnits.map((unit) => retargetUnit(unit, baseUrl));
 
   // Guard rail: destructive fixtures (create accounts, post questions/quotes,
-  // mutate credits) must never run against a web deployment — only local.
-  // Judged per fixture on where it will actually point (its retargeted page
-  // origin and the API), since the seeds' own URLs are production (#701).
-  const skippedDestructive = runnableUnits
-    .filter((unit) => isDestructive(unit) && unitTargetsWeb(unit, apiUrl))
-    .map((unit) => unit.fixture.title);
+  // mutate credits) never run against a web deployment unless the run's stored
+  // target is an isolated test environment that allows them. Judged per
+  // fixture on where it will actually point (its retargeted page origin and
+  // the API), since the seeds' own URLs are production (#701).
+  const blocked = (unit: RunUnit) => mutationBlocked(unit, apiUrl, targetAllowsMutations);
+  const skippedDestructive = runnableUnits.filter(blocked).map((unit) => unit.fixture.title);
   if (skippedDestructive.length > 0) {
-    runnableUnits = runnableUnits.filter(
-      (unit) => !(isDestructive(unit) && unitTargetsWeb(unit, apiUrl)),
-    );
+    runnableUnits = runnableUnits.filter((unit) => !blocked(unit));
     if (runnableUnits.length === 0) {
       return NextResponse.json(
         {
-          error: `Blocked: this run only contains data-mutating fixtures (${skippedDestructive.join(
+          error: `Blocked: this run only contains data-changing fixtures (${skippedDestructive.join(
             ", ",
-          )}), which can't run against a web deployment${baseUrl ? ` (${baseUrl})` : ""}. Switch the target to Local.`,
+          )}), and ${targetName ? `the "${targetName}" target` : "this target"}${baseUrl ? ` (${baseUrl})` : ""} is a live deployment that doesn't allow them. Pick a read-only fixture, run it on Local from a local Testora, or use a test environment target that allows data-changing fixtures.`,
+          code: "MUTATION_NOT_ALLOWED",
         },
         { status: 400 },
       );
@@ -334,7 +335,17 @@ export async function POST(request: Request) {
   if (skippedDestructive.length > 0) {
     appendLog(
       runId,
-      `⚠ Skipped ${skippedDestructive.length} data-mutating (destructive) fixture(s) on a web target${baseUrl ? ` (${baseUrl})` : ""}: ${skippedDestructive.join(", ")}`,
+      `⚠ Skipped ${skippedDestructive.length} data-changing (destructive) fixture(s): this web target${baseUrl ? ` (${baseUrl})` : ""} doesn't allow them: ${skippedDestructive.join(", ")}`,
+    );
+  }
+  // Data-changing fixtures that do run because this target allows them.
+  const allowedDestructive = targetAllowsMutations
+    ? runnableUnits.filter(isDestructive).map((unit) => unit.fixture.title)
+    : [];
+  if (allowedDestructive.length > 0) {
+    appendLog(
+      runId,
+      `ℹ Running ${allowedDestructive.length} data-changing fixture(s) on ${targetName ?? "this target"}, which allows them: ${allowedDestructive.join(", ")}`,
     );
   }
   if (skippedHeavy.length > 0) {

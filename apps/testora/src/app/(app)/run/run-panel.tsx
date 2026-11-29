@@ -41,6 +41,7 @@ import { LockedApp } from "@/components/locked-app";
 import { hostFromUrl, setDomainBrand, getDomainBrand, type DomainBrand } from "@/lib/domain-logos";
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isWebTarget } from "@/lib/web-target";
 import { TESTER_ROLE_HINT, useCanManage, useCanRunTests } from "@/components/viewer-role";
 import type { SeedImpact } from "@/db/seedDatabase";
 import { UpdateTestsConfirm } from "./update-tests-confirm";
@@ -90,6 +91,8 @@ interface TargetEnv {
   /** The Hub this target signs in through (Hub SSO apps), or null. */
   hubUrl?: string | null;
   seeded: boolean;
+  /** Data-changing (destructive) fixtures may run here — an isolated test environment. */
+  allowsMutations?: boolean;
   /** Passes the server's network policy here (e.g. Local is refused in production). */
   runnable?: boolean;
   unrunnableReason?: string | null;
@@ -340,7 +343,13 @@ export function RunPanel() {
   const [selectedTargetId, setSelectedTargetId] = useState<string>("");
   // Form mode: null = none, "add" = new target, or the id of the target being edited.
   const [targetForm, setTargetForm] = useState<null | "add" | { editId: string }>(null);
-  const [targetDraft, setTargetDraft] = useState({ name: "", baseUrl: "", apiUrl: "", hubUrl: "" });
+  const [targetDraft, setTargetDraft] = useState({
+    name: "",
+    baseUrl: "",
+    apiUrl: "",
+    hubUrl: "",
+    allowsMutations: false,
+  });
   const [savingTarget, setSavingTarget] = useState(false);
   const [targetError, setTargetError] = useState<string | null>(null);
   // #713: an edit would move a target with stored credentials to another origin.
@@ -410,6 +419,7 @@ export function RunPanel() {
         baseUrl: environment.baseUrl ?? "",
         apiUrl: environment.apiUrl ?? "",
         hubUrl: "",
+        allowsMutations: false,
       });
       return;
     }
@@ -426,6 +436,7 @@ export function RunPanel() {
       baseUrl: target.baseUrl,
       apiUrl: target.apiUrl,
       hubUrl: target.hubUrl ?? "",
+      allowsMutations: target.allowsMutations === true,
     });
   }
 
@@ -582,10 +593,21 @@ export function RunPanel() {
     allTotals.cases,
   ]);
 
+  // Destructive-fixture guard (#701), mirrored from the run route so the page
+  // says why before the run is refused: a live deployment only runs
+  // read-only fixtures unless its target allows data-changing ones.
+  const targetIsLive = selectedTarget
+    ? isWebTarget(selectedTarget.baseUrl) || isWebTarget(selectedTarget.apiUrl)
+    : false;
+  const mutationsBlockedHere = targetIsLive && selectedTarget?.allowsMutations !== true;
+  const selectedFixtureChangesData =
+    fixtures.find((f) => f.fixtureId === selectedFixtureId)?.metadata?.destructive === true;
+  const fixtureBlockedHere = scope === "fixture" && mutationsBlockedHere && selectedFixtureChangesData;
+
   const canRun =
-    scope === "fixture" || scope === "suite" || scope === "requirement"
+    (scope === "fixture" || scope === "suite" || scope === "requirement"
       ? Boolean(selectedId)
-      : totalCases > 0;
+      : totalCases > 0) && !fixtureBlockedHere;
 
   const progressTotal = runMeta?.totalRuns ?? totalCases;
 
@@ -748,6 +770,13 @@ export function RunPanel() {
                 {selectedTarget.hubUrl ? ` · Hub ${selectedTarget.hubUrl}` : ""}
               </span>
             )}
+            {!targetForm && selectedTarget && targetIsLive && selectedTarget.runnable !== false && (
+              <span className="text-xs text-muted-foreground" data-testid="target-mutation-policy">
+                {selectedTarget.allowsMutations
+                  ? "Test environment: data-changing fixtures run here."
+                  : "Live deployment: read-only fixtures only. Data-changing ones are skipped."}
+              </span>
+            )}
             {!targetForm && selectedTarget?.runnable === false && (
               <span className="text-xs text-destructive">
                 {selectedTarget.unrunnableReason ?? "This target can't be run from here."}
@@ -837,6 +866,24 @@ export function RunPanel() {
                   />
                 </label>
               </div>
+              <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={targetDraft.allowsMutations}
+                  onChange={(event) =>
+                    setTargetDraft({ ...targetDraft, allowsMutations: event.target.checked })
+                  }
+                  disabled={savingTarget}
+                  data-testid="target-allows-mutations"
+                />
+                <span>
+                  <span className="font-medium text-foreground">Allow data-changing fixtures</span>
+                  {" "}(admins only). Fixtures that create or change records may run against this
+                  deployment. Only tick this for a test environment, or a deployment you own whose
+                  test accounts and workspaces are synthetic. The change is audited.
+                </span>
+              </label>
               {targetError && <p className="text-xs text-destructive">{targetError}</p>}
               <div className="flex items-center gap-2">
                 <Button size="sm" onClick={() => void saveTarget()} disabled={savingTarget}>
@@ -963,7 +1010,10 @@ export function RunPanel() {
                 options={fixtures.map((fixture) => ({
                   value: fixture.fixtureId,
                   label: fixture.title,
-                  hint: `(${fixture.caseCount} cases)`,
+                  hint:
+                    fixture.metadata?.destructive === true
+                      ? `(${fixture.caseCount} cases · changes data${mutationsBlockedHere ? ", not on this target" : ""})`
+                      : `(${fixture.caseCount} cases)`,
                 }))}
               />
             )}
@@ -1094,6 +1144,16 @@ export function RunPanel() {
               </span>
             )}
           </div>
+          {fixtureBlockedHere && !running && (
+            <p
+              className="mt-3 rounded-md border border-border bg-muted/60 px-3 py-2 text-sm text-muted-foreground"
+              data-testid="fixture-mutation-hint"
+            >
+              This fixture changes data, and {selectedTarget?.name ?? "this target"} is a live deployment, so it
+              can&apos;t run here. Pick a read-only fixture, run it on Local from a local Testora, or choose a
+              test environment target that allows data-changing fixtures.
+            </p>
+          )}
           {error && running && (
             <p className="mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
