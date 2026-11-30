@@ -430,6 +430,11 @@ services:
       # TESTORA_OIDC_CLIENT_SECRET comes from .env.production; without it the
       # container refuses to start (src/lib/auth/mode.ts).
       TESTORA_OIDC_ISSUER: https://id.asafarim.site
+      # Auth.js builds redirect_uri from AUTH_URL/NEXTAUTH_URL before the request.
+      # .env.production sets both to Hub for the other apps; Testora signs in on
+      # its own host, so override them here (#990).
+      AUTH_URL: https://testora.cloud
+      NEXTAUTH_URL: https://testora.cloud
     depends_on:
       testora-postgres:
         condition: service_healthy
