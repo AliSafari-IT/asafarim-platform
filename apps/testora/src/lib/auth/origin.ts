@@ -1,3 +1,5 @@
+import { NextRequest } from "next/server";
+
 /**
  * The visitor's origin behind Caddy (#784). Moved unchanged in behaviour from
  * asafarim-os `packages/auth-runtime/src/origin.ts`: a Next.js route handler
@@ -28,6 +30,16 @@ export function withForwardedOrigin(request: Request): Request {
     signal: request.signal,
     ...(hasBody ? { duplex: "half" } : {}),
   } as RequestInit);
+}
+
+/**
+ * The request for Auth.js's Next.js handlers (#992): a real `NextRequest` on the visitor's origin.
+ * The handlers read `req.nextUrl` whenever AUTH_URL/NEXTAUTH_URL is set (next-auth `reqWithEnvURL`), and the
+ * plain `Request` that `withForwardedOrigin` builds behind Caddy has none. Method, headers and body are kept.
+ */
+export function forAuthHandlers(request: Request): NextRequest {
+  const forwarded = withForwardedOrigin(request);
+  return forwarded instanceof NextRequest ? forwarded : new NextRequest(forwarded);
 }
 
 /** `https://testora.cloud`, from the forwarded host and protocol, else the Host header; null when none looks like a host. */
