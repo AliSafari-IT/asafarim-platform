@@ -94,7 +94,7 @@
     "name": "Testora",
     "description": "Live end-to-end results for ASafariM apps — testers spot a failure and file it to our repo in one click.",
     "glyph": "TS",
-    "meta": "testora.asafarim.com",
+    "meta": "testora.cloud",
     "status": "active",
     "access": "public",
     "requiresAccountToUse": true,

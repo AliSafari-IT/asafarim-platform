@@ -374,6 +374,29 @@ export function FitAssessmentPanel({
               </ol>
             </section>
           ) : null}
+          {state.hiddenDenials.length > 0 ? (
+            <section className="rm-reqs__questions" aria-labelledby={`${headingId}-hd`} data-testid="fit-hidden-denials">
+              <h4 id={`${headingId}-hd`} className="rm-jfa__card-title">
+                {t("resumatch.jfa.hiddenDenials.title")}
+              </h4>
+              <p className="rm-jfa__muted">{t("resumatch.jfa.hiddenDenials.hint")}</p>
+              <ul className="rm-reqs__question-list">
+                {state.hiddenDenials.map((d) => (
+                  <li key={d.requirementId} className="rm-evidence__item rm-reqs__question">
+                    <p className="rm-reqs__ask">{d.quote ?? t("resumatch.jfa.hiddenDenials.unnamed")}</p>
+                    <button
+                      type="button"
+                      className="rm-link-button"
+                      disabled={busy}
+                      onClick={() => void send("/api/tailor/fit/answers", "DELETE", { requirementId: d.requirementId })}
+                    >
+                      {t("resumatch.jfa.undoAnswer")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {actionError ? <Alert tone="error">{actionError}</Alert> : null}
           </>
         }

@@ -40,6 +40,10 @@ mock.module("server-only", { namedExports: {} });
 mock.module("@asafarim/auth", {
   namedExports: { auth: async () => ({ user: { id: "u_admin", name: "Admin", roles: ["admin"] } }) },
 });
+// Routes read the session through src/lib/auth (#784), which picks Hub or OIDC sign-in.
+mock.module("../../../lib/auth/index.ts", {
+  namedExports: { auth: async () => ({ user: { id: "u_admin", name: "Admin", roles: ["admin"] } }) },
+});
 mock.module("../../../db/client.ts", { namedExports: { db: fakeDb } });
 mock.module("../../../test-engine/executors/runLog.ts", {
   namedExports: {

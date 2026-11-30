@@ -14,6 +14,8 @@ let session: { user: { id: string; roles: string[] } } | null = null;
 
 mock.module("server-only", { namedExports: {} });
 mock.module("@asafarim/auth", { namedExports: { auth: async () => session } });
+// Routes read the session through src/lib/auth (#784), which picks Hub or OIDC sign-in.
+mock.module("../../../lib/auth/index.ts", { namedExports: { auth: async () => session } });
 // The run log is durable (DB-backed) since #716; these tests are about the
 // guard, so stand in for it: no run exists.
 mock.module("../../../test-engine/executors/runLog.ts", {

@@ -425,7 +425,11 @@ services:
     environment:
       NODE_ENV: production
       TESTORA_DATABASE_URL: postgres://e2e_testora:${TESTORA_DB_PASSWORD}@testora-postgres:5432/e2e-testing-db
-      NEXT_PUBLIC_APP_URL: https://testora.asafarim.com
+      NEXT_PUBLIC_APP_URL: https://testora.cloud
+      # Sign-in through the ASafariM identity service on testora.cloud (#784).
+      # TESTORA_OIDC_CLIENT_SECRET comes from .env.production; without it the
+      # container refuses to start (src/lib/auth/mode.ts).
+      TESTORA_OIDC_ISSUER: https://id.asafarim.site
     depends_on:
       testora-postgres:
         condition: service_healthy

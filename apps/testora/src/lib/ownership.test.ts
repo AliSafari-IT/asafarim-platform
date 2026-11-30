@@ -134,7 +134,7 @@ test("rate-limit key and configured limit", () => {
 test("the User-Agent identifies Testora and matches package.json's version", () => {
   const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
   assert.equal(TESTORA_VERSION, pkg.version);
-  assert.equal(TESTORA_USER_AGENT, `Testora/${pkg.version} (+https://testora.asafarim.com)`);
+  assert.equal(TESTORA_USER_AGENT, `Testora/${pkg.version} (+https://testora.cloud)`);
 });
 
 test("every generated spec sets the User-Agent on its fixture", () => {

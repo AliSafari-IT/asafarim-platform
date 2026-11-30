@@ -1,5 +1,5 @@
 import "server-only";
-import { auth } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { isAdminRole, isTester } from "@/lib/access-policy";
 import { testerGuard } from "@/lib/tester-guard";
 

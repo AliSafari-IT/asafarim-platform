@@ -1,6 +1,6 @@
 {
   "name": "testora",
-  "version": "1.0.4",
+  "version": "1.1.1",
   "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
   "author": "Ali Safari <asafarim@gmail.com>",
   "license": "MIT",
@@ -24,8 +24,8 @@
     "build:runner": "node scripts/build-runner.mjs"
   },
   "dependencies": {
-    "@asafarim/auth": "workspace:*",
     "@asafarim/agent-assurance-contract": "workspace:*",
+    "@asafarim/auth": "workspace:*",
     "@asafarim/db": "workspace:*",
     "@asafarim/storage": "workspace:*",
     "@asafarim/testora-tasksai-contract": "workspace:*",
@@ -40,8 +40,10 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.3",
+    "jose": "^6.2.3",
     "lucide-react": "^0.468.0",
     "next": "^16.4.3",
+    "next-auth": "^5.0.0-beta.32",
     "pg": "^8.13.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

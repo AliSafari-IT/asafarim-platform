@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth, isAdmin } from "@asafarim/auth";
+import { isAdmin } from "@asafarim/auth";
+import { auth } from "@/lib/auth";
 import { MAX_HANDOFF_BYTES } from "@asafarim/tool-handoff";
 import { isSameOriginJson } from "@/lib/same-origin";
 import { confirmWorkbenchImport } from "@/lib/workbench-import-service";

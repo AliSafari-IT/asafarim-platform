@@ -26,6 +26,10 @@ mock.module("next/headers", { namedExports: { cookies: async () => ({ get: () =>
 mock.module("@asafarim/auth", {
   namedExports: { auth: async () => ({ user: { id: "u_tester", name: "T", roles: ["tester"] } }) },
 });
+// Routes read the session through src/lib/auth (#784), which picks Hub or OIDC sign-in.
+mock.module("../../../lib/auth/index.ts", {
+  namedExports: { auth: async () => ({ user: { id: "u_tester", name: "T", roles: ["tester"] } }) },
+});
 mock.module("../../../lib/app-access.ts", { namedExports: { isProjectViewable: async () => true } });
 mock.module("../../../test-engine/executors/testExecutor.ts", {
   namedExports: {

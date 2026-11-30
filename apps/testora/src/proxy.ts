@@ -8,16 +8,21 @@ import {
   isTesterWrite,
 } from "@/lib/access-policy";
 import { TESTER_ROLE_MESSAGE } from "@/lib/tester-guard";
+import { resolveAuthMode } from "@/lib/auth/mode";
+import { oidcTokenReader } from "@/lib/auth/proxy-token";
 
-// Sign-in is centralized on the Hub app (platform SSO).
-const hubUrl =
-  process.env.NEXT_PUBLIC_HUB_URL || process.env.HUB_URL || "http://localhost:3001";
+// Sign-in goes through Testora's own /sign-in route (src/app/sign-in/route.ts):
+// in `oidc` mode (testora.cloud, #784) it signs in through id.asafarim.site and
+// the session is Testora's own cookie; in `platform` mode it forwards to Hub and
+// the session is the shared platform cookie (src/lib/auth/mode.ts).
+const authMode = resolveAuthMode(process.env);
 
 // Session gate + role policy (see src/lib/access-policy.ts for the rules).
 const authProxy = createAuthProxy({
-  publicRoutes: PUBLIC_PAGES,
-  signInUrl: `${hubUrl}/sign-in`,
+  publicRoutes: [...PUBLIC_PAGES, "/sign-in"],
+  signInUrl: "/sign-in",
   authorize: isAllowed,
+  ...(authMode.kind === "oidc" ? { readToken: oidcTokenReader(authMode) } : {}),
 });
 
 export async function proxy(request: NextRequest) {

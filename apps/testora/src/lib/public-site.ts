@@ -1,14 +1,12 @@
 /**
- * Testora's public pages live on their own domain, testora.cloud (#762,
- * phase A), while the app itself stays on testora.asafarim.com until
- * cross-domain sign-in exists: the session cookie is scoped to .asafarim.com.
- * The gateway serves only the public pages on testora.cloud and redirects
- * everything else (infra/caddy/Caddyfile).
+ * Testora lives on its own domain, testora.cloud: the public pages since #762
+ * (phase A), the whole app since #784 (phase B, OIDC sign-in through
+ * id.asafarim.site). testora.asafarim.com redirects there (infra/caddy/Caddyfile).
  *
- * So, on the public pages:
+ * On the public pages:
  *   - canonical and OpenGraph URLs point at the public domain;
- *   - links into the app are absolute, to the app's own origin, so they work
- *     the same from either host instead of relying on the gateway redirect.
+ *   - links into the app are absolute, to the app's own origin
+ *     (NEXT_PUBLIC_TESTORA_URL), so they work the same from either host.
  */
 import { getPlatformLinks } from "@asafarim/ui";
 
@@ -32,7 +30,7 @@ export const PUBLIC_SITE_URL = resolvePublicSiteUrl(process.env.NEXT_PUBLIC_TEST
 export const PUBLIC_PATHS = ["/", "/about-this-project", "/roadmap"] as const;
 export type PublicPath = (typeof PUBLIC_PATHS)[number];
 
-/** An absolute link into the app (`/dashboard` → `https://testora.asafarim.com/dashboard`). */
+/** An absolute link into the app (`/dashboard` → `https://testora.cloud/dashboard`). */
 export function appUrl(path: `/${string}`): string {
   return `${getPlatformLinks().testora.replace(/\/$/, "")}${path}`;
 }

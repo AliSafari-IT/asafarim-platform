@@ -268,6 +268,23 @@ describe.skipIf(!TEST_DB)("job fit assessment service (#971)", () => {
     expect(fit.gaps).toEqual(expect.arrayContaining(["Experience with Kubernetes in production", "Willing to travel abroad"]));
     expect(fit.gaps).not.toContain("Fluent in Dutch");
     expect(fit.unmetRequirementIds).not.toContain(dutch.id);
+    // The panel lists the "no" no shown row carries, so it can be undone.
+    const state = await svc.fitState(await context(s));
+    const hidden = state.hiddenDenials.map((d) => d.requirementId);
+    expect(hidden).toContain("req_ai_only");
+    expect(hidden).not.toContain(k8s.id);
+    expect(hidden).not.toContain(dutch.id);
+    expect(state.hiddenDenials.find((d) => d.requirementId === "req_ai_only")?.quote).toBe("Willing to travel abroad");
+  });
+
+  it("an assessment stored under older validation rules shows as out of date", async () => {
+    const s = await seed("validation");
+    await svc.analyzeFit(await context(s), { language: "en" });
+    const row = await db.jobFitAssessment.findFirstOrThrow({ where: { workspaceId: s.workspaceId } });
+    await db.jobFitAssessment.update({ where: { id: row.id }, data: { inputFingerprint: `old-rules-${row.inputFingerprint}` } });
+    const state = await svc.fitState(await context(s));
+    expect(state.assessment?.meta?.stale).toBe(true);
+    expect(state.gate.source).toBe("keyword");
   });
 
   it("a yes counts even when its evidence does not fit the prompt's evidence budget", async () => {

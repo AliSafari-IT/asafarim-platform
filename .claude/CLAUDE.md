@@ -114,7 +114,7 @@ Builds depend on `^build` (packages must build before apps). When you change a s
 | showcase | 3002 | showcase.asafarim.com |
 | admin | 3003 | admin.asafarim.com |
 | vionto | 3004 | vionto.asafarim.com |
-| testora | 3005 | testora.asafarim.com |
+| testora | 3005 | testora.cloud |
 | appbuilder | 3006 | appbuilder.asafarim.com |
 | edumatch | 3009 | edumatch.asafarim.com |
 | timelineai | 3010 | tlai.asafarim.com |

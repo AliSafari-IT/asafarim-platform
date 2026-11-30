@@ -144,6 +144,23 @@ test("a misread requirement can be corrected, and the correction is kept", async
   expect(await e2eDb().jobFitAssessment.count({ where: { workspaceId } })).toBe(1);
 });
 
+test("a no that no shown row carries is listed and can be undone", async ({ page }) => {
+  await pasteJob(page, JOB_TEXT);
+  const panel = page.getByTestId("fit-assessment");
+  await expect(panel).toHaveAttribute("data-method", "keyword", { timeout: 30_000 });
+  const job = await e2eDb().targetJob.findFirstOrThrow({ where: { workspaceId }, orderBy: { createdAt: "desc" } });
+  // Left from an analysis that was since deleted with its evidence.
+  await e2eDb().jobFitAnswer.create({
+    data: { workspaceId, targetJobId: job.id, requirementId: "req_gone", requirementQuote: "Willing to travel abroad", answer: "no" },
+  });
+  await page.reload();
+  const hidden = page.getByTestId("fit-hidden-denials");
+  await expect(hidden).toContainText("Willing to travel abroad", { timeout: 30_000 });
+  await hidden.getByRole("button", { name: "Undo answer" }).click();
+  await expect(page.getByTestId("fit-hidden-denials")).toHaveCount(0);
+  expect(await e2eDb().jobFitAnswer.count({ where: { workspaceId, revokedAt: null } })).toBe(0);
+});
+
 test("an off-scope job asks first; yes reveals the options, no goes back", async ({ page }) => {
   await pasteJob(page, NURSE_JOB);
   const gate = page.getByTestId("fit-gate");

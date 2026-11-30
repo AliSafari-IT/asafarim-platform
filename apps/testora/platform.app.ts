@@ -10,13 +10,14 @@
 export default {
   id: "testora",
   name: "Testora",
-  version: "1.0.0",
+  version: "1.1.1",
   platform: ">=0.1 <1",
   owner: "ASafariM Digital",
   domains: {
-    primary: "testora.asafarim.com",
-    // Public pages (#762): testora.cloud serves the marketing pages, the rest redirects.
-    aliases: ["testora.cloud", "www.testora.cloud"],
+    // Since #784 the whole app lives on testora.cloud (OIDC sign-in through
+    // id.asafarim.site). The old host redirects there, except /api for service callers.
+    primary: "testora.cloud",
+    aliases: ["www.testora.cloud", "testora.asafarim.com"],
   },
   runtime: {
     image: "testora",
@@ -117,7 +118,7 @@ export default {
     // session inside the tool (see apps/testora app-access).
     launcher: {
       description: "Live end-to-end results for ASafariM apps — testers spot a failure and file it to our repo in one click.",
-      meta: "testora.asafarim.com",
+      meta: "testora.cloud",
       access: "public",
       // Seeing per-app E2E results needs an account; running tests and filing
       // bugs to the platform repo also need the Tester role (or admin) —

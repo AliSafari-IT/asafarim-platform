@@ -96,30 +96,15 @@ edumatch.asafarim.com {
   }
 }
 
-testora.asafarim.com {
-  import deploying
-  import security_headers
-  # The runner protocol (/internal/runner/*) is served to testora-runner over
-  # the private testora_control network only — never through the public proxy
-  # (#718, ADR 0004 §1). Caddy matches the cleaned, decoded path, so
-  # /INTERNAL/…, /%69nternal/… and /x/../internal/… are caught too.
-  @internal path /internal /internal/*
-  respond @internal 404
-  # Test runs stream progress over a long-lived connection; be generous.
-  reverse_proxy testora:3000 {
-    transport http {
-      read_timeout 600s
-      write_timeout 600s
-    }
-  }
-}
-
-# testora.cloud — Testora's own domain, phase A (#762). Only the public pages
-# and their static assets are served here. Every other path goes to
-# testora.asafarim.com, where sign-in works today: the session cookie is scoped
-# to .asafarim.com, so the app itself moves only once cross-domain sign-in
-# exists. Handles are mutually exclusive and tried in order: the /internal 404
-# first, then the public pages, then the redirect.
+# testora.cloud — Testora's own domain and its main address since #784 (ADR 0002
+# Phase B). Testora signs people in through id.asafarim.site and keeps its own
+# host-only session cookie here, so it no longer needs the .asafarim.com cookie.
+#
+# The runner protocol (/internal/runner/*) is served to testora-runner over the
+# private testora_control network only — never through the public proxy (#718,
+# ADR 0004 §1). Caddy matches the cleaned, decoded path, so /INTERNAL/…,
+# /%69nternal/… and /x/../internal/… are caught too. Handles are mutually
+# exclusive and tried in order: the /internal 404 first, then the app.
 testora.cloud {
   import deploying
   import security_headers
@@ -127,17 +112,45 @@ testora.cloud {
   handle @internal {
     respond 404
   }
-  @public path / /about-this-project /roadmap /_next/* /icon.svg /apple-icon.png /favicon.ico /robots.txt
-  handle @public {
-    reverse_proxy testora:3000
-  }
   handle {
-    redir https://testora.asafarim.com{uri} 302
+    # Test runs stream progress over a long-lived connection; be generous.
+    reverse_proxy testora:3000 {
+      transport http {
+        read_timeout 600s
+        write_timeout 600s
+      }
+    }
   }
 }
 
 www.testora.cloud {
   redir https://testora.cloud{uri} 301
+}
+
+# testora.asafarim.com — Testora's old address (#784). People are sent to the
+# same path and query on testora.cloud. /api/* is still served here: service
+# callers (TasksAI bundle reads and webhooks, health probes) authenticate with a
+# bearer token, which an HTTP client drops when a redirect changes the host.
+# There is no session on this host any more, so browser API calls here get 401.
+testora.asafarim.com {
+  import deploying
+  import security_headers
+  @internal path /internal /internal/*
+  handle @internal {
+    respond 404
+  }
+  @api path /api /api/*
+  handle @api {
+    reverse_proxy testora:3000 {
+      transport http {
+        read_timeout 600s
+        write_timeout 600s
+      }
+    }
+  }
+  handle {
+    redir https://testora.cloud{uri} 301
+  }
 }
 
 appbuilder.asafarim.com {
