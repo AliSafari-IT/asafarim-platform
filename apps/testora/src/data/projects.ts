@@ -9,7 +9,9 @@
 // matching `projectId` (see how the seed bundles set it).
 
 /**
- * A named deployment the Run page can point at (Local, Remote, …). These are the
+ * A named deployment the Run page can point at. Testora tests only deployed sites:
+ * each app's Production (read-only smoke) and, where one exists, its QA copy
+ * (data-changing fixtures allowed). There are no Local targets. These are the
  * built-in targets seeded into the `target_environments` table per app; users can
  * add more from the Run page (those live only in the DB, not here).
  */
@@ -42,22 +44,21 @@ export interface ProjectDef {
   brand?: { productName?: string; companyName?: string };
   /**
    * Built-in target environments seeded for this app. When omitted, a single
-   * "Remote" target is derived from `baseUrl`/`apiUrl` at seed time.
+   * production target is derived from `baseUrl`/`apiUrl` at seed time.
    */
   targets?: TargetDef[];
 }
 
-// TimelineAI's Local target is always localhost:3010 (its dev port), independent
-// of any deployment env var. The Remote target is env-driven so no real product
-// domain is baked into source, falling back to the configured default.
-const TIMELINEAI_LOCAL_BASE = process.env.NEXT_PUBLIC_ASAFARIM_TIMELINEAI_LOCAL_URL || "http://localhost:3010";
+// TimelineAI's production origin is env-driven so no real product domain is baked
+// into source, falling back to the configured default.
 const TIMELINEAI_REMOTE_BASE =
   process.env.NEXT_PUBLIC_ASAFARIM_TIMELINEAI_URL || "https://tlai.asafarim.com";
 
-// The Hub each kind of target signs in through (#700): a Local run must use the
-// local Hub (port 3001), a Remote run the production one.
-export const LOCAL_HUB_URL = process.env.NEXT_PUBLIC_ASAFARIM_HUB_LOCAL_URL || "http://localhost:3001";
+// The Hub a production target signs in through (#700).
 export const REMOTE_HUB_URL = process.env.NEXT_PUBLIC_ASAFARIM_HUB_URL || "https://hub.asafarim.com";
+
+/** The label every app's production target carries: it only ever gets read-only fixtures. */
+export const PRODUCTION_TARGET_NAME = "Production (read-only)";
 
 // ASafariM apps — the maintainer's own sites, each on its own subdomain, so
 // each is its own project with its own default URL. Selecting the app pre-fills
@@ -80,9 +81,8 @@ const ASAFARIM_VIONTO: ProjectDef = {
 };
 
 // ASafariM TimelineAI — AI-assisted timeline builder, on its own subdomain and
-// signing in via Hub SSO (see docs/architecture.md). Local / Remote targets let
-// a run point at localhost:3010 or tlai.asafarim.com without changing any test
-// content.
+// signing in via Hub SSO (see docs/architecture.md). Production only, read-only
+// smoke; it has no QA copy yet.
 const ASAFARIM_TIMELINEAI: ProjectDef = {
   id: "asafarim-timelineai",
   name: "ASafariM · TimelineAI",
@@ -90,22 +90,20 @@ const ASAFARIM_TIMELINEAI: ProjectDef = {
   apiUrl: TIMELINEAI_REMOTE_BASE,
   brand: { productName: "TimelineAI", companyName: "ASafariM Digital" },
   targets: [
-    { slug: "local", name: "Local", baseUrl: TIMELINEAI_LOCAL_BASE, apiUrl: TIMELINEAI_LOCAL_BASE, hubUrl: LOCAL_HUB_URL },
-    { slug: "remote", name: "Remote", baseUrl: TIMELINEAI_REMOTE_BASE, apiUrl: TIMELINEAI_REMOTE_BASE, hubUrl: REMOTE_HUB_URL },
+    // The slug stays "remote" so the target's id, secrets and run history are kept.
+    { slug: "remote", name: PRODUCTION_TARGET_NAME, baseUrl: TIMELINEAI_REMOTE_BASE, apiUrl: TIMELINEAI_REMOTE_BASE, hubUrl: REMOTE_HUB_URL },
   ],
 };
 
 // ASafariM TasksAI (#742) — AI-assisted task workspace, signing in via Hub SSO.
 // Read when this module loads: at `db:seed` / "Update tests" time on the server
 // (and inlined at build time where a client bundle imports this file).
-//   NEXT_PUBLIC_ASAFARIM_TASKSAI_LOCAL_URL   Local app origin (default http://localhost:3013, its dev port)
-//   NEXT_PUBLIC_ASAFARIM_TASKSAI_URL         Remote smoke app origin (default https://tasks-ai.asafarim.com)
-//   NEXT_PUBLIC_ASAFARIM_TASKSAI_TEST_URL    Remote test environment app origin — no default
+//   NEXT_PUBLIC_ASAFARIM_TASKSAI_URL         Production app origin (default https://tasks-ai.asafarim.com)
+//   NEXT_PUBLIC_ASAFARIM_TASKSAI_TEST_URL    QA app origin — no default
 //   NEXT_PUBLIC_ASAFARIM_TASKSAI_TEST_HUB_URL  …and the Hub it signs in through — no default
-// The Remote test environment (the only remote target mutation fixtures may
-// use) is seeded only when both TEST variables are set: there is no staging
+// The QA target (the only one mutation fixtures may use) is seeded only when
+// both TEST variables are set: TasksAI has no QA deployment yet, there is no
 // hostname to guess, and it must never fall back to production.
-const TASKSAI_LOCAL_BASE = process.env.NEXT_PUBLIC_ASAFARIM_TASKSAI_LOCAL_URL || "http://localhost:3013";
 const TASKSAI_REMOTE_BASE = process.env.NEXT_PUBLIC_ASAFARIM_TASKSAI_URL || "https://tasks-ai.asafarim.com";
 const TASKSAI_TEST_BASE = process.env.NEXT_PUBLIC_ASAFARIM_TASKSAI_TEST_URL || "";
 const TASKSAI_TEST_HUB = process.env.NEXT_PUBLIC_ASAFARIM_TASKSAI_TEST_HUB_URL || "";
@@ -119,22 +117,14 @@ const ASAFARIM_TASKSAI: ProjectDef = {
   apiUrl: TASKSAI_REMOTE_BASE,
   brand: { productName: "TasksAI", companyName: "ASafariM Digital" },
   targets: [
-    // A hosted Testora runner can't reach a developer's localhost (and the
-    // strict target policy refuses it): Local runs need a local Testora.
-    {
-      slug: "local",
-      name: "Local (local Testora only)",
-      baseUrl: TASKSAI_LOCAL_BASE,
-      apiUrl: TASKSAI_LOCAL_BASE,
-      hubUrl: LOCAL_HUB_URL,
-    },
-    // Read-only smoke against the deployment: never a mutation target.
-    { slug: "remote-smoke", name: "Remote smoke", baseUrl: TASKSAI_REMOTE_BASE, apiUrl: TASKSAI_REMOTE_BASE, hubUrl: REMOTE_HUB_URL },
+    // Read-only smoke against production: never a mutation target. The slugs stay
+    // "remote-smoke" / "remote-test" so the targets' ids and secrets are kept.
+    { slug: "remote-smoke", name: PRODUCTION_TARGET_NAME, baseUrl: TASKSAI_REMOTE_BASE, apiUrl: TASKSAI_REMOTE_BASE, hubUrl: REMOTE_HUB_URL },
     ...(TASKSAI_TEST_BASE && TASKSAI_TEST_HUB
       ? [
           {
             slug: "remote-test",
-            name: "Remote test environment",
+            name: "QA",
             baseUrl: TASKSAI_TEST_BASE,
             apiUrl: TASKSAI_TEST_BASE,
             hubUrl: TASKSAI_TEST_HUB,
@@ -145,7 +135,7 @@ const ASAFARIM_TASKSAI: ProjectDef = {
   ],
 };
 
-// ASafariM Knowledge (asafarim-os, learn.asafarim.site): the first app tested the QA way. No Local target. QA is a
+// ASafariM Knowledge (asafarim-os, learn.asafarim.site): the first app tested the QA way. QA is a
 // copy of production with its own database and its own sign-in (asafarim-os deploy/compose.qa.yml), so it is the
 // only target where data-changing fixtures may run; production gets read-only smoke.
 export const KNOWLEDGE_PROJECT_ID = "asafarim-knowledge";
@@ -181,13 +171,13 @@ export function getProject(id: string | null | undefined): ProjectDef | undefine
 
 /**
  * The built-in target environments to seed for a project. Uses the project's
- * explicit `targets` when defined, otherwise derives a single "Remote" from its
+ * explicit `targets` when defined, otherwise derives a single production target from its
  * default URLs so every app has at least one selectable target.
  */
 export function projectSeedTargets(project: ProjectDef): TargetDef[] {
   if (project.targets?.length) return project.targets;
   // Every seeded ASafariM app signs in through Hub.
   return [
-    { slug: "remote", name: "Remote", baseUrl: project.baseUrl, apiUrl: project.apiUrl, hubUrl: REMOTE_HUB_URL },
+    { slug: "remote", name: PRODUCTION_TARGET_NAME, baseUrl: project.baseUrl, apiUrl: project.apiUrl, hubUrl: REMOTE_HUB_URL },
   ];
 }

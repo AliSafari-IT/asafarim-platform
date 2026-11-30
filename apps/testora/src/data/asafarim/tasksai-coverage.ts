@@ -5,15 +5,15 @@
  * the manifest can't drift from the executable catalog.
  *
  * Rules:
- *   - `mutates` scenarios never list "remote-smoke" (the deployment). Remote
- *     mutation runs only on the isolated "remote-test" environment.
+ *   - `mutates` scenarios never list "remote-smoke" (production). Mutation
+ *     runs only on the isolated "remote-test" target (QA).
  *   - `planned` entries reserve their case ids; `implemented` entries' case ids
  *     must exist in the TasksAI bundle; `excluded` entries carry a reason.
  *   - Each slice's PR flips the entries it delivers to `implemented`.
  */
 
 /** Seeded target slugs (see the TasksAI entry in src/data/projects.ts). */
-export type TasksaiTarget = "local" | "remote-smoke" | "remote-test";
+export type TasksaiTarget = "remote-smoke" | "remote-test";
 export type TasksaiRole = "signed-out" | "guest" | "member" | "admin" | "owner" | "outsider" | "member+member";
 export type MutationClass = "read" | "mutates";
 export type CoverageStatus = "planned" | "implemented" | "excluded";
@@ -69,8 +69,8 @@ export const TASKSAI_GROUPS = [
 ] as const;
 export type TasksaiGroup = (typeof TASKSAI_GROUPS)[number];
 
-const READ_ALL: TasksaiTarget[] = ["local", "remote-smoke", "remote-test"];
-const WRITE: TasksaiTarget[] = ["local", "remote-test"];
+const READ_ALL: TasksaiTarget[] = ["remote-smoke", "remote-test"];
+const WRITE: TasksaiTarget[] = ["remote-test"];
 
 const BASELINE = "synthetic baseline workspace";
 const TWO_WS = "two synthetic workspaces";
@@ -85,7 +85,7 @@ function entry(
   mutation: MutationClass,
   slice: CoverageEntry["slice"],
   prerequisites: string[],
-  // Remote smoke (the deployment) gets read scenarios that need at most the
+  // Production (remote-smoke) gets read scenarios that need at most the
   // synthetic baseline account: no extra workspaces, clocks or AI fixtures there.
   targets: TasksaiTarget[] = mutation === "read" && prerequisites.every((p) => p === BASELINE) ? READ_ALL : WRITE,
 ): CoverageEntry {

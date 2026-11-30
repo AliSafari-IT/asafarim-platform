@@ -38,7 +38,7 @@ export const roadmapItems: RoadmapItem[] = [
     title: "Per-app target environments",
     status: "shipped",
     summary:
-      "Each app under test carries its own Local / Remote (and user-added) environments; switching apps offers that app's own targets. Seeded entries are reconciled from code, custom ones are preserved.",
+      "Each app under test carries its own Production and, where available, QA (and user-added) environments; switching apps offers that app's own targets. Seeded entries are reconciled from code, custom ones are preserved.",
   },
   {
     id: "Results",

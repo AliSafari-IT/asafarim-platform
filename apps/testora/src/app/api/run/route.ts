@@ -234,7 +234,7 @@ export async function POST(request: Request) {
         {
           error: `Blocked: this run only contains data-changing fixtures (${skippedDestructive.join(
             ", ",
-          )}), and ${targetName ? `the "${targetName}" target` : "this target"}${baseUrl ? ` (${baseUrl})` : ""} is a live deployment that doesn't allow them. Pick a read-only fixture, run it on Local from a local Testora, or use a test environment target that allows data-changing fixtures.`,
+          )}), and ${targetName ? `the "${targetName}" target` : "this target"}${baseUrl ? ` (${baseUrl})` : ""} is a live deployment that doesn't allow them. Pick a read-only fixture, or run it on the app's QA target. An app without a QA target can't run data-changing fixtures until one is set up.`,
           code: "MUTATION_NOT_ALLOWED",
         },
         { status: 400 },

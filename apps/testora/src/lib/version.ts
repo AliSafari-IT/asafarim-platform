@@ -1,5 +1,5 @@
 /** Testora's version — kept equal to apps/testora/package.json (a test checks). */
-export const TESTORA_VERSION = "1.1.0";
+export const TESTORA_VERSION = "1.1.1";
 
 /**
  * The User-Agent Testora's browser sends to every target (#703), so site

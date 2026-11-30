@@ -22,8 +22,9 @@ import { hubSsoLoginScript } from "./hub-sso";
  * optional TASKSAI_TEST_WORKSPACE (default tasksai-synthetic-main).
  *
  * Fixtures use relative paths, so the run's target decides the origin; the
- * requirement root defaults to Local, so a run with no target never lands on
- * production. Records a run creates carry a unique "[run:<tag>]" title prefix;
+ * requirement root stays on localhost, which the hosted target policy refuses,
+ * so a run with no target never lands on production. Data-changing cases run
+ * only on the QA target (none until TasksAI has a QA deployment). Records a run creates carry a unique "[run:<tag>]" title prefix;
  * the journey archives its own task when it ends (pass or fail), and
  * `tasks-ai test-data prune-runs` removes archived and abandoned ones.
  */

@@ -28,12 +28,12 @@ test("scenario and case ids are stable-shaped and unique, also across every othe
   assert.deepEqual(caseIds.filter((id) => otherCases.has(id)), [], "collides with another app's case id");
 });
 
-test("mutating scenarios never run on the deployment (remote smoke)", () => {
+test("mutating scenarios never run on production (remote smoke)", () => {
   const unsafe = TASKSAI_COVERAGE.filter((e) => e.mutation === "mutates" && e.targets.includes("remote-smoke"));
   assert.deepEqual(unsafe.map((e) => e.id), []);
   for (const e of TASKSAI_COVERAGE) {
     assert.ok(e.targets.length > 0, `${e.id} has no eligible target`);
-    assert.ok(e.targets.includes("local"), `${e.id} must run locally`);
+    assert.ok(e.targets.includes("remote-test"), `${e.id} must run on QA`);
   }
 });
 
@@ -55,13 +55,15 @@ test("status rules: implemented cases exist, excluded entries say why", () => {
   );
 });
 
-test("TasksAI is registered with Local and Remote smoke targets, and a separate seeded bundle", () => {
+test("TasksAI is registered with a read-only Production target, no Local one, and a separate seeded bundle", () => {
   const project = PROJECTS.find((p) => p.id === TASKSAI_PROJECT_ID);
   assert.ok(project, "registered");
   assert.equal(project.name, "ASafariM · TasksAI");
   const targets = projectSeedTargets(project);
-  assert.deepEqual(targets.map((t) => t.slug).slice(0, 2), ["local", "remote-smoke"]);
-  assert.match(targets[0]!.name, /local Testora only/, "the Local target says a hosted runner can't reach it");
+  assert.equal(targets[0]!.slug, "remote-smoke");
+  assert.equal(targets[0]!.name, "Production (read-only)");
+  assert.equal(targets[0]!.allowsMutations, undefined);
+  assert.ok(!targets.some((t) => new URL(t.baseUrl).hostname === "localhost"), "no Local target");
   assert.equal(SEED_BUNDLES.filter((b) => b.projectId === TASKSAI_PROJECT_ID).length, 1);
   assert.equal(SEED_BUNDLES.find((b) => b.projectId === TASKSAI_PROJECT_ID)!.fr.projectId, TASKSAI_PROJECT_ID);
 });
