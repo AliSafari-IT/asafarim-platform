@@ -93,10 +93,10 @@
       "kind": "package",
       "folder": "packages/auth",
       "description": "Shared Auth.js v5 authentication for the ASafariM Platform",
-      "sha": "a2cdc5d7",
-      "date": "2026-11-29",
+      "sha": "60b76d86",
+      "date": "2026-12-04",
       "since": "2026-07-04",
-      "commits": 60,
+      "commits": 61,
       "dependents": 13
     },
     {
@@ -126,10 +126,10 @@
       "kind": "package",
       "folder": "packages/db",
       "description": "Shared PostgreSQL/Prisma database package for the ASafariM Platform",
-      "sha": "151811ed",
-      "date": "2026-11-25",
+      "sha": "60b76d86",
+      "date": "2026-12-04",
       "since": "2026-07-04",
-      "commits": 62,
+      "commits": 63,
       "dependents": 10
     },
     {
@@ -148,10 +148,10 @@
       "kind": "app",
       "folder": "apps/hub",
       "description": "ASafariM Hub - logged-in user dashboard (hub.asafarim.com)",
-      "sha": "a2cdc5d7",
-      "date": "2026-11-29",
+      "sha": "60b76d86",
+      "date": "2026-12-04",
       "since": "2026-07-04",
-      "commits": 91,
+      "commits": 92,
       "dependents": 0
     },
     {

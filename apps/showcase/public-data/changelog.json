@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-04",
+    "title": "Hub: one-time account-link consent and PKCE code exchange for Testora (P3b PR B)",
+    "sha": "60b76d86",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/60b76d86"
+  },
+  {
     "date": "2026-11-29",
     "title": "Testora: sign in on testora.cloud through the ASafariM account (#784, 1.1.0)",
     "sha": "a2cdc5d7",
@@ -112,11 +118,5 @@
     "title": "Resumatch: choose the CV skills layout, and name the app and CV date in the footer",
     "sha": "47457f39",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/47457f39"
-  },
-  {
-    "date": "2026-11-21",
-    "title": "Resumatch: edit and regenerate a saved CV or cover letter",
-    "sha": "14d849d6",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/14d849d6"
   }
 ]
