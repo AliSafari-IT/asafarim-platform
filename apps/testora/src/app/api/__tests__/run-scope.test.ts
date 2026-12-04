@@ -63,7 +63,11 @@ mock.module("../../../test-engine/executors/runLog.ts", {
 // The ownership query: no project rows (local targets need no proof anyway).
 const chain = { from: () => chain, where: async () => [] };
 mock.module("../../../db/client.ts", {
-  namedExports: { db: { select: () => chain, query: { targetEnvironments: { findFirst: async () => undefined }, projects: { findFirst: async () => undefined } } } },
+  namedExports: {
+    db: { select: () => chain, query: { targetEnvironments: { findFirst: async () => undefined }, projects: { findFirst: async () => undefined } } },
+    // Imported by the read-time owner resolution (P3b); unused in platform mode.
+    pool: {},
+  },
 });
 
 const { POST } = await import("../run/route");

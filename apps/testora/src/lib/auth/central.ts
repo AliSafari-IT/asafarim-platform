@@ -8,17 +8,21 @@
  * identity at most every `revalidateMs`, and ended by a signed back-channel logout.
  * The browser cookie only names that session.
  *
- * Roles are NOT a snapshot from sign-in: `refreshAuthorization` reads the `roles`
- * claim from identity's userinfo on every revalidation, so a role removed at identity
- * stops working here within `revalidateMs` (60 s), and a suspended account loses its
- * session on the next check.
+ * Roles are Testora's own (P3b, asafarim-os#339): `refreshAuthorization` reads the
+ * ACTIVE grants for the session's validated `(iss, sub)` from Testora's database
+ * (src/lib/access/store.ts). The identity `roles` claim is ignored: `identity.admin`, or
+ * any claim, gives no Testora role. The runtime calls it before the first protected
+ * request and whenever the value is older than `revalidateMs` (60 s), so a grant or a
+ * revocation takes effect within 60 s; a suspended account still loses its session on
+ * the next check. A database error throws: the runtime answers 503 and keeps the
+ * session, never serving an earlier or empty-but-successful value.
  *
- * What did not change: `session.user.id` is the identity `sub`, exactly as before.
- * Linking subjects to older platform user ids is a separate, reviewed change.
+ * `session.user.id` is the identity `sub`, as before. Older platform user ids are
+ * resolved at read time through an authenticated link (src/lib/access/links.ts).
  */
 import { createHash } from "node:crypto";
 import { Redis } from "ioredis";
-import { rolesClaim } from "@asafarim/auth-runtime";
+import type { IdentityKey } from "@/lib/access/store";
 import { centralAuthConfig, centralBackchannelLogoutHandler } from "@asafarim/auth-runtime/authjs-central";
 import { createOidcClient } from "@asafarim/auth-runtime/oidc";
 import { createSessionRuntime, type SessionRuntime } from "@asafarim/auth-runtime/session";
@@ -28,7 +32,7 @@ import { OIDC_SESSION_MAX_AGE_SECONDS, type OidcSettings } from "./mode";
 /** How stale a session's validity and roles may be before identity is asked again. */
 export const REVALIDATE_MS = 60_000;
 
-/** What Testora keeps from identity's current claims: its roles, nothing else. */
+/** Testora's current authorization for a session: its granted roles, nothing else. */
 export interface TestoraAuthz {
   roles: string[];
 }
@@ -45,7 +49,38 @@ export function callbackUrl(origin: string): string {
 }
 
 /** Testora's runtime, created on first use (Redis is only connected when a session is needed). */
-export function createTestoraRuntime(settings: OidcSettings, deps: { redis?: Redis } = {}): () => SessionRuntime {
+/** The default grant read: Testora's own database (loaded on first use, so importing this file opens no pool). */
+async function grantRolesFromDb(key: IdentityKey): Promise<string[]> {
+  const [{ pool }, { activeRoles }] = await Promise.all([import("@/db/client"), import("@/lib/access/store")]);
+  return activeRoles(pool, key);
+}
+
+/**
+ * The runtime's `refreshAuthorization` hook: the session's roles are its ACTIVE grants for `(iss, sub)`. The provider's
+ * claims (`roles` included) are deliberately not read. A failed read throws (fail closed: 503, session kept).
+ */
+export function testoraAuthorization(grantRoles: (key: IdentityKey) => Promise<string[]>) {
+  return async function refreshAuthorization({
+    session,
+  }: {
+    claims?: unknown;
+    session: { identityKey: IdentityKey };
+  }): Promise<TestoraAuthz> {
+    try {
+      const { iss, sub } = session.identityKey;
+      return { roles: await grantRoles({ iss, sub }) };
+    } catch (err) {
+      console.info(JSON.stringify({ scope: "testora.access", event: "authz.unavailable" }));
+      throw err;
+    }
+  };
+}
+
+export function createTestoraRuntime(
+  settings: OidcSettings,
+  deps: { redis?: Redis; grantRoles?: (key: IdentityKey) => Promise<string[]> } = {},
+): () => SessionRuntime {
+  const grantRoles = deps.grantRoles ?? grantRolesFromDb;
   let instance: SessionRuntime | undefined;
   return () => {
     if (instance) return instance;
@@ -76,9 +111,7 @@ export function createTestoraRuntime(settings: OidcSettings, deps: { redis?: Red
         revalidateMs: REVALIDATE_MS,
       },
       hooks: {
-        async refreshAuthorization({ claims }): Promise<TestoraAuthz> {
-          return { roles: rolesClaim(claims) };
-        },
+        refreshAuthorization: testoraAuthorization(grantRoles),
       },
     });
     return instance;

@@ -69,7 +69,7 @@ for (const roles of [["standard_user"], ["guest"], []]) {
       assert.equal(res.status, 403, name);
       const body = (await res.json()) as { code?: string; error?: string };
       assert.equal(body.code, "TESTER_ROLE_REQUIRED", name);
-      assert.match(body.error ?? "", /sign out and back in/, name);
+      assert.match(body.error ?? "", /try again in a minute/, name);
     }
   });
 }
