@@ -12,6 +12,8 @@ import {
   FileBarChart,
   BookOpen,
   AppWindow,
+  ShieldCheck,
+  UserRound,
   Bug,
   Loader2,
   Menu,
@@ -31,6 +33,8 @@ const navItems = [
   { href: "/cases", label: "Test Cases", icon: FlaskConical },
   { href: "/run", label: "Run Tests", icon: PlayCircle },
   { href: "/results", label: "Results", icon: FileBarChart },
+  { href: "/settings/access", label: "Access", icon: ShieldCheck },
+  { href: "/settings/account", label: "Account", icon: UserRound },
   { href: "/about", label: "About & Guide", icon: BookOpen },
 ];
 
