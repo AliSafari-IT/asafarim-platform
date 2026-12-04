@@ -435,8 +435,14 @@ services:
       # its own host, so override them here (#990).
       AUTH_URL: https://testora.cloud
       NEXTAUTH_URL: https://testora.cloud
+      # Sessions live in Testora's own Redis through the shared session runtime
+      # (@asafarim/auth-runtime), encrypted with a key derived from Testora's auth
+      # secret. Without it an OIDC deploy refuses to start (src/lib/auth/mode.ts).
+      TESTORA_SESSION_REDIS_URL: redis://testora-redis:6379
     depends_on:
       testora-postgres:
+        condition: service_healthy
+      testora-redis:
         condition: service_healthy
       testora-migrate:
         condition: service_completed_successfully
@@ -445,8 +451,27 @@ services:
     networks:
       - asafarim_net
       - testora_control
+      - testora_sessions
       # Shared edge (#770): only public-facing services join edge_net.
       - edge_net
+
+  # Testora's session store (shared session runtime). Its own instance on its own
+  # internal network: only `testora` reaches it, never identity's Redis or the
+  # platform's shared one. Records are encrypted by the app; AOF keeps sessions
+  # across a restart.
+  testora-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", ""]
+    volumes:
+      - testora_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - testora_sessions
 
   # Isolated test runner (#718, ADR 0004 §1, §5). Pulls jobs from `testora`
   # over testora_control and reaches targets over testora_egress, whose
@@ -880,6 +905,9 @@ networks:
   # Runner ↔ web only (#718): no gateway, no internet.
   testora_control:
     internal: true
+  # testora ↔ testora-redis only: no gateway, no internet.
+  testora_sessions:
+    internal: true
   # The runner's way out. Fixed subnet: the host egress filter matches on it
   # (infra/scripts/testora-egress-firewall.sh — keep the two in sync; a test
   # checks). No IPv6 until there is an ip6tables equivalent.
@@ -895,6 +923,7 @@ volumes:
   caddy_data:
   caddy_config:
   testora_postgres_data:
+  testora_redis_data:
   appbuilder_postgres_data:
   tasksai_postgres_data:
   resumatch_postgres_data:

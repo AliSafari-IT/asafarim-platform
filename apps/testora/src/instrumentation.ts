@@ -14,6 +14,14 @@ export async function register() {
   if (problem) {
     throw new Error(`Testora refuses to start: ${problem}. Set a random value of at least 32 characters in .env.production.age.`);
   }
+  // Fail closed: a production start without complete OIDC settings (issuer, client secret, auth secret, origin,
+  // session Redis) refuses to start instead of falling back to the shared platform cookie (src/lib/auth/mode.ts).
+  const { resolveAuthMode } = await import("@/lib/auth/mode");
+  try {
+    resolveAuthMode(process.env);
+  } catch (err) {
+    throw new Error(`Testora refuses to start: ${(err as Error).message}.`);
+  }
   const { ensureRunWorker } = await import("@/test-engine/executors/runLog");
   // Don't hold up startup on the database; the worker retries on its tick.
   void ensureRunWorker();
