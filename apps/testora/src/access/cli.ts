@@ -1,0 +1,73 @@
+/**
+ * Owner-run access CLI (P3b § 5). Runs on the server, in the migrator image, against Testora's own database:
+ *
+ *   docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:bootstrap
+ *   docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:list
+ *   docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:revoke <grant-id>
+ *
+ * - bootstrap: refuses while an active admin/superadmin grant exists; otherwise prints ONE code (15 min, single use) to
+ *   this terminal only. Redeem it at /settings/access/bootstrap while signed in: the grant goes to that session.
+ * - list:      grant ids, roles, how granted, label, dates. No subject, issuer or e-mail address.
+ * - revoke:    break-glass; revokes any grant by id (the last superadmin included), audited as `break_glass`.
+ *
+ * The code is written to stdout only, never to a log or the database (only its hash is stored).
+ */
+import { Pool } from "pg";
+import { breakGlassRevoke, issueBootstrapCode, listGrants } from "../lib/access/store";
+import { isUuid } from "../lib/access/ids";
+
+const connectionString =
+  process.env.TESTORA_DATABASE_URL ?? "postgres://e2e_testora:e2e_testora@127.0.0.1:55434/e2e-testing-db";
+
+export async function run(argv: string[], pool: Pool, out: (s: string) => void): Promise<number> {
+  const [command, arg] = argv;
+  switch (command) {
+    case "bootstrap": {
+      const r = await issueBootstrapCode(pool);
+      if (!r.ok) {
+        out(`Refused: ${r.reason === "admin_exists" ? "Testora already has an active admin or superadmin." : r.reason}`);
+        return 1;
+      }
+      out("Bootstrap code (valid 15 minutes, single use; any earlier code no longer works):");
+      out("");
+      out(`  ${r.code}`);
+      out("");
+      out("Sign in to Testora as yourself, open /settings/access/bootstrap and enter it. Do not share it.");
+      return 0;
+    }
+    case "list": {
+      const grants = await listGrants(pool, null);
+      if (!grants.length) out("No grants.");
+      for (const g of grants) {
+        const state = g.revokedAt ? `revoked ${g.revokedAt.toISOString()} (${g.revokeReason ?? "-"})` : "active";
+        out(`${g.id}  ${g.role.padEnd(10)}  ${g.via.padEnd(9)}  ${g.createdAt.toISOString()}  ${state}  ${g.label ?? ""}`);
+      }
+      return 0;
+    }
+    case "revoke": {
+      if (!isUuid(arg)) {
+        out("Usage: access:revoke <grant-id>   (see access:list)");
+        return 2;
+      }
+      const r = await breakGlassRevoke(pool, arg);
+      out(r.ok ? "Revoked. Takes effect within 60 s." : `Refused: ${r.reason}`);
+      return r.ok ? 0 : 1;
+    }
+    default:
+      out("Usage: access:bootstrap | access:list | access:revoke <grant-id>");
+      return 2;
+  }
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  const pool = new Pool({ connectionString });
+  run(process.argv.slice(2), pool, (s) => console.log(s))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((err: unknown) => {
+      console.error(err instanceof Error ? `Failed: ${err.message}` : "Failed");
+      process.exitCode = 1;
+    })
+    .finally(() => pool.end());
+}

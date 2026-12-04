@@ -1,45 +1,31 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { authMode } from "@/lib/auth";
-import { LogoutTokenError, providerKeys, validateLogoutToken } from "@/lib/auth/backchannel";
-import { recordLogout } from "@/lib/auth/revocations";
+import { NextResponse } from "next/server";
+import { authMode, oidc } from "@/lib/auth";
 
 /**
- * OIDC back-channel logout (#784): the identity service POSTs a signed logout
- * token here when a session ends there (sign-out anywhere, or an admin ending
- * someone's sessions). Testora then refuses every session the notice covers on
- * its next check (src/lib/auth/revocations.ts). Server to server: no cookie, no
+ * OIDC back-channel logout: the identity service POSTs a signed logout token
+ * here when a session ends there (sign-out anywhere, or an admin ending
+ * someone's sessions). The shared runtime validates it (signature, issuer,
+ * audience, event, no nonce, age), refuses a replayed `jti`, and writes a
+ * `sid`/`sub` marker into the same store Testora's sessions live in, so the
+ * covered session is gone on its next request. Server to server: no cookie, no
  * CSRF token; the token's signature is the authentication.
+ *
+ * Exported for every method so the runtime's own 405 answers the others (Next.js
+ * would otherwise answer OPTIONS itself and HEAD from GET).
  */
-const NO_STORE = { "Cache-Control": "no-store" };
-/** A logout token is a few hundred bytes; anything far bigger is not one. */
-const MAX_BODY_BYTES = 16 * 1024;
-
-function answer(status: number, error?: string) {
-  return NextResponse.json(error ? { error } : {}, { status, headers: NO_STORE });
+async function handler(request: Request): Promise<Response> {
+  if (authMode.kind !== "oidc") {
+    return NextResponse.json({ error: "not_found" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
+  return oidc().backchannelLogout(request);
 }
 
-export async function POST(request: NextRequest) {
-  if (authMode.kind !== "oidc") return answer(404, "not_found");
-  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/x-www-form-urlencoded")) {
-    return answer(400, "invalid_request");
-  }
-  const body = await request.text();
-  if (body.length > MAX_BODY_BYTES) return answer(400, "invalid_request");
-  const token = new URLSearchParams(body).get("logout_token");
-  if (!token) return answer(400, "invalid_request");
-
-  let notice;
-  try {
-    const keys = await providerKeys(authMode.issuer);
-    notice = await validateLogoutToken(token, { issuer: authMode.issuer, clientId: authMode.clientId, keys });
-  } catch (err) {
-    if (err instanceof LogoutTokenError) return answer(400, "invalid_request");
-    // The provider's keys could not be fetched: the notice may be genuine, so say "try later", not "bad token".
-    return answer(503, "temporarily_unavailable");
-  }
-
-  const fresh = await recordLogout(notice);
-  // Spec: a replayed token is an error. Its sessions are already refused either way.
-  if (!fresh) return answer(400, "invalid_request");
-  return answer(200);
-}
+export {
+  handler as POST,
+  handler as GET,
+  handler as HEAD,
+  handler as PUT,
+  handler as PATCH,
+  handler as DELETE,
+  handler as OPTIONS,
+};

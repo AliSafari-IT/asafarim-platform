@@ -367,9 +367,9 @@ export interface ActiveRunSummary {
  * client re-attaches to *its* run — with several people running tests, the
  * first active run may belong to someone else.
  */
-export async function getActiveRunFor(ownerId: string | null): Promise<ActiveRunSummary | null> {
+export async function getActiveRunFor(ownerIds: readonly string[]): Promise<ActiveRunSummary | null> {
   const s = state();
-  const row = await s.store.activeFor(ownerId);
+  const row = await s.store.activeFor(ownerIds);
   if (!row) return null;
   const position = row.status === "queued" ? ((await s.store.position(row.id)) ?? undefined) : undefined;
   return {

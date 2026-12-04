@@ -335,12 +335,22 @@ export function createRunStore(pool: Pool, options: RunStoreOptions) {
       }
     },
 
-    async activeFor(ownerId: string | null): Promise<RunRow | null> {
-      const { rows } = await pool.query(
-        `SELECT * FROM runs WHERE owner_id IS NOT DISTINCT FROM $1 AND status = ANY($2) AND NOT cancel_requested
-          ORDER BY queued_at DESC LIMIT 1`,
-        [ownerId, [...ACTIVE]],
-      );
+    /**
+     * The newest unfinished run of a viewer. `ownerIds` are every id the viewer's rows may carry (their `sub` and a
+     * linked Hub-era id, P3b § 7); empty = signed out, which matches runs started without an owner, as before.
+     */
+    async activeFor(ownerIds: readonly string[]): Promise<RunRow | null> {
+      const { rows } = ownerIds.length
+        ? await pool.query(
+            `SELECT * FROM runs WHERE owner_id = ANY($1) AND status = ANY($2) AND NOT cancel_requested
+              ORDER BY queued_at DESC LIMIT 1`,
+            [[...ownerIds], [...ACTIVE]],
+          )
+        : await pool.query(
+            `SELECT * FROM runs WHERE owner_id IS NULL AND status = ANY($1) AND NOT cancel_requested
+              ORDER BY queued_at DESC LIMIT 1`,
+            [[...ACTIVE]],
+          );
       return rows[0] ? toRow(rows[0]) : null;
     },
 

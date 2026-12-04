@@ -190,6 +190,13 @@
       "when": 1795988093046,
       "tag": "0026_auth_logout_events",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796417569317,
+      "tag": "0027_access_grants",
+      "breakpoints": true
     }
   ]
 }
