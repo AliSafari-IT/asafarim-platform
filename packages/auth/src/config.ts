@@ -435,6 +435,9 @@ export const authConfig: NextAuthConfig = {
       if (user) {
         const dbUser = await ensureAuthUser(user, account);
         applyDbUserToToken(token, dbUser);
+        // When the person last proved who they are (seconds). Set only on a real sign-in, never on refresh, so an
+        // action that needs fresh credentials (Hub's account-link consent, P3b) can ask for a new sign-in.
+        token.authTime = Math.floor(Date.now() / 1000);
         // Single hook point for "a sign-in just happened", regardless of
         // provider: this branch runs exactly once per successful sign-in
         // (not on token refresh). ensureAuthUser is also called from the
@@ -490,6 +493,7 @@ export const authConfig: NextAuthConfig = {
         if (typeof token.picture === "string" || token.picture === null) {
           session.user.image = (token.picture as string | null) ?? null;
         }
+        if (typeof token.authTime === "number") session.authTime = token.authTime;
       }
       return session;
     },

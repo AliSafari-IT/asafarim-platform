@@ -14,6 +14,8 @@ declare module "next-auth" {
       emailVerified: string | null;
       isActive: boolean;
     } & DefaultSession["user"];
+    /** Seconds since the epoch of the last real sign-in; absent for sessions from before it was recorded. */
+    authTime?: number;
   }
 
   interface User {
@@ -30,5 +32,7 @@ declare module "next-auth/jwt" {
     username?: string | null;
     emailVerified?: string | null;
     isActive?: boolean;
+    /** Seconds since the epoch of the last real sign-in (absent on tokens issued before it existed). */
+    authTime?: number;
   }
 }

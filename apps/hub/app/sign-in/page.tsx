@@ -13,7 +13,9 @@ export default async function SignInPage({
   const callbackUrlParam =
     typeof params.callbackUrl === "string" ? params.callbackUrl : null;
 
-  if (session?.user) {
+  // `reauth=1`: an action that needs fresh credentials (the account-link consent, P3b) asks the signed-in person to
+  // sign in again; signing in issues a new session with a new authTime.
+  if (session?.user && params.reauth !== "1") {
     redirect(normalizeCallbackUrl(callbackUrlParam));
   }
 
