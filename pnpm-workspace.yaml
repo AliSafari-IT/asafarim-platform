@@ -26,6 +26,23 @@ overrides:
   # fix yet. Each selector only matches the vulnerable range and lifts it
   # within the same major, so no consumer is moved across a major unless
   # noted. Drop an entry once its parent ships the fix on its own.
+  # #996: advisories published after main's last green scan (2026-11-30). Each vulnerable range below is the
+  # advisory's own, verified 2026-12-04 against the GitHub Advisory Database records served by the npm registry's
+  # bulk advisory API (the source `pnpm audit` uses); the selector matches exactly that range and lifts it to the
+  # first patched version within the same major.
+  # eslint / next / many CLIs -> cross-spawn. GHSA-ghv9-86vm-4v8m (critical): vulnerable >=7.0.0 <7.1.0;
+  # GHSA-m6qr-m48x-3xhh (high): vulnerable >=7.0.4 <7.1.0. Patched: 7.1.0.
+  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
+  # puppeteer, openai, @libsql -> ws 8; testcafe -> ws 7. GHSA-37g9-w4hg-h9qr (high): vulnerable >=8.0.0 <8.23.0
+  # (patched 8.23.0) and >=7.0.0 <7.5.14 (patched 7.5.14).
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
+  "ws@>=7.0.0 <7.5.14": ^7.5.14
+  # prisma -> @prisma/config -> effect 3. GHSA-7589-6fvf-x4pw (high): vulnerable <=3.22.0, patched 3.22.1 (3.x only
+  # here: the selector does not touch effect 4).
+  "effect@>=3.0.0 <=3.22.0": ^3.22.1
+  # vitest -> vite 8. GHSA-587h-7wmj-h5pm (high), also GHSA-9jrq-w75r-8gcw, -rq7h-c2jc-7f22, -698v-4r3x-3vcv,
+  # -r825-w8mm-5pxw (low/moderate): all vulnerable >=8.0.0 <=8.1.5, patched 8.1.6.
+  "vite@>=8.0.0 <=8.1.5": ^8.1.6
   # eslint / glob / rimraf / js-beautify -> minimatch, js-yaml
   "js-yaml@>=4.0.0 <4.3.2": ^4.3.2
   "brace-expansion@<1.1.21": ^1.1.21
