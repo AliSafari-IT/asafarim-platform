@@ -26,6 +26,8 @@ function SignInPageContentInner() {
   const callbackUrl = normalizeCallbackUrl(searchParams.get("callbackUrl"));
   const urlError = searchParams.get("error");
   const justCreated = searchParams.get("created") === "1";
+  // Account linking asks for a fresh password or email-code sign-in; Google does not count there (enforced server-side).
+  const credentialReauth = searchParams.get("reauth") === "1";
   const signUpHref = `/sign-up?callbackUrl=${encodeURIComponent(callbackUrl)}`;
 
   const [method, setMethod] = useState<SignInMethod>("password");
@@ -141,15 +143,23 @@ function SignInPageContentInner() {
             ) : null}
             {error ? <Alert tone="error">{error}</Alert> : null}
 
-            <GoogleButton
-              onClick={handleGoogleSignIn}
-              disabled={globalDisabled}
-              label="Continue with Google"
-            />
+            {credentialReauth ? (
+              <Alert tone="info">
+                To link an account, confirm it&apos;s you with your password or a one-time email code.
+              </Alert>
+            ) : (
+              <>
+                <GoogleButton
+                  onClick={handleGoogleSignIn}
+                  disabled={globalDisabled}
+                  label="Continue with Google"
+                />
 
-            <div className={styles.divider}>
-              <span className={styles.dividerLabel}>or</span>
-            </div>
+                <div className={styles.divider}>
+                  <span className={styles.dividerLabel}>or</span>
+                </div>
+              </>
+            )}
 
             <MethodTabs
               active={method}

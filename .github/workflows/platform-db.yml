@@ -20,10 +20,14 @@ on:
     branches: [main]
     paths:
       - "packages/db/**"
+      - "apps/hub/lib/link*"
+      - "apps/hub/lib/server/link-db.ts"
       - ".github/workflows/platform-db.yml"
   pull_request:
     paths:
       - "packages/db/**"
+      - "apps/hub/lib/link*"
+      - "apps/hub/lib/server/link-db.ts"
       - ".github/workflows/platform-db.yml"
   workflow_dispatch: {}
 
@@ -71,3 +75,6 @@ jobs:
 
       - name: Package tests, integration included
         run: pnpm --filter @asafarim/db test
+
+      - name: Hub account-link codes against the migrated database (P3b)
+        run: pnpm --filter @asafarim/hub exec vitest run lib/link-store.integration.test.ts
