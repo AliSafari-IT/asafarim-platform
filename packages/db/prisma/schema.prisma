@@ -2569,3 +2569,25 @@ model AiCostReconciliationLine {
   @@index([provider, accountKey, day, modelKey, observedAt(sort: Desc)])
   @@index([day])
 }
+
+// ─── Account links to apps on their own identity (P3b, asafarim-os#339) ──────
+//
+// One-time codes Hub issues after a signed-in person consents to link their
+// platform account to an app that signs in through the ASafariM identity
+// service (Testora). Modelled on OAuth 2.0 code + PKCE (RFC 7636, S256): only
+// the SHA-256 of the code is stored, it lives 60 s, it is bound to the client
+// and its code_challenge, and it is consumed once by the client's
+// authenticated server-to-server redemption. No e-mail address is stored.
+model LinkCode {
+  id             String    @id @default(cuid())
+  codeHash       Bytes     @unique @map("code_hash")
+  clientId       String    @map("client_id")
+  codeChallenge  String    @map("code_challenge")
+  platformUserId String    @map("platform_user_id")
+  expiresAt      DateTime  @map("expires_at")
+  usedAt         DateTime? @map("used_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("link_codes")
+}

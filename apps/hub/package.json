@@ -1,6 +1,6 @@
 {
   "name": "@asafarim/hub",
-  "version": "0.1.2",
+  "version": "0.2.1",
   "private": true,
   "description": "ASafariM Hub - logged-in user dashboard (hub.asafarim.com)",
   "scripts": {
