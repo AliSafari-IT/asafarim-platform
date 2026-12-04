@@ -107,9 +107,30 @@ export function callbackUrl(client: LinkClient, params: Record<string, string>):
   return u.href;
 }
 
-/** Whether the session's last real sign-in is recent enough to consent to a link. */
-export function isFresh(authTime: number | undefined, nowSec = Math.floor(Date.now() / 1000)): boolean {
-  return typeof authTime === "number" && nowSec - authTime <= FRESH_AUTH_SECONDS && authTime <= nowSec + 60;
+/**
+ * Whether the session holds a recent enough proof of a Hub-verified credential (password or email code) to
+ * consent to a link. Pass `session.credentialAuthTime`, which an OAuth sign-in clears and refresh never renews.
+ */
+export function isFresh(credentialAuthTime: number | undefined, nowSec = Math.floor(Date.now() / 1000)): boolean {
+  return (
+    typeof credentialAuthTime === "number" &&
+    nowSec - credentialAuthTime <= FRESH_AUTH_SECONDS &&
+    credentialAuthTime <= nowSec + 60
+  );
+}
+
+/**
+ * Where /link/authorize must send the browser before it may show the consent form: Hub's sign-in when signed out,
+ * a credential re-auth (`reauth=1`) when the session has no fresh password or email-code proof, else null.
+ */
+export function linkSignInRedirect(
+  session: { user?: { id?: string | null } | null; credentialAuthTime?: number } | null | undefined,
+  here: string,
+  nowSec = Math.floor(Date.now() / 1000),
+): string | null {
+  if (!session?.user?.id) return `/sign-in?callbackUrl=${encodeURIComponent(here)}`;
+  if (!isFresh(session.credentialAuthTime, nowSec)) return `/sign-in?reauth=1&callbackUrl=${encodeURIComponent(here)}`;
+  return null;
 }
 
 export const newCode = () => randomBytes(32).toString("base64url");

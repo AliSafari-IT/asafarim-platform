@@ -1,6 +1,6 @@
 /**
  * POST /api/link/consent (P3b § 6 step 2). Form POST from /link/authorize. Requires: same origin, Hub's Auth.js
- * CSRF token, a signed-in ACTIVE person whose last sign-in is ≤ 5 min old, and valid link parameters. On "allow" a
+ * CSRF token, a signed-in ACTIVE person whose last password or email-code sign-in is ≤ 5 min old (an OAuth sign-in does not count), and valid link parameters. On "allow" a
  * one-time code (60 s, hash stored) is issued for this person and the browser goes to the client's REGISTERED
  * callback with `code` and `state`; on "deny" it goes there with `error=access_denied` and `state`.
  */
@@ -82,7 +82,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const session = await auth();
   const userId = session?.user?.id;
-  if (!userId || !isFresh(session.authTime)) {
+  if (!userId || !isFresh(session.credentialAuthTime)) {
     logLink("consent.refused", userId ? "stale_auth" : "signed_out");
     return plain(401, "Sign in again, then start the link from the app.");
   }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@asafarim/auth";
 import { prisma } from "@asafarim/db";
-import { isFresh, linkClients, parseAuthorize } from "@/lib/link";
+import { linkClients, linkSignInRedirect, parseAuthorize } from "@/lib/link";
 import { ConsentForm } from "./ConsentForm";
 
 export const metadata: Metadata = { title: "Link your account" };
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Step 2 of the account link (P3b § 6): an explicit consent page naming the app, shown only to a signed-in, active
- * person whose last sign-in is ≤ 5 min old. Otherwise Hub's own sign-in first (with `reauth=1` when signed in but
+ * person whose last password or email-code sign-in is ≤ 5 min old (OAuth does not count). Otherwise Hub's own sign-in first (with `reauth=1` when signed in but
  * stale), returning here with the same parameters. Hub accepts no redirect_uri: the app's callback is registered.
  */
 export default async function LinkAuthorizePage({
@@ -38,8 +38,8 @@ export default async function LinkAuthorizePage({
     code_challenge_method: "S256",
   })}`;
   const session = await auth();
-  if (!session?.user?.id) redirect(`/sign-in?callbackUrl=${encodeURIComponent(here)}`);
-  if (!isFresh(session.authTime)) redirect(`/sign-in?reauth=1&callbackUrl=${encodeURIComponent(here)}`);
+  const signIn = linkSignInRedirect(session, here);
+  if (signIn || !session?.user?.id) redirect(signIn ?? `/sign-in?callbackUrl=${encodeURIComponent(here)}`);
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { isActive: true } });
   if (!user?.isActive) {

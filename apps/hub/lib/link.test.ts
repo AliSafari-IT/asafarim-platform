@@ -63,7 +63,7 @@ describe("authorize parameters", () => {
 });
 
 describe("fresh credential proof", () => {
-  it("≤ 5 min since the last real sign-in; missing authTime is stale", () => {
+  it("≤ 5 min since the last password or email-code sign-in; a missing proof is stale", () => {
     const now = 1_800_000_000;
     expect(isFresh(now - 299, now)).toBe(true);
     expect(isFresh(now - 301, now)).toBe(false);

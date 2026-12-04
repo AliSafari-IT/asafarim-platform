@@ -14,8 +14,11 @@ declare module "next-auth" {
       emailVerified: string | null;
       isActive: boolean;
     } & DefaultSession["user"];
-    /** Seconds since the epoch of the last real sign-in; absent for sessions from before it was recorded. */
-    authTime?: number;
+    /**
+     * Seconds since the epoch when the person last proved a Hub-verified credential (password or email code).
+     * Absent after an OAuth sign-in and on older sessions. Never renewed by refresh or update.
+     */
+    credentialAuthTime?: number;
   }
 
   interface User {
@@ -32,7 +35,7 @@ declare module "next-auth/jwt" {
     username?: string | null;
     emailVerified?: string | null;
     isActive?: boolean;
-    /** Seconds since the epoch of the last real sign-in (absent on tokens issued before it existed). */
-    authTime?: number;
+    /** See Session.credentialAuthTime. */
+    credentialAuthTime?: number;
   }
 }

@@ -364,6 +364,28 @@ export function resolveRedirect(
   return baseUrl;
 }
 
+/**
+ * Providers whose sign-in is a fresh proof of a credential that Hub verifies itself: email + password
+ * ("credentials") and the one-time email code ("email-code"). OAuth providers are deliberately absent.
+ */
+export const CREDENTIAL_PROOF_PROVIDERS: ReadonlySet<string> = new Set(["credentials", "email-code"]);
+
+/**
+ * On a sign-in, record when a Hub-verified credential was last proved, or clear the record when the sign-in
+ * came through any other provider. Call it only from the sign-in branch of the jwt callback.
+ */
+export function stampCredentialProof(
+  token: { credentialAuthTime?: number },
+  account: { type?: string; provider?: string } | null | undefined,
+  nowSec: number = Math.floor(Date.now() / 1000)
+): void {
+  if (account?.type === "credentials" && CREDENTIAL_PROOF_PROVIDERS.has(account.provider ?? "")) {
+    token.credentialAuthTime = nowSec;
+  } else {
+    delete token.credentialAuthTime;
+  }
+}
+
 export const authConfig: NextAuthConfig = {
   // JWT strategy: no database adapter needed; the jwt callback syncs the
   // token with the database via ensureAuthUser.
@@ -435,9 +457,10 @@ export const authConfig: NextAuthConfig = {
       if (user) {
         const dbUser = await ensureAuthUser(user, account);
         applyDbUserToToken(token, dbUser);
-        // When the person last proved who they are (seconds). Set only on a real sign-in, never on refresh, so an
-        // action that needs fresh credentials (Hub's account-link consent, P3b) can ask for a new sign-in.
-        token.authTime = Math.floor(Date.now() / 1000);
+        // When the person last proved a credential to Hub itself (password or email code), in seconds. An OAuth
+        // callback is not such proof (the provider may answer from its own existing session), so it clears the
+        // stamp. Refresh and update never set it. Hub's account-link consent (P3b) requires a recent stamp.
+        stampCredentialProof(token, account);
         // Single hook point for "a sign-in just happened", regardless of
         // provider: this branch runs exactly once per successful sign-in
         // (not on token refresh). ensureAuthUser is also called from the
@@ -493,7 +516,7 @@ export const authConfig: NextAuthConfig = {
         if (typeof token.picture === "string" || token.picture === null) {
           session.user.image = (token.picture as string | null) ?? null;
         }
-        if (typeof token.authTime === "number") session.authTime = token.authTime;
+        if (typeof token.credentialAuthTime === "number") session.credentialAuthTime = token.credentialAuthTime;
       }
       return session;
     },
