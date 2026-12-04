@@ -18,5 +18,9 @@ export { visitorOrigin, withForwardedOrigin };
  */
 export function forAuthHandlers(request: Request): NextRequest {
   const forwarded = withForwardedOrigin(request, (url, req) => new NextRequest(url, req));
+  // Already on the visitor's origin: hand Next's own request through untouched. It can be a NextRequest of another
+  // copy of Next's classes than this bundle's, so `instanceof` fails and re-wrapping it throws ("Cannot read private
+  // member #state"); it was found by the real-identity two-app run, where Testora is reached directly.
+  if (forwarded === request) return request as NextRequest;
   return forwarded instanceof NextRequest ? forwarded : new NextRequest(forwarded);
 }

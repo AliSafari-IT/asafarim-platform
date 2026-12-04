@@ -74,3 +74,10 @@ test("visitorOrigin: forwarded host and protocol", () => {
     "https://testora.cloud",
   );
 });
+
+test("forAuthHandlers: a request on the visitor's origin is passed through as is, never re-wrapped", () => {
+  // A request object that is not this module's NextRequest class (as Next's own can be in a production bundle):
+  // re-wrapping such an object throws, so it must come back untouched.
+  const foreign = new Request(`http://127.0.0.1:4350${CALLBACK}`);
+  assert.equal(forAuthHandlers(foreign), foreign);
+});
