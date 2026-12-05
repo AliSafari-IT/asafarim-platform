@@ -1915,7 +1915,7 @@ packages:
     engines: {node: '>=24'}
 
   '@asafarim/env-banner@file:vendor/asafarim-env-banner-0.1.0.tgz':
-    resolution: {integrity: sha512-/m2QOPzt+ATJs9iUuM2/UndgVpjZ2aSajHuDFj6NjkvWe38lVpsRVJMrZVBwps0hW8QoD5SvfyYb8dDOMtSA6g==, tarball: file:vendor/asafarim-env-banner-0.1.0.tgz}
+    resolution: {integrity: sha512-Rswfu7E3WFwjXb5UGJwesM+VQMlwSMwJrPgjuRjLWkSEbFY/VTn7co+3BXrItY4py59XBKRiG2v5ykNkYF90pw==, tarball: file:vendor/asafarim-env-banner-0.1.0.tgz}
     version: 0.1.0
     peerDependencies:
       react: '>=19'

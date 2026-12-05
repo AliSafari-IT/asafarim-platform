@@ -19,7 +19,7 @@ PR #480, app-auth 0.2.0 with the #475 review fixes; packed from its head `bd6954
 versions when they exist. If #480 changes before it merges, these are re-packed from its merge commit.
 
 `asafarim-env-banner-0.1.0.tgz` is `pnpm pack` of `packages/env-banner` from AliSafari-IT/asafarim-os at commit
-`0c174bf2cb44f54e0c7c6cfcb1650d97829a979f` (PR #487, Knowledge's QA strip)
-(sha256 `b964cfd146092351a6a3964584deb336fd0079ec8f44e21b510ac1a35645f720`). The amber "QA copy" strip on
+`2777d05e5dc0b41a50f9034df7a255bb0c62a3f4` (PR #487, Knowledge's QA strip)
+(sha256 `e56c7aae7c15a072afa79618e81c05b1b802c2443d605f27e818c6b94d726bc2`). The amber "QA copy" strip on
 qa.testora.cloud, shown only with `ASAFARIM_ENVIRONMENT=qa` (infra/testora-qa). Same rule: a pre-release artifact,
 replaced by the registry version when it exists; re-packed from #487's merge commit if the package changes first.
