@@ -9,8 +9,9 @@ before a registry release exists. It is not a release. When the package is publi
 `apps/testora/package.json` switches to the registry version and this file is removed.
 
 `asafarim-app-auth-0.2.0.tgz` and `asafarim-smtp-0.1.0.tgz` are `pnpm pack` of `packages/app-auth` and
-`packages/smtp` from AliSafari-IT/asafarim-os branch `claude/project-thread-w4dvva` at commit
-`bd69549849db8d13944f152c30c2676854c899a0` (asafarim-os PR #480, app-auth 0.2.0 with the #475 review fixes)
+`packages/smtp` from AliSafari-IT/asafarim-os at commit `a78c6c279507cd1a933dd0864eb84c141d627c10` (the merge of
+PR #480, app-auth 0.2.0 with the #475 review fixes; packed from its head `bd69549`, whose `packages/app-auth` and
+`packages/smtp` are identical)
 (sha256 `3a896dcb5177f5b23f452924a4a7accd194ce150bf091a808098162fadb0fb0b` and
 `472f81ce5952da9eb0be17a441239170999ae93d120039b3f3df81033c4072b4`). Testora uses app-auth only with
 `TESTORA_AUTH_MODE=app-auth` (qa.testora.cloud). `@asafarim/smtp` is mapped to its tarball by an override in
