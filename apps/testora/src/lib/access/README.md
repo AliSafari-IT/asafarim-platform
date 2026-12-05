@@ -24,17 +24,23 @@ actor's active grants under the lock. The session's cached roles are never the a
 Nobody has a Testora role until the owner bootstraps.
 
 ```bash
-# On the VPS, in the deploy directory:
-docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:bootstrap
+# On the VPS, in the deploy directory. Same image tag and env file as infra/scripts/vps-deploy.sh, and --no-deps:
+# without --env-file the database password interpolates empty, and `run` would then RECREATE testora-postgres
+# (its config hash differs from the deployed one) before failing (#1001).
+cd /var/repos/asafarim-com
+export IMAGE_TAG="$(git rev-parse HEAD)"
+T="docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --no-deps testora-migrate"
+
+$T pnpm --filter testora access:bootstrap
 # Sign in at https://testora.cloud as yourself, open /settings/access/bootstrap, paste the code (15 min, single use).
 # Then invite people from /settings/access.
 
 # Break-glass (lost access, compromised admin):
-docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:list
-docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:revoke <grant-id>
+$T pnpm --filter testora access:list
+$T pnpm --filter testora access:revoke <grant-id>
 
 # Counts-only review of ownership columns (read-only transaction):
-docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:classify-owners
+$T pnpm --filter testora access:classify-owners
 ```
 
 Legacy linking stays off until Hub's side (PR B) is deployed. Then set, with one shared secret in both environments:

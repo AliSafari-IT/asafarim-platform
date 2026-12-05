@@ -1,9 +1,13 @@
 /**
  * Owner-run access CLI (P3b § 5). Runs on the server, in the migrator image, against Testora's own database:
  *
- *   docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:bootstrap
- *   docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:list
- *   docker compose -f docker-compose.prod.yml run --rm testora-migrate pnpm --filter testora access:revoke <grant-id>
+ *   cd /var/repos/asafarim-com && export IMAGE_TAG="$(git rev-parse HEAD)"
+ *   T="docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --no-deps testora-migrate"
+ *   $T pnpm --filter testora access:bootstrap
+ *   $T pnpm --filter testora access:list
+ *   $T pnpm --filter testora access:revoke <grant-id>
+ *
+ * Keep --env-file and --no-deps: without them `run` recreates testora-postgres before it fails (#1001).
  *
  * - bootstrap: refuses while an active admin/superadmin grant exists; otherwise prints ONE code (15 min, single use) to
  *   this terminal only. Redeem it at /settings/access/bootstrap while signed in: the grant goes to that session.
