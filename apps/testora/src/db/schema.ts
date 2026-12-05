@@ -10,8 +10,11 @@ import {
   uniqueIndex,
   index,
   primaryKey,
+  uuid,
+  customType,
+  check,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
 export const testStatusEnum = pgEnum("test_status", [
   "pending",
@@ -517,4 +520,128 @@ export const authLogoutEvents = pgTable(
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("auth_logout_events_sid_idx").on(t.sid), index("auth_logout_events_sub_idx").on(t.sub)],
+);
+
+
+// ---------------------------------------------------------------------------
+// Testora-owned access (P3b, asafarim-os#339). Testora's roles come from these
+// tables, never from the identity `roles` claim. Everything keys on the
+// validated `(iss, sub)`; nothing here holds an e-mail address. Codes and
+// states are kept only as SHA-256 hashes. See src/lib/access/README.md.
+// ---------------------------------------------------------------------------
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/** A Testora role held by one identity subject. Revoked rows stay (history); only active rows count. */
+export const accessGrants = pgTable(
+  "access_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    iss: text("iss").notNull(),
+    sub: text("sub").notNull(),
+    role: text("role").notNull(),
+    /** The grant of whoever granted it (an invite's creator); null for the owner-run bootstrap. */
+    grantedByGrantId: uuid("granted_by_grant_id"),
+    /** `bootstrap` | `invite` */
+    via: text("via").notNull(),
+    /** The invite's free-text label (no personal data), shown to admins so a grant is recognisable without an id. */
+    label: text("label"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** Null with a revoked row = the owner-run break-glass CLI. */
+    revokedByGrantId: uuid("revoked_by_grant_id"),
+    revokeReason: text("revoke_reason"),
+  },
+  (t) => [
+    check("access_grants_role_check", sql`${t.role} IN ('tester', 'admin', 'superadmin')`),
+    check("access_grants_via_check", sql`${t.via} IN ('bootstrap', 'invite')`),
+    uniqueIndex("access_grants_active_unique").on(t.iss, t.sub, t.role).where(sql`${t.revokedAt} IS NULL`),
+  ],
+);
+
+/** A single-use invitation to one role, created by an admin, redeemed by whoever signs in with the code. */
+export const accessInvites = pgTable(
+  "access_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    role: text("role").notNull(),
+    codeHash: bytea("code_hash").notNull(),
+    label: text("label").notNull(),
+    createdByGrantId: uuid("created_by_grant_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    redeemedGrantId: uuid("redeemed_grant_id"),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("access_invites_role_check", sql`${t.role} IN ('tester', 'admin', 'superadmin')`),
+    uniqueIndex("access_invites_code_hash_unique").on(t.codeHash),
+  ],
+);
+
+/** The owner-run first-admin bootstrap: one code at a time, valid only while no admin exists. */
+export const bootstrapCodes = pgTable(
+  "bootstrap_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    codeHash: bytea("code_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("bootstrap_codes_code_hash_unique").on(t.codeHash)],
+);
+
+/** A Hub-era platform user id proven (one-time, authenticated) to belong to `(iss, sub)`. Ownership is read, never rewritten. */
+export const legacyLinks = pgTable(
+  "legacy_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    iss: text("iss").notNull(),
+    sub: text("sub").notNull(),
+    legacyPlatformId: text("legacy_platform_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** Null with a revoked row = the subject unlinked it themselves. */
+    revokedByGrantId: uuid("revoked_by_grant_id"),
+  },
+  (t) => [
+    uniqueIndex("legacy_links_subject_active_unique").on(t.iss, t.sub).where(sql`${t.revokedAt} IS NULL`),
+    uniqueIndex("legacy_links_legacy_active_unique").on(t.legacyPlatformId).where(sql`${t.revokedAt} IS NULL`),
+  ],
+);
+
+/** A link in progress: bound to one Testora session; the PKCE verifier never leaves the server. Single use, 10 min. */
+export const linkChallenges = pgTable(
+  "link_challenges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    stateHash: bytea("state_hash").notNull(),
+    codeVerifier: text("code_verifier").notNull(),
+    iss: text("iss").notNull(),
+    sub: text("sub").notNull(),
+    sidHash: bytea("sid_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("link_challenges_state_hash_unique").on(t.stateHash)],
+);
+
+/**
+ * Append-only access audit. Rows reference grants and links by their row id only: no `sub`, platform id, code,
+ * token or e-mail address is ever written here. `code` is a reason code (e.g. `inviter_without_authority`).
+ */
+export const accessAudit = pgTable(
+  "access_audit",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    event: text("event").notNull(),
+    grantId: uuid("grant_id"),
+    linkId: uuid("link_id"),
+    actorGrantId: uuid("actor_grant_id"),
+    code: text("code"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("access_audit_at_idx").on(t.at)],
 );

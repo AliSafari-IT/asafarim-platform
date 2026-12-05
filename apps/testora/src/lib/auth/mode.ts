@@ -5,22 +5,17 @@
  *   ASafariM identity service (id.asafarim.site). It keeps its OWN session in a
  *   host-only `__Host-` cookie on testora.cloud and never needs the platform's
  *   `.asafarim.com` cookie, which a browser won't send to another domain.
- * - `platform` (local development, and any deploy without the OIDC settings):
- *   the shared platform session through Hub, exactly as before.
+ * - `platform` (local development only): the shared platform session through
+ *   Hub, exactly as before. A production start (NODE_ENV=production) without
+ *   TESTORA_OIDC_ISSUER fails instead of silently falling back to it.
  *
- * Chosen by TESTORA_OIDC_ISSUER: set means `oidc`. This file is pure (env in,
- * settings out) so the choice is unit-tested.
+ * Chosen by TESTORA_OIDC_ISSUER: set means `oidc`. In `oidc` mode the session
+ * itself is kept by the shared @asafarim/auth-runtime (./central.ts), in Redis.
+ * This file is pure (env in, settings out) so the choice is unit-tested.
  */
 
 /** The client id registered for Testora at the identity service. */
 export const TESTORA_CLIENT_ID = "testora";
-
-/**
- * Testora's own session cookie. `__Host-` makes the browser refuse it unless it
- * is Secure, Path=/ and has no Domain, so it can't leak to, or be planted by,
- * another (sub)domain. Browsers accept Secure cookies on http://localhost.
- */
-export const OIDC_SESSION_COOKIE = "__Host-testora.session-token";
 
 /**
  * The longest a Testora session lasts, counted from sign-in however active the
@@ -35,8 +30,12 @@ export interface OidcSettings {
   issuer: string;
   clientId: string;
   clientSecret: string;
-  /** Signs and encrypts the session cookie. */
+  /** Signs and encrypts the session cookie; also derives the key that encrypts the Redis session records. */
   secret: string;
+  /** Testora's public origin (https://testora.cloud): the callback and return targets are built from it. */
+  origin: string;
+  /** Testora's own session store (never identity's Redis). */
+  sessionRedisUrl: string;
 }
 
 export type AuthMode = { kind: "platform" } | OidcSettings;
@@ -52,7 +51,15 @@ const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
  */
 export function resolveAuthMode(env: Env): AuthMode {
   const rawIssuer = env.TESTORA_OIDC_ISSUER?.trim();
-  if (!rawIssuer) return { kind: "platform" };
+  if (!rawIssuer) {
+    // The platform session is for local development: a production deploy that lost the OIDC settings must not
+    // quietly start accepting the shared .asafarim.com cookie instead.
+    // `next build` also runs with NODE_ENV=production and evaluates route modules; the image is configured at start.
+    if (env.NODE_ENV === "production" && env.NEXT_PHASE !== "phase-production-build") {
+      throw new Error("TESTORA_OIDC_ISSUER is required in production (the platform session is for local development)");
+    }
+    return { kind: "platform" };
+  }
 
   let issuerUrl: URL;
   try {
@@ -77,21 +84,31 @@ export function resolveAuthMode(env: Env): AuthMode {
     throw new Error("TESTORA_AUTH_SECRET (or AUTH_SECRET) of at least 32 characters is required for OIDC sign-in");
   }
 
+  const rawOrigin = (env.TESTORA_ORIGIN ?? env.AUTH_URL)?.trim();
+  if (!rawOrigin) throw new Error("TESTORA_ORIGIN (or AUTH_URL) is required when TESTORA_OIDC_ISSUER is set");
+  let originUrl: URL;
+  try {
+    originUrl = new URL(rawOrigin);
+  } catch {
+    throw new Error("TESTORA_ORIGIN is not a URL");
+  }
+  const localOrigin = LOCAL_HOST.test(originUrl.hostname);
+  if (originUrl.protocol !== "https:" && !(localOrigin && originUrl.protocol === "http:")) {
+    throw new Error("TESTORA_ORIGIN must be https (http only for localhost)");
+  }
+
+  const sessionRedisUrl = env.TESTORA_SESSION_REDIS_URL?.trim();
+  if (!sessionRedisUrl) throw new Error("TESTORA_SESSION_REDIS_URL is required when TESTORA_OIDC_ISSUER is set");
+
   return {
     kind: "oidc",
     issuer,
     clientId: env.TESTORA_OIDC_CLIENT_ID?.trim() || TESTORA_CLIENT_ID,
     clientSecret,
     secret,
+    origin: originUrl.origin,
+    sessionRedisUrl,
   };
-}
-
-/** Where identity's end-session page sends the browser back to. */
-export function endSessionUrl(settings: Pick<OidcSettings, "issuer" | "clientId">, origin: string | null): string {
-  const url = new URL(`${settings.issuer}/session/end`);
-  url.searchParams.set("client_id", settings.clientId);
-  if (origin) url.searchParams.set("post_logout_redirect_uri", `${origin}/`);
-  return url.href;
 }
 
 /**

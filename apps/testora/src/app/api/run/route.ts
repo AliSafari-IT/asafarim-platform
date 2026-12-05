@@ -20,6 +20,7 @@ import {
   runStore,
 } from "@/test-engine/executors/runLog";
 import { auth } from "@/lib/auth";
+import { viewerOwnerIds } from "@/lib/access/owner";
 import { getActiveProjectId } from "@/lib/active-project";
 import { isProjectViewable } from "@/lib/app-access";
 import { requireTester } from "@/lib/viewer-role";
@@ -47,7 +48,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const session = await auth();
   return NextResponse.json({
-    active: await getActiveRunFor(session?.user?.id ?? null),
+    active: await getActiveRunFor(await viewerOwnerIds(session?.user?.id)),
     capacity: await getCapacity(),
   });
 }

@@ -1,8 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { desc, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/db/client";
+import { db, pool } from "@/db/client";
 import { projects } from "@/db/schema";
+import { subjectsForLegacyId } from "@/lib/access/links";
 
 /**
  * Read-only, superadmin console-facing activity feed for one platform
@@ -18,6 +19,11 @@ import { projects } from "@/db/schema";
  * which apps this user created, not a full activity trail. Rows created
  * before that column existed, or created anonymously, simply have no
  * creator and won't appear here (graceful degradation, issue #301).
+ *
+ * Since OIDC sign-in (#987) new rows carry the identity `sub`, not the platform
+ * id. When that platform id is linked to a subject (P3b, an authenticated
+ * one-time link), rows under the linked `sub` are included too. The `sub` is
+ * used only in the query and never returned.
  */
 export const dynamic = "force-dynamic";
 
@@ -42,7 +48,7 @@ export async function GET(request: Request) {
   }
 
   const createdProjects = await db.query.projects.findMany({
-    where: eq(projects.createdByUserId, userId),
+    where: inArray(projects.createdByUserId, [userId, ...(await subjectsForLegacyId(pool, userId))]),
     orderBy: [desc(projects.createdAt)],
     limit: 50,
   });

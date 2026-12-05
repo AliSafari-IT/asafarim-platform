@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { TESTER_ROLE_REQUIRED, isTester } from "@/lib/access-policy";
 
 /**
- * Message for a 403 on a tester-only action. Roles are read from the session
- * JWT, refreshed only at sign-in, so a freshly granted role needs a new
- * sign-in to take effect.
+ * Message for a 403 on a tester-only action. A newly granted role takes effect
+ * within a minute (the session's authorization refresh), without a new sign-in.
  */
 export const TESTER_ROLE_MESSAGE =
-  "Running tests and filing issues requires the Tester role — ask an admin. " +
-  "If you were just granted Tester, sign out and back in.";
+  "Running tests and filing issues requires the Tester role — ask an admin for an invite. " +
+  "If you were just granted Tester, try again in a minute.";
 
 type SessionLike = { user?: { id?: string | null; roles?: readonly string[] | null } | null } | null;
 

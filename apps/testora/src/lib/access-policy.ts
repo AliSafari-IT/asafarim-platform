@@ -14,9 +14,14 @@
  *   superadmin   suites, fixtures, cases, target environments and their
  *                secrets, results, editing/deleting issues, webhooks
  *
- * Roles come from the session JWT, which is refreshed at sign-in only
- * (packages/auth/src/config.ts), so a newly granted/revoked `tester` takes
- * effect at the user's next sign-in.
+ * Where roles come from:
+ *   - `oidc` mode (production, testora.cloud): Testora's own grant store
+ *     (src/lib/access/store.ts), keyed by the identity `(iss, sub)` and read by
+ *     the session runtime's `refreshAuthorization` at most 60 s apart, so a
+ *     grant or revocation takes effect within 60 s without a new sign-in. The
+ *     identity `roles` claim (e.g. `identity.admin`) is never a Testora role.
+ *     Grant-changing writes re-read the actor's grants themselves.
+ *   - `platform` mode (local development only): the Hub session's roles.
  *
  * Machine-to-machine endpoints carry their own bearer-token checks inside
  * the route and are let through the session gate (SERVICE_ROUTES).
@@ -72,6 +77,12 @@ const TESTER_WRITES: { method: string; pattern: RegExp }[] = [
 const MEMBER_WRITES: { method: string; pattern: RegExp }[] = [
   // Previewing an AI Workbench handoff (#678) writes nothing; confirming it stays admin-only.
   { method: "POST", pattern: /^\/api\/imports\/workbench\/preview$/ },
+  // Access (P3b): anyone signed in may redeem a code they were given or link / unlink their own earlier account.
+  // Each route checks the code or the session itself; none of them grants anything without one.
+  { method: "POST", pattern: /^\/api\/access\/bootstrap$/ },
+  { method: "POST", pattern: /^\/api\/access\/invites\/redeem$/ },
+  { method: "POST", pattern: /^\/api\/access\/link\/start$/ },
+  { method: "DELETE", pattern: /^\/api\/access\/link$/ },
 ];
 
 /** Reads that expose configuration only admins manage. */
