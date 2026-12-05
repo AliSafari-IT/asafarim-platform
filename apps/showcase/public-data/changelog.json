@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-05",
+    "title": "Testora: own sign-in with @asafarim/app-auth behind a switch, and the qa.testora.cloud stack (1.4.0)",
+    "sha": "d5ed5734",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d5ed5734"
+  },
+  {
+    "date": "2026-12-05",
     "title": "Testora: sessions on the shared @asafarim/auth-runtime adapter (1.2.0) (#994)",
     "sha": "c68c962e",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/c68c962e"
@@ -112,11 +118,5 @@
     "title": "Resumatch: send an application by email, with an immutable sent history (0.3.0)",
     "sha": "909ce9d3",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/909ce9d3"
-  },
-  {
-    "date": "2026-11-21",
-    "title": "Resumatch: show clearly that the skills paragraph is being written",
-    "sha": "06bf86ae",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/06bf86ae"
   }
 ]
