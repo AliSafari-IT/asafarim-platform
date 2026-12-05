@@ -912,6 +912,9 @@ importers:
       '@asafarim/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@asafarim/env-banner':
+        specifier: file:../../vendor/asafarim-env-banner-0.1.0.tgz
+        version: file:vendor/asafarim-env-banner-0.1.0.tgz(react@19.3.0)
       '@asafarim/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -1910,6 +1913,12 @@ packages:
     resolution: {integrity: sha512-/771aqBZa0bgPFXxN0uR0hrTN6ftjJE/pe+j0Uc3kXx48159VeAmcj8LWVLT5Zp/MmqZksKc5kcALLbDGJBZSg==, tarball: file:vendor/asafarim-auth-runtime-0.3.1.tgz}
     version: 0.3.1
     engines: {node: '>=24'}
+
+  '@asafarim/env-banner@file:vendor/asafarim-env-banner-0.1.0.tgz':
+    resolution: {integrity: sha512-Rswfu7E3WFwjXb5UGJwesM+VQMlwSMwJrPgjuRjLWkSEbFY/VTn7co+3BXrItY4py59XBKRiG2v5ykNkYF90pw==, tarball: file:vendor/asafarim-env-banner-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      react: '>=19'
 
   '@asafarim/envage@0.4.2':
     resolution: {integrity: sha512-J0LkAA+QYp2nd9txLWea/HnQbjusS+MaGcG45Q3EmbQFRNK0IS9yzJ185+DfReKH8Tnnc8eFTZw/zzqNkjXBWw==}
@@ -8792,6 +8801,10 @@ snapshots:
     dependencies:
       jose: 6.2.19
       openid-client: 6.9.1
+
+  '@asafarim/env-banner@file:vendor/asafarim-env-banner-0.1.0.tgz(react@19.3.0)':
+    dependencies:
+      react: 19.3.0
 
   '@asafarim/envage@0.4.2':
     dependencies:

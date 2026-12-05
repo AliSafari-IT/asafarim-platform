@@ -20,6 +20,9 @@ x-testora-env: &testora-env
   TESTORA_DATABASE_URL: postgres://testora_qa:${TESTORA_QA_DB_PASSWORD:?}@testora-qa-postgres:5432/testora_qa
   TESTORA_AUTH_MODE: app-auth
   TESTORA_ORIGIN: https://qa.testora.cloud
+  # The amber "QA copy" strip along the bottom of every page, linking to testora.cloud (@asafarim/env-banner).
+  # Production never sets it.
+  ASAFARIM_ENVIRONMENT: qa
   TESTORA_APP_AUTH_SECRET: ${TESTORA_APP_AUTH_SECRET:?}
   TESTORA_SECRET: ${TESTORA_SECRET:?}
   # @asafarim/auth (the platform package Testora still imports for the header's app switcher) checks AUTH_SECRET at

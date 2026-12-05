@@ -60,7 +60,7 @@ export function ScrollNav() {
     <div
       aria-hidden={!scrollable}
       className={cn(
-        "fixed bottom-4 right-3 z-30 transition-all duration-300 sm:bottom-6 sm:right-5",
+        "fixed bottom-[calc(1rem_+_var(--asafarim-env-banner-height,0px))] right-3 z-30 transition-all duration-300 sm:bottom-[calc(1.5rem_+_var(--asafarim-env-banner-height,0px))] sm:right-5",
         scrollable ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-6 opacity-0",
       )}
     >
