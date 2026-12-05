@@ -10,8 +10,9 @@ import { getToken } from "next-auth/jwt";
 import type { ProxyToken } from "@asafarim/auth/proxy";
 import { centralSessionCookieName, centralSessionView } from "@asafarim/auth-runtime/authjs-central";
 import type { SessionRuntime } from "@asafarim/auth-runtime/session";
-import type { OidcSettings } from "./mode";
+import type { AppAuthSettings, OidcSettings } from "./mode";
 import { rolesOf } from "./central";
+import { APP_AUTH_COOKIE_PREFIX, appAuthSessionFor } from "./app-auth";
 
 export function oidcTokenReader(settings: OidcSettings, runtime: () => SessionRuntime) {
   const cookieName = centralSessionCookieName(settings.clientId);
@@ -32,5 +33,24 @@ export function oidcTokenReader(settings: OidcSettings, runtime: () => SessionRu
     }
     if (!view) return null;
     return { sub: view.identityKey.sub, roles: rolesOf(view.authz), isActive: true };
+  };
+}
+
+/**
+ * The app-auth session as the proxy sees it (TESTORA_AUTH_MODE=app-auth): the package checks the session row on every
+ * request (revoked, disabled, idle and absolute bounds), and the roles are the account's ACTIVE grants, read now. Any
+ * failure denies; the session itself is kept for when the database answers again.
+ */
+export function appAuthTokenReader(settings: AppAuthSettings, deps: Parameters<typeof appAuthSessionFor>[2] = {}) {
+  const name = settings.origin.startsWith("https:")
+    ? `__Host-${APP_AUTH_COOKIE_PREFIX}.sid`
+    : `${APP_AUTH_COOKIE_PREFIX}.sid`;
+  return async (req: Pick<NextRequest, "cookies">): Promise<ProxyToken | null> => {
+    try {
+      const current = await appAuthSessionFor(settings, req.cookies.get(name)?.value, deps);
+      return current ? { sub: current.user.id, roles: current.roles, isActive: true } : null;
+    } catch {
+      return null;
+    }
   };
 }

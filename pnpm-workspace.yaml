@@ -18,6 +18,8 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@asafarim/envage@0.4.2'
 overrides:
+  # @asafarim/app-auth (Testora, vendor/README.md) depends on @asafarim/smtp, which isn't on a registry yet either.
+  "@asafarim/smtp": file:vendor/asafarim-smtp-0.1.0.tgz
   # Force a single ioredis instance — bullmq pins an older minor and the
   # duplicated types are incompatible (queue connection typecheck fails).
   ioredis: ^5.11.1

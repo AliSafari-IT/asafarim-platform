@@ -38,7 +38,35 @@ export interface OidcSettings {
   sessionRedisUrl: string;
 }
 
-export type AuthMode = { kind: "platform" } | OidcSettings;
+/**
+ * `app-auth` (QA first, then production when the owner switches): Testora's own accounts through
+ * @asafarim/app-auth. Registration, e-mail codes, passkeys and sessions all run on Testora's origin, in Testora's
+ * database; no identity service, no redirect to another domain. Chosen only by TESTORA_AUTH_MODE=app-auth.
+ */
+export interface AppAuthSettings {
+  kind: "app-auth";
+  /** Testora's public origin (https://qa.testora.cloud): the passkey origin and RP ID, and the CSRF check. */
+  origin: string;
+  /** ≥ 32 characters: hashes codes and rate-limit keys. */
+  secret: string;
+  smtp: {
+    host: string;
+    port: number;
+    security: "tls" | "starttls";
+    user?: string;
+    password?: string;
+    /** `Testora <no-reply@testora.cloud>` */
+    from: string;
+    /** A PEM file with the CA to trust for the mail server (QA's Mailpit); the system CAs otherwise. */
+    caFile?: string;
+  };
+  /** Design D1: anyone may register (no role comes with an account). TESTORA_ALLOW_SIGNUP=false closes it. */
+  allowSignup: boolean;
+  /** Behind Caddy: the client IP is the right-most X-Forwarded-For entry. TESTORA_TRUST_PROXY=false turns it off. */
+  trustProxy: boolean;
+}
+
+export type AuthMode = { kind: "platform" } | OidcSettings | AppAuthSettings;
 
 type Env = Record<string, string | undefined>;
 
@@ -50,6 +78,11 @@ const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
  * start-up, not sign people in to the wrong place.
  */
 export function resolveAuthMode(env: Env): AuthMode {
+  const switchValue = env.TESTORA_AUTH_MODE?.trim();
+  if (switchValue === "app-auth") return resolveAppAuth(env);
+  if (switchValue && switchValue !== "oidc") {
+    throw new Error('TESTORA_AUTH_MODE must be "oidc" (the default) or "app-auth"');
+  }
   const rawIssuer = env.TESTORA_OIDC_ISSUER?.trim();
   if (!rawIssuer) {
     // The platform session is for local development: a production deploy that lost the OIDC settings must not
@@ -108,6 +141,66 @@ export function resolveAuthMode(env: Env): AuthMode {
     secret,
     origin: originUrl.origin,
     sessionRedisUrl,
+  };
+}
+
+function httpsOrigin(raw: string | undefined, name: string): string {
+  if (!raw) throw new Error(`${name} is required`);
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`${name} is not a URL`);
+  }
+  if (url.protocol !== "https:" && !(LOCAL_HOST.test(url.hostname) && url.protocol === "http:")) {
+    throw new Error(`${name} must be https (http only for localhost)`);
+  }
+  if (url.origin !== raw.replace(/\/$/, "")) throw new Error(`${name} must be a bare origin (no path, query or credentials)`);
+  return url.origin;
+}
+
+const flag = (value: string | undefined, fallback: boolean) => {
+  const v = value?.trim().toLowerCase();
+  if (!v) return fallback;
+  if (v === "true" || v === "1") return true;
+  if (v === "false" || v === "0") return false;
+  throw new Error(`expected true or false, got "${value}"`);
+};
+
+function resolveAppAuth(env: Env): AppAuthSettings {
+  const origin = httpsOrigin(env.TESTORA_ORIGIN?.trim(), "TESTORA_ORIGIN (app-auth)");
+  const secret = env.TESTORA_APP_AUTH_SECRET?.trim();
+  if (!secret || secret.length < 32) {
+    throw new Error("TESTORA_APP_AUTH_SECRET of at least 32 characters is required for app-auth sign-in");
+  }
+  const host = env.TESTORA_SMTP_HOST?.trim();
+  const from = env.TESTORA_SMTP_FROM?.trim();
+  if (!host || !from) throw new Error("TESTORA_SMTP_HOST and TESTORA_SMTP_FROM are required for app-auth sign-in");
+  const security = (env.TESTORA_SMTP_SECURITY?.trim() || "starttls") as string;
+  if (security !== "tls" && security !== "starttls") {
+    // Plain SMTP is never accepted here: the codes are sign-in credentials.
+    throw new Error('TESTORA_SMTP_SECURITY must be "starttls" (default) or "tls"');
+  }
+  const port = Number(env.TESTORA_SMTP_PORT?.trim() || (security === "tls" ? 465 : 587));
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("TESTORA_SMTP_PORT is not a port");
+  const user = env.TESTORA_SMTP_USER?.trim() || undefined;
+  const password = env.TESTORA_SMTP_PASSWORD || undefined;
+  if (Boolean(user) !== Boolean(password)) throw new Error("TESTORA_SMTP_USER and TESTORA_SMTP_PASSWORD go together");
+  let allowSignup: boolean;
+  let trustProxy: boolean;
+  try {
+    allowSignup = flag(env.TESTORA_ALLOW_SIGNUP, true);
+    trustProxy = flag(env.TESTORA_TRUST_PROXY, true);
+  } catch (err) {
+    throw new Error(`TESTORA_ALLOW_SIGNUP / TESTORA_TRUST_PROXY: ${(err as Error).message}`);
+  }
+  return {
+    kind: "app-auth",
+    origin,
+    secret,
+    smtp: { host, port, security, user, password, from, caFile: env.TESTORA_SMTP_CA_FILE?.trim() || undefined },
+    allowSignup,
+    trustProxy,
   };
 }
 

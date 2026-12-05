@@ -2,7 +2,8 @@
  * The identity behind the current request, for the access routes (grants, invites, links). Resolved through the
  * runtime's `require()` on EVERY call, so the session is checked live (active, not logged out, same subject) right
  * before a write, never taken from the Auth.js cookie's fields. Only in `oidc` mode: in `platform` mode (local
- * development) Testora keeps the Hub session's roles and the grant store does not apply.
+ * development) Testora keeps the Hub session's roles and the grant store does not apply. In `app-auth` mode the key is
+ * (Testora's origin, the app-auth account id), checked by the package on every call.
  */
 import { AuthRuntimeError } from "@asafarim/auth-runtime";
 import type { SessionRuntime } from "@asafarim/auth-runtime/session";
@@ -45,7 +46,19 @@ export async function resolveAccessSession(
 
 /** The live session of the current request (route handlers and server components). */
 export async function currentAccessSession(): Promise<AccessSession | null> {
-  const { authMode, testoraRuntime } = await import("@/lib/auth");
+  const { authMode, testoraRuntime, appAuthCookie } = await import("@/lib/auth");
+  if (authMode.kind === "app-auth") {
+    // The package re-checks the session row on this call; the key is (Testora's origin, the account id).
+    const token = await appAuthCookie();
+    const { appAuthSessionFor, sessionRef } = await import("@/lib/auth/app-auth");
+    let current;
+    try {
+      current = await appAuthSessionFor(authMode, token, { roles: async () => [] });
+    } catch {
+      throw new AccessUnavailableError();
+    }
+    return current && token ? { key: current.key, sessionId: sessionRef(token) } : null;
+  }
   if (authMode.kind !== "oidc") return null;
   const [{ headers }, { getToken }, { centralSessionCookieName }] = await Promise.all([
     import("next/headers"),

@@ -1,0 +1,27 @@
+# qa.testora.cloud: the QA copy of Testora (infra/testora-qa/docker-compose.yml), published by
+# infra/scripts/testora-qa-deploy.sh on the shared edge as sites/testora-qa.caddy and, before the edge cutover, as the
+# live Caddy's sites.local/testora-qa.caddy.
+#
+# Self-contained (no snippets of the live Caddyfile), so the same file is valid on the edge and on the live Caddy.
+# The upstream name is prefixed (testora-qa): edge_net is shared by every stack.
+#
+# Client address: no trusted_proxies here, so reverse_proxy drops any X-Forwarded-For a client sends and passes the
+# peer address as the ONE value. @asafarim/app-auth's per-IP limits read the right-most entry (TESTORA_TRUST_PROXY).
+# Do not add header_up X-Forwarded-For or trusted_proxies without checking that.
+qa.testora.cloud {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	# The runner protocol is never public (as on testora.cloud); this stack has no runner anyway.
+	@testora_qa_internal path /internal /internal/*
+	handle @testora_qa_internal {
+		respond 404
+	}
+	handle {
+		reverse_proxy testora-qa:3000
+	}
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { authMode } from "@/lib/auth";
 import { AccessPanel } from "@/components/access/access-panel";
 
 export const metadata: Metadata = { title: "Access · Testora" };
@@ -17,7 +18,7 @@ export default function AccessPage() {
           .
         </p>
       </div>
-      <AccessPanel section="access" />
+      <AccessPanel section="access" ownAccounts={authMode.kind === "app-auth"} />
     </div>
   );
 }
