@@ -96,7 +96,7 @@ export function SidebarNav() {
       {/* Sidebar: off-canvas drawer on mobile, static column from md up. */}
       <aside
         className={cn(
-          "fixed bottom-[var(--asafarim-env-banner-height,0px)] left-0 top-0 z-50 flex w-64 shrink-0 flex-col border-r border-border bg-card p-4 transition-transform duration-200 ease-out",
+          "fixed bottom-[var(--asafarim-env-banner-height,0px)] left-0 top-0 z-50 flex w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-card p-4 transition-transform duration-200 ease-out",
           // Desktop: static column that fills the row below the platform header
           // (h-auto so it doesn't overflow past the viewport), with its own scroll.
           "md:static md:z-auto md:h-auto md:translate-x-0 md:overflow-y-auto md:bg-card md:transition-none",
