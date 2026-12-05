@@ -1,6 +1,6 @@
 {
   "name": "testora",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
   "author": "Ali Safari <asafarim@gmail.com>",
   "license": "MIT",
@@ -33,6 +33,7 @@
     "@asafarim/auth": "workspace:*",
     "@asafarim/auth-runtime": "file:../../vendor/asafarim-auth-runtime-0.3.1.tgz",
     "@asafarim/db": "workspace:*",
+    "@asafarim/env-banner": "file:../../vendor/asafarim-env-banner-0.1.0.tgz",
     "@asafarim/storage": "workspace:*",
     "@asafarim/testora-tasksai-contract": "workspace:*",
     "@asafarim/theme-toggle": "workspace:*",

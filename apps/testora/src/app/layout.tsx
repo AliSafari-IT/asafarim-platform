@@ -1,6 +1,7 @@
 import { UmamiScript } from "@asafarim/ui/analytics";
 import type { Metadata } from "next";
 import { ThemeProvider } from "@asafarim/theme-toggle";
+import { EnvironmentBanner, environmentBanner } from "@asafarim/env-banner";
 // ThemeScript must come from the /script subpath: the main entry is a client
 // boundary ("use client"), which makes React 19 re-create the inline script
 // during hydration and refuse to execute it (console error on every page).
@@ -30,6 +31,14 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // The QA copy (qa.testora.cloud, ASAFARIM_ENVIRONMENT=qa) says so in an amber strip along the bottom, linking to
+  // testora.cloud; production never sets it and shows nothing. Read per request: QA and production run the same
+  // image, and every page under this layout is dynamic (the header reads the session).
+  const banner = environmentBanner(process.env, {
+    appName: "Testora",
+    publicOrigin: process.env.TESTORA_ORIGIN,
+    productionUrl: "https://testora.cloud",
+  });
   return (
     // Both the platform mood ([data-app="testora"] in tokens.css) and
     // testora's own shadcn palette (globals.css) key off data-theme; the
@@ -48,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider defaultTheme="dark" syncClass="dark">
           {children}
         </ThemeProvider>
+        {banner ? <EnvironmentBanner {...banner} /> : null}
       </body>
     </html>
   );

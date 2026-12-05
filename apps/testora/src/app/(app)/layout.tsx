@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   return (
     <CanManageProvider value={canManage} canRunTests={mayRunTests}>
-    <div className="flex h-screen flex-col">
+    <div className="flex h-[calc(100vh_-_var(--asafarim-env-banner-height,0px))] flex-col">
       {/* Shared platform header on desktop; on mobile the sidebar's own top
           bar (with the menu toggle) takes over, so hide this to avoid two bars. */}
       <div className="hidden md:block">
