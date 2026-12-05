@@ -262,3 +262,29 @@ test("igs: edge_net is the external shared network; igs_internal is the stack's 
   assert.match(igsCompose, /\n {2}edge_net:\n(?: {4}#.*\n)* {4}external: true\n {4}name: edge_net\n/);
   assert.match(igsCompose, /\nname: igs\n/);
 });
+
+// --- The testora-qa stack (qa.testora.cloud, app-auth acceptance): its own compose project. ---
+const qaCompose = "\n" + readFileSync(path.join(repo, "infra/testora-qa/docker-compose.yml"), "utf8").replace(/\r\n/g, "\n");
+const qaNets = serviceNetworks(qaCompose);
+
+test("testora-qa: only testora-qa joins edge_net; Postgres and the one-shot jobs stay on testora_qa", () => {
+  assert.deepEqual(Object.keys(qaNets).sort(), ["testora-qa", "testora-qa-migrate", "testora-qa-postgres", "testora-qa-seed"]);
+  for (const [svc, n] of Object.entries(qaNets)) assert.ok(n.includes("testora_qa"), `${svc} is on testora_qa`);
+  const onQaEdge = Object.entries(qaNets).filter(([, n]) => n.includes("edge_net")).map(([s]) => s);
+  assert.deepEqual(onQaEdge, ["testora-qa"], "qa.testora.cloud proxies to testora-qa only");
+});
+
+test("testora-qa: prefixed names, a memory limit everywhere, no host port, app-auth on its own origin", () => {
+  for (const svc of Object.keys(qaNets)) {
+    assert.match(svc, /^testora-qa/);
+    const start = qaCompose.indexOf(`\n  ${svc}:\n`);
+    const rest = qaCompose.slice(start + 1);
+    const next = rest.slice(1).search(/\n {2}[a-z0-9-]+:\s*\n|\nnetworks:\n/);
+    const block = next < 0 ? rest : rest.slice(0, next + 1);
+    assert.match(block, /\n {4}mem_limit: \d+m\n/, `${svc} has a mem_limit`);
+  }
+  assert.doesNotMatch(qaCompose, /\n {4}ports:/);
+  assert.match(qaCompose, /TESTORA_AUTH_MODE: app-auth\n/);
+  assert.match(qaCompose, /TESTORA_ORIGIN: https:\/\/qa\.testora\.cloud\n/);
+  assert.doesNotMatch(qaCompose, /env_file:|\.env\.production/, "QA never reads production's env");
+});

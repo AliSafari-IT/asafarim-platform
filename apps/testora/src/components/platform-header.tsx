@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { getAppSwitcherApps } from "@asafarim/auth";
-import { auth, signInHref, signOutEverywhere } from "@/lib/auth";
+import { auth, authMode, signInHref, signOutEverywhere } from "@/lib/auth";
 import {
   AppSwitcher,
   BrandWordmark,
@@ -58,7 +58,8 @@ export async function PlatformHeader({ nav }: { nav?: ReactNode } = {}) {
             email={session.user.email}
             image={session.user.image}
             roles={session.user.roles}
-            profileHref={`${links.hub}/profile`}
+            // Testora's own accounts (app-auth) have no Hub profile: the account page is on this origin.
+            profileHref={authMode.kind === "app-auth" ? "/settings/account" : `${links.hub}/profile`}
           >
             <form
               action={async () => {

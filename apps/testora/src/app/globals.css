@@ -90,3 +90,100 @@ body {
     background-position: 200% center;
   }
 }
+
+/* @asafarim/app-auth's forms (TESTORA_AUTH_MODE=app-auth): the package is unstyled and carries `app-auth-*` classes;
+   these give them Testora's look with its own tokens. */
+.app-auth-panel {
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+  padding: 1.5rem;
+}
+.app-auth-form,
+.app-auth-passkeys {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.app-auth-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.app-auth-input {
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 0.25rem);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  padding: 0.5rem 0.75rem;
+}
+.app-auth-input:focus-visible,
+.app-auth-button:focus-visible,
+.app-auth-link:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+.app-auth-code {
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+.app-auth-button {
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 0.25rem);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: hsl(var(--ts-muted));
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+.app-auth-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.app-auth-primary {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.app-auth-danger {
+  color: hsl(var(--destructive));
+}
+.app-auth-link {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.app-auth-switch,
+.app-auth-empty,
+.app-auth-message {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
+.app-auth-error {
+  color: hsl(var(--destructive));
+}
+.app-auth-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.app-auth-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 0.25rem);
+  padding: 0.5rem 0.75rem;
+}
+.app-auth-item-name {
+  flex: 1;
+  font-weight: 500;
+}

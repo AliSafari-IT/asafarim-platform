@@ -32,6 +32,9 @@ export type PublicPath = (typeof PUBLIC_PATHS)[number];
 
 /** An absolute link into the app (`/dashboard` → `https://testora.cloud/dashboard`). */
 export function appUrl(path: `/${string}`): string {
+  // app-auth mode (QA first): the whole app is on this one origin, so links stay on it (a build-time URL would
+  // point QA's pages at production).
+  if (process.env.TESTORA_AUTH_MODE?.trim() === "app-auth") return path;
   return `${getPlatformLinks().testora.replace(/\/$/, "")}${path}`;
 }
 

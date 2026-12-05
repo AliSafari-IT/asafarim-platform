@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * their own signed-in session, becomes superadmin. Works only while Testora has no admin.
  */
 export default async function BootstrapPage() {
-  const available = authMode.kind === "oidc" && !(await adminExists(pool));
+  const available = (authMode.kind === "oidc" || authMode.kind === "app-auth") && !(await adminExists(pool));
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <h1 className="text-2xl font-semibold">Set up the first admin</h1>

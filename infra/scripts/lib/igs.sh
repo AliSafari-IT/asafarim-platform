@@ -200,35 +200,41 @@ igs_running_tag() {
 }
 
 igs_publish_live() {
-  local rendered="$1" live_id image dir candidate dest prev had_prev=false host_sum live_sum
+  live_publish_site "$1" igs-pharma igs
+}
+
+# live_publish_site <file> <name> <log-tag>: install <file> as the live Caddy's sites.local/<name>.caddy (before the
+# edge cutover). Used by igs-deploy.sh (igs-pharma) and testora-qa-deploy.sh (testora-qa).
+live_publish_site() {
+  local rendered="$1" name="$2" tag="$3" live_id image dir candidate dest prev had_prev=false host_sum live_sum
   dir="${REPO_DIR}/infra/caddy"
-  dest="${dir}/sites.local/igs-pharma.caddy"
+  dest="${dir}/sites.local/${name}.caddy"
   prev="${dest}.prev"
   live_id="$(docker ps -q --filter label=com.docker.compose.project=asafarim-com --filter label=com.docker.compose.service=caddy | head -n 1)"
   if [[ -z "$live_id" ]]; then
-    echo "igs: no running asafarim-com Caddy and no edge container: nothing serves 443." >&2
+    echo "${tag}: no running asafarim-com Caddy and no edge container: nothing serves 443." >&2
     return 1
   fi
   if ! docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "$live_id" | grep -qw edge_net; then
-    echo "igs: the live Caddy is not on edge_net, so it can't reach igs-web/igs-platform. Once, with no restart:" >&2
+    echo "${tag}: the live Caddy is not on edge_net, so it can't reach the stack's services. Once, with no restart:" >&2
     echo "  docker network connect edge_net ${live_id:0:12}" >&2
     return 1
   fi
 
   (
     exec 9>"${REPO_DIR}/.igs-live-site.lock"
-    flock -w 300 9 || { echo "igs: live site lock busy" >&2; exit 75; }
+    flock -w 300 9 || { echo "${tag}: live site lock busy" >&2; exit 75; }
 
     # 1. Validate the WHOLE live config with our file in, with the live Caddy's image.
     candidate="$(mktemp -d)"
     trap 'rm -rf "$candidate"' EXIT
     cp -R "${dir}/." "$candidate/"
     mkdir -p "$candidate/sites.local"
-    cp "$rendered" "$candidate/sites.local/igs-pharma.caddy"
+    cp "$rendered" "$candidate/sites.local/${name}.caddy"
     image="$(docker inspect -f '{{.Config.Image}}' "$live_id")"
     if ! docker run --rm -v "$candidate:/etc/caddy:ro" "$image" \
         caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >"$candidate.log" 2>&1; then
-      echo "igs: the site file is invalid with the live Caddy config; live config untouched." >&2
+      echo "${tag}: the site file is invalid with the live Caddy config; live config untouched." >&2
       tail -n 20 "$candidate.log" >&2 || true
       rm -f "$candidate.log"
       exit 1
@@ -242,18 +248,18 @@ igs_publish_live() {
     mv -f "${dest}.next" "$dest"
 
     restore() {
-      echo "igs: $1; restoring the previous live site file." >&2
+      echo "${tag}: $1; restoring the previous live site file." >&2
       if [[ "$had_prev" == true ]]; then mv -f "$prev" "$dest"; else rm -f "$dest"; fi
       docker exec "$live_id" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile ||
-        echo "igs: reload after the restore failed too; the live Caddy keeps its last loaded config. Investigate now." >&2
+        echo "${tag}: reload after the restore failed too; the live Caddy keeps its last loaded config. Investigate now." >&2
       exit 1
     }
 
     # 3. Graceful reload, then prove the running Caddy reads this exact file.
     docker exec "$live_id" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || restore "caddy reload failed"
     host_sum="$(sha256sum "$dest" | awk '{print $1}')"
-    live_sum="$(docker exec "$live_id" sha256sum /etc/caddy/sites.local/igs-pharma.caddy | awk '{print $1}' || true)"
+    live_sum="$(docker exec "$live_id" sha256sum "/etc/caddy/sites.local/${name}.caddy" | awk '{print $1}' || true)"
     [[ "$host_sum" == "$live_sum" ]] || restore "the live Caddy does not see the new file"
-    echo "igs: live Caddy serves sites.local/igs-pharma.caddy (sha256 ${host_sum:0:16})"
+    echo "${tag}: live Caddy serves sites.local/${name}.caddy (sha256 ${host_sum:0:16})"
   )
 }

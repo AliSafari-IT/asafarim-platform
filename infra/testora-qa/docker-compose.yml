@@ -1,0 +1,120 @@
+# qa.testora.cloud: the QA copy of Testora, signing people in with @asafarim/app-auth (TESTORA_AUTH_MODE=app-auth).
+# Design: asafarim-docs ventures/asafarim-os/specs/reusable-auth-same-origin-correction-design.md, § 10 (D4).
+#
+# Its OWN compose project (`testora-qa`), deployed by infra/scripts/testora-qa-deploy.sh, next to production's
+# testora and sharing nothing with it: its own Postgres (accounts, sessions, grants, catalog), its own secrets
+# (generated on the VPS into infra/testora-qa/.env.testora-qa, mode 600, never in git: they guard synthetic data only),
+# the same images production runs. Codes go to the QA mail sink (asafarim-os's qa-os-mailpit on edge_net, STARTTLS,
+# its certificate trusted explicitly); nothing is delivered.
+#
+#   docker compose -p testora-qa -f infra/testora-qa/docker-compose.yml --env-file infra/testora-qa/.env.testora-qa ...
+#
+# - Only testora-qa joins edge_net (the edge proxies to it under that prefixed name; infra/edge/README.md "The
+#   edge_net rule"). Postgres and the one-shot jobs stay on the private testora_qa network.
+# - No test runner: this stack is for accepting Testora's own sign-in. Runs started here stay queued.
+# - Memory limits so QA can't starve production on the shared host.
+name: testora-qa
+
+x-testora-env: &testora-env
+  NODE_ENV: production
+  TESTORA_DATABASE_URL: postgres://testora_qa:${TESTORA_QA_DB_PASSWORD:?}@testora-qa-postgres:5432/testora_qa
+  TESTORA_AUTH_MODE: app-auth
+  TESTORA_ORIGIN: https://qa.testora.cloud
+  TESTORA_APP_AUTH_SECRET: ${TESTORA_APP_AUTH_SECRET:?}
+  TESTORA_SECRET: ${TESTORA_SECRET:?}
+  # @asafarim/auth (the platform package Testora still imports for the header's app switcher) checks AUTH_SECRET at
+  # start; QA's own value, never production's. No platform session is ever read in app-auth mode.
+  AUTH_SECRET: ${TESTORA_QA_AUTH_SECRET:?}
+  # qa-os-mailpit is the mail sink's name on edge_net; its certificate names it (asafarim-os deploy/qa-deploy.sh).
+  TESTORA_SMTP_HOST: qa-os-mailpit
+  TESTORA_SMTP_PORT: "1025"
+  TESTORA_SMTP_SECURITY: starttls
+  TESTORA_SMTP_FROM: Testora QA <no-reply@qa.testora.cloud>
+  TESTORA_SMTP_CA_FILE: /etc/testora/smtp-ca.pem
+  # Caddy passes the peer address as the one X-Forwarded-For value: per-IP limits use it.
+  TESTORA_TRUST_PROXY: "true"
+  TESTORA_ALLOW_SIGNUP: "true"
+
+services:
+  testora-qa-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      POSTGRES_USER: testora_qa
+      POSTGRES_PASSWORD: ${TESTORA_QA_DB_PASSWORD:?}
+      POSTGRES_DB: testora_qa
+    volumes:
+      - testora_qa_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testora_qa -d testora_qa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - testora_qa
+
+  # One-shot: Testora's migrations, then the package's own (app_auth_*), because TESTORA_AUTH_MODE=app-auth.
+  testora-qa-migrate:
+    image: ghcr.io/alisafari-it/asafarim-platform:testora-migrator-${TESTORA_QA_IMAGE_TAG:?set TESTORA_QA_IMAGE_TAG to the platform commit whose images to run}
+    restart: "no"
+    mem_limit: 512m
+    environment: *testora-env
+    depends_on:
+      testora-qa-postgres:
+        condition: service_healthy
+    networks:
+      - testora_qa
+
+  # One-shot: the test catalog (apps, suites, fixtures, targets), as production's testora-seed does.
+  testora-qa-seed:
+    image: ghcr.io/alisafari-it/asafarim-platform:testora-migrator-${TESTORA_QA_IMAGE_TAG:?}
+    command: ["pnpm", "--filter", "testora", "db:seed"]
+    restart: "no"
+    mem_limit: 512m
+    environment: *testora-env
+    depends_on:
+      testora-qa-migrate:
+        condition: service_completed_successfully
+    networks:
+      - testora_qa
+
+  testora-qa:
+    image: ghcr.io/alisafari-it/asafarim-platform:testora-${TESTORA_QA_IMAGE_TAG:?}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 768m
+    cpus: 1.0
+    environment: *testora-env
+    volumes:
+      # The QA mail sink's certificate (asafarim-os deploy/qa-deploy.sh makes it; SANs qa-mailpit, qa-os-mailpit).
+      - ${OS_REPO_DIR:-/var/repos/asafarim-os}/.qa-certs/smtp.pem:/etc/testora/smtp-ca.pem:ro
+    depends_on:
+      testora-qa-postgres:
+        condition: service_healthy
+      testora-qa-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/status').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      testora_qa:
+      edge_net:
+        aliases:
+          - testora-qa
+
+networks:
+  testora_qa:
+  edge_net:
+    external: true
+    name: edge_net
+
+volumes:
+  testora_qa_pg:

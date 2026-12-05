@@ -15,6 +15,8 @@ const authMode = resolveAuthMode(process.env);
  */
 export async function viewerOwnerIds(userId: string | null | undefined): Promise<string[]> {
   if (!userId) return [];
+  // app-auth accounts start fresh (design § 1): their own id only, no legacy links.
+  if (authMode.kind === "app-auth") return [userId];
   if (authMode.kind !== "oidc") return [userId];
   return ownerIdsFor(pool, { iss: authMode.issuer, sub: userId });
 }

@@ -97,3 +97,65 @@ test("callbackUrl is only ever a path on this site", () => {
     assert.equal(safeCallbackPath(bad), "/", String(bad));
   }
 });
+
+const APP_AUTH = {
+  TESTORA_AUTH_MODE: "app-auth",
+  TESTORA_ORIGIN: "https://qa.testora.cloud",
+  TESTORA_APP_AUTH_SECRET: SECRET,
+  TESTORA_SMTP_HOST: "qa-mailpit",
+  TESTORA_SMTP_FROM: "Testora QA <no-reply@qa.testora.cloud>",
+};
+
+test("TESTORA_AUTH_MODE=app-auth: Testora's own accounts, STARTTLS, sign-up open, behind the proxy", () => {
+  assert.deepEqual(resolveAuthMode({ ...APP_AUTH, NODE_ENV: "production", TESTORA_SMTP_CA_FILE: "/etc/testora/smtp-ca.pem" }), {
+    kind: "app-auth",
+    origin: "https://qa.testora.cloud",
+    secret: SECRET,
+    smtp: {
+      host: "qa-mailpit",
+      port: 587,
+      security: "starttls",
+      user: undefined,
+      password: undefined,
+      from: "Testora QA <no-reply@qa.testora.cloud>",
+      caFile: "/etc/testora/smtp-ca.pem",
+    },
+    allowSignup: true,
+    trustProxy: true,
+  });
+  // The OIDC settings are not needed, and not read, in this mode.
+  const m = resolveAuthMode({ ...APP_AUTH, TESTORA_OIDC_ISSUER: "https://id.asafarim.site" });
+  assert.equal(m.kind, "app-auth");
+});
+
+test("the default stays OIDC: an unset or `oidc` switch changes nothing; anything else refuses to start", () => {
+  const oidc = {
+    TESTORA_OIDC_ISSUER: "https://id.asafarim.site",
+    TESTORA_OIDC_CLIENT_SECRET: "s3cret",
+    AUTH_SECRET: SECRET,
+    AUTH_URL: "https://testora.cloud",
+    TESTORA_SESSION_REDIS_URL: "redis://testora-redis:6379",
+  };
+  assert.equal(resolveAuthMode(oidc).kind, "oidc");
+  assert.equal(resolveAuthMode({ ...oidc, TESTORA_AUTH_MODE: "oidc" }).kind, "oidc");
+  assert.throws(() => resolveAuthMode({ ...oidc, TESTORA_AUTH_MODE: "appauth" }), /TESTORA_AUTH_MODE must be/);
+});
+
+test("app-auth refuses a half or unsafe configuration", () => {
+  const without = (key: keyof typeof APP_AUTH) => {
+    const env: Record<string, string> = { ...APP_AUTH };
+    delete env[key];
+    return env;
+  };
+  assert.throws(() => resolveAuthMode(without("TESTORA_ORIGIN")), /TESTORA_ORIGIN/);
+  assert.throws(() => resolveAuthMode(without("TESTORA_APP_AUTH_SECRET")), /TESTORA_APP_AUTH_SECRET/);
+  assert.throws(() => resolveAuthMode({ ...APP_AUTH, TESTORA_APP_AUTH_SECRET: "short" }), /at least 32/);
+  assert.throws(() => resolveAuthMode(without("TESTORA_SMTP_HOST")), /TESTORA_SMTP_HOST/);
+  assert.throws(() => resolveAuthMode({ ...APP_AUTH, TESTORA_ORIGIN: "http://qa.testora.cloud" }), /https/);
+  assert.throws(() => resolveAuthMode({ ...APP_AUTH, TESTORA_ORIGIN: "https://qa.testora.cloud/app" }), /bare origin/);
+  assert.throws(() => resolveAuthMode({ ...APP_AUTH, TESTORA_SMTP_SECURITY: "none" }), /starttls/);
+  assert.throws(() => resolveAuthMode({ ...APP_AUTH, TESTORA_SMTP_USER: "u" }), /go together/);
+  assert.throws(() => resolveAuthMode({ ...APP_AUTH, TESTORA_ALLOW_SIGNUP: "maybe" }), /true or false/);
+  const tls = resolveAuthMode({ ...APP_AUTH, TESTORA_SMTP_SECURITY: "tls", TESTORA_ALLOW_SIGNUP: "false" });
+  assert.ok(tls.kind === "app-auth" && tls.smtp.port === 465 && !tls.allowSignup);
+});

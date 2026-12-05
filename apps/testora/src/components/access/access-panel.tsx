@@ -98,7 +98,14 @@ function Confirm({
   );
 }
 
-export function AccessPanel({ section }: { section: "access" | "account" }) {
+export function AccessPanel({
+  section,
+  ownAccounts = false,
+}: {
+  section: "access" | "account";
+  /** Testora's own accounts (app-auth): no ASafariM account behind them, so no earlier account to link. */
+  ownAccounts?: boolean;
+}) {
   const [data, setData] = useState<Overview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -190,7 +197,9 @@ export function AccessPanel({ section }: { section: "access" | "account" }) {
         <CardHeader>
           <CardTitle>Your Testora roles</CardTitle>
           <CardDescription>
-            Testora decides its own roles. Your ASafariM account role does not give you a Testora role.
+            {ownAccounts
+              ? "Testora decides its own roles. A new account has none until an admin grants one."
+              : "Testora decides its own roles. Your ASafariM account role does not give you a Testora role."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2">
@@ -246,7 +255,7 @@ export function AccessPanel({ section }: { section: "access" | "account" }) {
         </Card>
       ) : null}
 
-      {section === "account" ? (
+      {section === "account" && !ownAccounts ? (
         <Card>
           <CardHeader>
             <CardTitle>Earlier ASafariM account</CardTitle>

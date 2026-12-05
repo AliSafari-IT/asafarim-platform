@@ -10,7 +10,7 @@ import {
 import { TESTER_ROLE_MESSAGE } from "@/lib/tester-guard";
 import { resolveAuthMode } from "@/lib/auth/mode";
 import { createTestoraRuntime } from "@/lib/auth/central";
-import { oidcTokenReader } from "@/lib/auth/proxy-token";
+import { appAuthTokenReader, oidcTokenReader } from "@/lib/auth/proxy-token";
 
 // Sign-in goes through Testora's own /sign-in route (src/app/sign-in/route.ts):
 // in `oidc` mode (testora.cloud) it signs in through id.asafarim.site and the
@@ -22,10 +22,12 @@ const authMode = resolveAuthMode(process.env);
 
 // Session gate + role policy (see src/lib/access-policy.ts for the rules).
 const authProxy = createAuthProxy({
-  publicRoutes: [...PUBLIC_PAGES, "/sign-in"],
+  // /login and /register are Testora's own sign-in pages in app-auth mode (404 in the others).
+  publicRoutes: [...PUBLIC_PAGES, "/sign-in", "/login", "/register"],
   signInUrl: "/sign-in",
   authorize: isAllowed,
   ...(authMode.kind === "oidc" ? { readToken: oidcTokenReader(authMode, createTestoraRuntime(authMode)) } : {}),
+  ...(authMode.kind === "app-auth" ? { readToken: appAuthTokenReader(authMode) } : {}),
 });
 
 export async function proxy(request: NextRequest) {

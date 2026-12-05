@@ -16,6 +16,7 @@ import { endSessionUrl } from "@asafarim/auth-runtime/authjs";
 import type { SessionRuntime } from "@asafarim/auth-runtime/session";
 import { resolveAuthMode, type OidcSettings } from "./mode";
 import { createTestoraRuntime, testoraCentralAuth } from "./central";
+import { APP_AUTH_COOKIE_PREFIX, appAuthSessionFor, testoraAppAuth, toSession } from "./app-auth";
 
 export const authMode = resolveAuthMode(process.env);
 
@@ -28,6 +29,15 @@ function createOidc(settings: OidcSettings) {
 }
 
 let oidcInstance: ReturnType<typeof createOidc> | null = null;
+
+/** The app-auth session cookie of the current request (server components, route handlers, server actions). */
+export async function appAuthCookie(): Promise<string | undefined> {
+  if (authMode.kind !== "app-auth") return undefined;
+  const { cookies } = await import("next/headers");
+  const secure = authMode.origin.startsWith("https:");
+  const name = secure ? `__Host-${APP_AUTH_COOKIE_PREFIX}.sid` : `${APP_AUTH_COOKIE_PREFIX}.sid`;
+  return (await cookies()).get(name)?.value;
+}
 
 /** Testora's own Auth.js instance and session runtime; only in `oidc` mode. */
 export function oidc() {
@@ -48,6 +58,10 @@ export function testoraRuntime(): SessionRuntime {
  */
 export async function auth(): Promise<Session | null> {
   if (authMode.kind === "oidc") return oidc().auth();
+  if (authMode.kind === "app-auth") {
+    const current = await appAuthSessionFor(authMode, await appAuthCookie());
+    return current ? toSession(current.user, current.roles) : null;
+  }
   return platform.auth();
 }
 
@@ -59,6 +73,27 @@ export async function auth(): Promise<Session | null> {
  * `platform`: the shared sign-out.
  */
 export async function signOutEverywhere(): Promise<void> {
+  if (authMode.kind === "app-auth") {
+    // Ends THIS session through the package's own logout handler (the same rules as the API), then clears the cookie.
+    const [{ cookies, headers }, { redirect }] = await Promise.all([import("next/headers"), import("next/navigation")]);
+    const appAuth = await testoraAppAuth(authMode);
+    const cookie = (await headers()).get("cookie") ?? "";
+    await appAuth.handle(
+      new Request(`${authMode.origin}${appAuth.basePath}/logout`, {
+        method: "POST",
+        headers: { origin: authMode.origin, cookie, "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+    (await cookies()).set(appAuth.cookieNames.session, "", {
+      path: "/",
+      maxAge: 0,
+      httpOnly: true,
+      secure: authMode.origin.startsWith("https:"),
+      sameSite: "lax",
+    });
+    redirect("/");
+  }
   if (authMode.kind === "oidc") {
     const { redirect } = await import("next/navigation");
     await oidc().signOut({ redirect: false });
@@ -75,5 +110,6 @@ export async function signOutEverywhere(): Promise<void> {
 
 /** The link every "Sign in" button uses: Testora's own /sign-in route, back to `path` afterwards. */
 export function signInHref(path = "/"): string {
+  // In app-auth mode /sign-in sends the visitor on to Testora's own /login page.
   return `/sign-in?callbackUrl=${encodeURIComponent(path)}`;
 }

@@ -36,14 +36,16 @@ export function ok(body: unknown = { ok: true }): NextResponse {
 }
 
 /**
- * Runs `fn` with the live session. 404 outside oidc mode (the store does not apply), 403 for a cross-site or non-JSON
+ * Runs `fn` with the live session. 404 outside the oidc and app-auth modes (the store does not apply), 403 for a cross-site or non-JSON
  * write, 401 without a session, 503 when the session can't be checked.
  */
 export async function withAccessSession(
   request: Request,
   fn: (session: AccessSession, body: Record<string, unknown>) => Promise<NextResponse>,
 ): Promise<NextResponse> {
-  if (authMode.kind !== "oidc") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (authMode.kind !== "oidc" && authMode.kind !== "app-auth") {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   const write = !["GET", "HEAD"].includes(request.method.toUpperCase());
   let body: Record<string, unknown> = {};
   if (write) {

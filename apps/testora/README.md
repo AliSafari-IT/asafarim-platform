@@ -36,7 +36,7 @@ The app is intended for local development and CI integration to run deterministi
 - **Language**: `TypeScript`
 - **Styling**: `Tailwind CSS`
 - **DB / ORM**: `Drizzle` (isolated PostgreSQL database)
-- **Auth**: Auth.js v5 (shared via `@asafarim/auth`; sign-in centralized on the Hub)
+- **Auth**: see [Sign-in modes](#sign-in-modes)
 - **Package manager**: `pnpm`
 - **Runtime / Tools**: Node.js, `pnpm` scripts, and Docker Compose (for local Postgres)
 
@@ -161,3 +161,21 @@ This repository is part of the ASafariM Platform, a **portfolio project** shared
 - 🚫 Modifying to create commercial derivative works
 
 For commercial licensing, contact: **asafarim@gmail.com**
+
+## Sign-in modes
+
+Chosen at start-up from the environment (`src/lib/auth/mode.ts`); a half-configured production start refuses to start.
+
+| Mode | When | How people sign in |
+|---|---|---|
+| `oidc` (default) | `TESTORA_OIDC_ISSUER` set; production on testora.cloud | ASafariM identity (id.asafarim.site), session in Testora's Redis |
+| `app-auth` | `TESTORA_AUTH_MODE=app-auth`; QA on qa.testora.cloud | Testora's own accounts through `@asafarim/app-auth`: e-mail codes and passkeys on Testora's origin (`/login`, `/register`, passkeys on `/settings/account`), accounts and sessions in Testora's database |
+| `platform` | neither, outside production | the Hub session (local development) |
+
+In every mode Testora's roles are its own grants (`src/lib/access`), never a claim. An app-auth account's grant key is
+`(Testora's origin, account id)`: registering grants nothing, the first admin comes from `access:bootstrap`, earlier
+identity grants never match. app-auth settings: `TESTORA_ORIGIN`, `TESTORA_APP_AUTH_SECRET` (≥ 32), `TESTORA_SMTP_HOST`,
+`TESTORA_SMTP_FROM`, optional `TESTORA_SMTP_PORT`, `TESTORA_SMTP_SECURITY` (`starttls`/`tls`), `TESTORA_SMTP_USER` +
+`TESTORA_SMTP_PASSWORD`, `TESTORA_SMTP_CA_FILE`, `TESTORA_ALLOW_SIGNUP` (default true), `TESTORA_TRUST_PROXY` (default
+true, behind Caddy). The migrator creates the package's `app_auth_*` tables only in this mode. QA stack:
+[`infra/testora-qa/README.md`](../../infra/testora-qa/README.md).

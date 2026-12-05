@@ -15,7 +15,8 @@ export async function register() {
     throw new Error(`Testora refuses to start: ${problem}. Set a random value of at least 32 characters in .env.production.age.`);
   }
   // Fail closed: a production start without complete OIDC settings (issuer, client secret, auth secret, origin,
-  // session Redis) refuses to start instead of falling back to the shared platform cookie (src/lib/auth/mode.ts).
+  // session Redis) refuses to start instead of falling back to the shared platform cookie, and so does an
+  // app-auth start without its origin, secret or mail settings (src/lib/auth/mode.ts).
   const { resolveAuthMode } = await import("@/lib/auth/mode");
   try {
     resolveAuthMode(process.env);

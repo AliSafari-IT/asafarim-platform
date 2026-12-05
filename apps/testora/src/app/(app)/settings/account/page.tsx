@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AccessPanel } from "@/components/access/access-panel";
+import { AccountSecurity } from "@/components/app-auth/account-security";
+import { authMode } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Account · Testora" };
 
@@ -24,7 +26,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {outcome}
         </p>
       ) : null}
-      <AccessPanel section="account" />
+      {authMode.kind === "app-auth" ? <AccountSecurity /> : null}
+      <AccessPanel section="account" ownAccounts={authMode.kind === "app-auth"} />
     </div>
   );
 }
