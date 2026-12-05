@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-05",
+    "title": "Testora: sessions on the shared @asafarim/auth-runtime adapter (1.2.0) (#994)",
+    "sha": "c68c962e",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/c68c962e"
+  },
+  {
     "date": "2026-12-04",
     "title": "Hub: one-time account-link consent and PKCE code exchange for Testora (P3b PR B)",
     "sha": "60b76d86",
@@ -112,11 +118,5 @@
     "title": "Resumatch: show clearly that the skills paragraph is being written",
     "sha": "06bf86ae",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/06bf86ae"
-  },
-  {
-    "date": "2026-11-21",
-    "title": "Resumatch: choose the CV skills layout, and name the app and CV date in the footer",
-    "sha": "47457f39",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/47457f39"
   }
 ]
