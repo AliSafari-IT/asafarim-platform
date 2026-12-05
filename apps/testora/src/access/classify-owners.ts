@@ -11,7 +11,8 @@
  * Plus `seeded` for projects marked seeded. Deciding "deleted account" vs "will return" needs the platform side and
  * is for the operator's E5 review; unresolved ids are left untouched either way.
  *
- *   pnpm --filter testora access:classify-owners     (TESTORA_DATABASE_URL; run in the migrator image in production)
+ *   pnpm --filter testora access:classify-owners     (TESTORA_DATABASE_URL; in production, run it in the migrator
+ *   image exactly as in src/lib/access/README.md "Owner steps": --env-file .env.production and --no-deps, #1001)
  */
 import { Pool } from "pg";
 
