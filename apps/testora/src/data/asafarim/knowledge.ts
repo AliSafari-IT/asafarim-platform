@@ -7,16 +7,15 @@ import type {
 import { KNOWLEDGE_PROJECT_ID } from "@/data/projects";
 
 /**
- * ASafariM Knowledge (learn.asafarim.site, asafarim-os) — the first app tested the QA way: no Local target, only
+ * ASafariM Knowledge (asafarim.dev, asafarim-os) — the first app tested the QA way: no Local target, only
  *
- *   - QA (learn.qa.asafarim.site): a copy of production with its own database and its own sign-in
- *     (id.qa.asafarim.site, email codes caught by mail.qa.asafarim.site). Every fixture runs here, including the
- *     ones that create data; the target allows data-changing fixtures.
- *   - Production (learn.asafarim.site): read-only fixtures only. The run route refuses the destructive ones.
+ *   - QA (qa.asafarim.dev): a copy of production with its own database and its own sign-in (@asafarim/app-auth on
+ *     the same origin, asafarim-os #481; email codes caught by the QA mail sink, mail.qa.asafarim.site). Every
+ *     fixture runs here, including the ones that create data; the target allows data-changing fixtures.
+ *   - Production (asafarim.dev): read-only fixtures only. The run route refuses the destructive ones.
  *
- * Fixtures use relative paths, so the target decides the origin. A target's Hub URL is the app's identity issuer
- * (TESTORA_TARGET_HUB_URL), so the sign-in checks follow the right one. See asafarim-os deploy/README.md,
- * "learn.qa.asafarim.site", for the QA stack and its secrets.
+ * Fixtures use relative paths, so the target decides the origin. See asafarim-os deploy/README.md, "learn.qa.asafarim.site"
+ * (now qa.asafarim.dev), for the QA stack and its secrets.
  */
 export const knowledgeFR: FunctionalRequirementDefinition = {
   id: KNOWLEDGE_PROJECT_ID,
@@ -25,7 +24,7 @@ export const knowledgeFR: FunctionalRequirementDefinition = {
   description:
     "ASafariM Knowledge: the service is up, the public article list renders, the studio asks for a sign-in, " +
     "and (QA only) a synthetic account signs in with an email code.",
-  baseUrl: "https://learn.qa.asafarim.site",
+  baseUrl: "https://qa.asafarim.dev",
 };
 
 export const knowledgeSmokeSuite: TestSuiteDefinition = {
@@ -39,7 +38,7 @@ export const knowledgeSignInSuite: TestSuiteDefinition = {
   suiteId: "knowledge-sign-in",
   frId: KNOWLEDGE_PROJECT_ID,
   title: "Knowledge · Sign-in (QA)",
-  description: "A synthetic account signs in through QA's identity with a code read from QA's mail sink.",
+  description: "A synthetic account registers on QA with a code read from QA's mail sink, and is signed in.",
 };
 
 export const knowledgeSmokeFixture: TestFixtureDefinition = {
@@ -57,13 +56,14 @@ export const knowledgeSignInFixture: TestFixtureDefinition = {
   title: "QA sign-in with an email code",
   baseUrl: "/",
   commonInput: {},
-  // Creates an account in QA's identity on first use: QA only (the run route refuses it on production).
+  // Creates an account in QA's Knowledge database: QA only (the run route refuses it on production).
   metadata: { ui: true, destructive: true },
 };
 
 const ORIGINS = [
-  "const appOrigin = new URL(process.env.TESTORA_TARGET_BASE_URL || 'https://learn.qa.asafarim.site').origin;",
-  "const idOrigin = new URL(process.env.TESTORA_TARGET_HUB_URL || 'https://id.qa.asafarim.site').origin;",
+  "const appOrigin = new URL(process.env.TESTORA_TARGET_BASE_URL || 'https://qa.asafarim.dev').origin;",
+  // The QA mail sink (Mailpit, basic auth). A QA target secret can point elsewhere.
+  "const mailOrigin = new URL(process.env.KNOWLEDGE_QA_MAIL_URL || 'https://mail.qa.asafarim.site').origin;",
 ].join("\n");
 
 const smokeCases: TestCaseDefinition[] = [
@@ -114,31 +114,32 @@ const signInCases: TestCaseDefinition[] = [
   {
     caseId: "knowledge-qa-email-code-sign-in",
     fixtureId: "knowledge-qa-sign-in",
-    title: "A synthetic account signs in on QA with a code from the mail sink and returns to Knowledge",
+    title: "A synthetic account registers on QA with a code from the mail sink and lands signed in on Knowledge",
     scriptType: "scripted",
     expected: {},
     script: [
       ORIGINS,
-      "const mailOrigin = idOrigin.replace('://id.', '://mail.');",
       "const mailUser = process.env.KNOWLEDGE_QA_MAIL_USER || '';",
       "const mailPassword = process.env.KNOWLEDGE_QA_MAIL_PASSWORD || '';",
       "await t.expect(mailUser.length > 0 && mailPassword.length > 0).ok('KNOWLEDGE_QA_MAIL_USER / KNOWLEDGE_QA_MAIL_PASSWORD are not set: add them to the QA target secrets (Run page).');",
       "const auth = 'Basic ' + Buffer.from(mailUser + ':' + mailPassword).toString('base64');",
       // A fresh synthetic address per run, on the QA domain: nothing real is ever mailed.
       "const email = 'testora+' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '@qa.asafarim.site';",
-      "console.log('[testora] Knowledge QA sign-in as ' + email);",
+      "console.log('[testora] Knowledge QA registration as ' + email);",
       "",
-      "// 1. The studio sends a signed-out visitor to QA's identity.",
+      "// 1. The studio asks a signed-out visitor to sign in, on Knowledge's own origin (app-auth, no identity hop).",
       "await t.deleteCookies();",
       "await t.navigateTo(appOrigin + '/studio');",
       "await t.click(Selector('[data-testid=\"signin\"] button[type=\"submit\"]').with({ timeout: 30000 }));",
-      "await t.expect(Selector('#email').exists).ok('expected the identity sign-in form', { timeout: 30000 });",
-      "await t.expect(await t.eval(() => window.location.origin)).eql(idOrigin, 'sign-in must happen at the target identity');",
+      "await t.expect(Selector('[data-testid=\"app-auth-login\"]').exists).ok('expected Knowledge\\'s sign-in page', { timeout: 30000 });",
+      "await t.expect(await t.eval(() => window.location.origin)).eql(appOrigin, 'sign-in must stay on the target origin');",
       "",
-      "// 2. Ask for a code, then read it from the mail sink.",
-      "await t.typeText('#email', email, { replace: true });",
-      "await t.click(Selector('form[action=\"/login/start\"] button[type=\"submit\"]'));",
-      "await t.expect(Selector('#code').exists).ok('expected the code form', { timeout: 30000 });",
+      "// 2. A new address registers: ask for a code, then read it from the mail sink.",
+      "await t.click(Selector('.app-auth-switch a'));",
+      "await t.expect(Selector('[data-testid=\"app-auth-register\"]').exists).ok('expected the registration page', { timeout: 30000 });",
+      "await t.typeText(Selector('input[name=\"email\"]'), email, { replace: true });",
+      "await t.click(Selector('.app-auth-form button[type=\"submit\"]'));",
+      "await t.expect(Selector('input.app-auth-code').exists).ok('expected the code form', { timeout: 30000 });",
       "let code = '';",
       "for (let i = 0; i < 30 && !code; i++) {",
       "  const res = await t.request({ url: mailOrigin + '/api/v1/search?query=' + encodeURIComponent('to:\"' + email + '\"'), headers: { authorization: auth } });",
@@ -147,14 +148,14 @@ const signInCases: TestCaseDefinition[] = [
       "  const m = messages.length ? /(\\d{6})/.exec(messages[0].Subject || '') : null;",
       "  if (m) code = m[1]; else await t.wait(1000);",
       "}",
-      "await t.expect(code.length).eql(6, 'no sign-in code arrived in the QA mail sink within 30s');",
-      "await t.typeText('#code', code, { replace: true });",
-      "await t.click(Selector('form[action=\"/login/verify\"] button[type=\"submit\"]'));",
+      "await t.expect(code.length).eql(6, 'no code arrived in the QA mail sink within 30s');",
+      "await t.typeText(Selector('input.app-auth-code'), code, { replace: true });",
+      "await t.click(Selector('.app-auth-form button[type=\"submit\"]'));",
       "",
-      "// 3. Back on Knowledge, signed in: the studio no longer shows the sign-in prompt.",
-      "let origin = '';",
-      "for (let i = 0; i < 30; i++) { origin = await t.eval(() => window.location.origin); if (origin === appOrigin) break; await t.wait(500); }",
-      "await t.expect(origin).eql(appOrigin, 'expected to return to Knowledge after the code');",
+      "// 3. Signed in, back at the studio: the sign-in prompt is gone.",
+      "let path = '';",
+      "for (let i = 0; i < 30; i++) { path = await t.eval(() => window.location.pathname); if (path.startsWith('/studio')) break; await t.wait(500); }",
+      "await t.expect(path).match(/^\\/studio/, 'expected to return to the studio after the code');",
       "await t.expect(Selector('[data-testid=\"signin\"]').exists).notOk('still asked to sign in after a valid code', { timeout: 5000 });",
       // A fresh account holds no author role: the studio says so, which proves the session is real.
       "await t.expect(Selector('[data-testid=\"forbidden\"], main').exists).ok('expected the studio (or its no-access page)', { timeout: 30000 });",

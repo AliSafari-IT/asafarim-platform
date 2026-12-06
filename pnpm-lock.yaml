@@ -985,8 +985,8 @@ importers:
         specifier: ^2.5.5
         version: 2.6.1
       testcafe:
-        specifier: ^3.7.1
-        version: 3.7.6(supports-color@7.2.0)
+        specifier: ^3.7.8
+        version: 3.7.8(supports-color@7.2.0)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -2619,14 +2619,6 @@ packages:
 
   '@cloudflare/workers-types@5.20260925.1':
     resolution: {integrity: sha512-E/Z3J8CzyNk0sinBu8g/1HjMCViSxG1kd/ARL8nzieSEdqtYZmgdnhlXbi95xyc3oetTwBR/r604/EuwuP6cnQ==}
-
-  '@devexpress/bin-v8-flags-filter@1.3.0':
-    resolution: {integrity: sha512-LWLNfYGwVJKYpmHUDoODltnlqxdEAl5Qmw7ha1+TSpsABeF94NKSWkQTTV1TB4CM02j2pZyqn36nHgaFl8z7qw==}
-    deprecated: The @devexpress/bin-v8-flags-filter package is deprecated and will no longer receive updates.
-
-  '@devexpress/callsite-record@4.1.7':
-    resolution: {integrity: sha512-qr3VQYc0KopduFkEY6SxaOIi1Xhm0jIWQfrxxMVboI/p2rjF/Mj/iqaiUxQQP6F3ujpW/7l0mzhf17uwcFZhBA==}
-    deprecated: The @devexpress/callsite-record package is deprecated and will no longer receive updates.
 
   '@dnd-kit/accessibility@3.1.1':
     resolution: {integrity: sha512-2P+YgaXF+gRsIihwwY1gCsQSYnu9Zyj2py8kY5fFvUM1qm2WA2u639R6YNVfU4GWr+ZM5mqEsfHZZLoRONbemw==}
@@ -4661,9 +4653,6 @@ packages:
 
   '@types/json5@0.0.29':
     resolution: {integrity: sha512-dRLjCWHYg4oaA77cxO64oO+7JwCwnIzkZPdrrC71jQmQtlhM556pwKo5bUzqvZndkVbeFLIIi+9TC40JNF5hNQ==}
-
-  '@types/lodash@4.17.24':
-    resolution: {integrity: sha512-gIW7lQLZbue7lRSWEFql49QJJWThrTFFeIMJdp3eH4tKoxm1OvEPg02rm4wCCSHS0cL3/Fizimb35b7k8atwsQ==}
 
   '@types/minimatch@6.0.0':
     resolution: {integrity: sha512-zmPitbQ8+6zNutpwgcQuLcsEpn/Cj54Kbn7L5pX0Os5kdWplB7xPgEh/g+SWOB/qmows2gpuCaPyduq8ZZRnxA==}
@@ -8189,8 +8178,8 @@ packages:
     resolution: {integrity: sha512-nTKSJhBzn9BmnOs0xVzXMu8dN2Gu13Ca3x3SJr/zF6ZdKjXO82JlbHu55dt5MFoWjzAQmwlqBkSxPaYicsTgUw==}
     engines: {node: '>= 0.10'}
 
-  testcafe-hammerhead@31.7.8:
-    resolution: {integrity: sha512-AMLZdS4dbU6M64a/VgBu0O/qlfsv7MWROk91C4jyMmCjkq6FsKfknzqWtlh5w8o8fLJGjyGBDUFaRb/jpIuEoQ==}
+  testcafe-hammerhead@31.7.9:
+    resolution: {integrity: sha512-wgVqOBl0zORvAhvwNOJFFUhgQpD/OMK5QpTcYysqllxUYEjl9eroXT/W9okTAVj1e6Sgu8N2QCGvobGSyrNmIw==}
     engines: {node: '>=20.0.0'}
 
   testcafe-legacy-api@5.1.8:
@@ -8215,8 +8204,8 @@ packages:
   testcafe-selector-generator@0.1.0:
     resolution: {integrity: sha512-MTw+RigHsEYmFgzUFNErDxui1nTYUk6nm2bmfacQiKPdhJ9AHW/wue4J/l44mhN8x3E8NgOUkHHOI+1TDFXiLQ==}
 
-  testcafe@3.7.6:
-    resolution: {integrity: sha512-2r8MqPUgdamA73Z13eVuVSUdKqjFFxfc4vYytvyocgvsd8Byext/KZHZRNybzN93n+3ge5zJ/6w8G2acNRYHtw==}
+  testcafe@3.7.8:
+    resolution: {integrity: sha512-QIf4HHPcry/Cx+sWS971TnjCJJFL8WRR7W0GIG0McZvDBHgljbOYX85aV7Oa/PhaXKk1DQ4dlNF3Oz+yIGjGBg==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
@@ -9790,18 +9779,6 @@ snapshots:
 
   '@cloudflare/workers-types@5.20260925.1':
     optional: true
-
-  '@devexpress/bin-v8-flags-filter@1.3.0': {}
-
-  '@devexpress/callsite-record@4.1.7':
-    dependencies:
-      '@types/lodash': 4.17.24
-      callsite: 1.0.0
-      chalk: 2.4.2
-      error-stack-parser: 2.1.4
-      highlight-es: 1.0.3
-      lodash: 4.18.1
-      pinkie-promise: 2.0.1
 
   '@dnd-kit/accessibility@3.1.1(react@19.3.0)':
     dependencies:
@@ -11429,8 +11406,6 @@ snapshots:
   '@types/json-schema@7.0.15': {}
 
   '@types/json5@0.0.29': {}
-
-  '@types/lodash@4.17.24': {}
 
   '@types/minimatch@6.0.0':
     dependencies:
@@ -15180,7 +15155,7 @@ snapshots:
       lodash: 4.18.1
       mkdirp: 0.5.6
       mustache: 2.3.2
-      nanoid: 3.3.19
+      nanoid: 3.3.20
       os-family: 1.1.0
       pify: 2.3.0
       pinkie: 2.0.4
@@ -15189,7 +15164,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  testcafe-hammerhead@31.7.8(supports-color@7.2.0):
+  testcafe-hammerhead@31.7.9(supports-color@7.2.0):
     dependencies:
       '@adobe/css-tools': 4.5.0
       '@electron/asar': 3.4.1
@@ -15207,7 +15182,7 @@ snapshots:
       merge-stream: 1.0.1
       mime: 1.4.1
       mustache: 2.3.2
-      nanoid: 3.3.19
+      nanoid: 3.3.20
       os-family: 1.1.0
       parse5: 7.3.0
       pinkie: 2.0.4
@@ -15235,7 +15210,7 @@ snapshots:
       pinkie: 2.0.4
       read-file-relative: 1.2.0
       strip-bom: 2.0.0
-      testcafe-hammerhead: 31.7.8(supports-color@7.2.0)
+      testcafe-hammerhead: 31.7.9(supports-color@7.2.0)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -15253,7 +15228,7 @@ snapshots:
 
   testcafe-selector-generator@0.1.0: {}
 
-  testcafe@3.7.6(supports-color@7.2.0):
+  testcafe@3.7.8(supports-color@7.2.0):
     dependencies:
       '@babel/core': 7.29.7(supports-color@7.2.0)
       '@babel/plugin-proposal-decorators': 7.29.7(@babel/core@7.29.7(supports-color@7.2.0))(supports-color@7.2.0)
@@ -15272,8 +15247,6 @@ snapshots:
       '@babel/preset-flow': 7.29.7(@babel/core@7.29.7(supports-color@7.2.0))
       '@babel/preset-react': 7.29.7(@babel/core@7.29.7(supports-color@7.2.0))(supports-color@7.2.0)
       '@babel/runtime': 7.29.7
-      '@devexpress/bin-v8-flags-filter': 1.3.0
-      '@devexpress/callsite-record': 4.1.7
       '@types/node': 20.14.5
       address: 2.0.3
       async-exit-hook: 1.1.2
@@ -15301,6 +15274,7 @@ snapshots:
       globby: 11.1.0
       graceful-fs: 4.2.11
       graphlib: 2.1.8
+      highlight-es: 1.0.3
       http-status-codes: 2.3.0
       humanize-duration: 3.34.0
       import-lazy: 3.1.0
@@ -15318,11 +15292,12 @@ snapshots:
       moment: 2.31.0
       moment-duration-format-commonjs: 1.0.1
       mustache: 2.3.2
-      nanoid: 3.3.19
+      nanoid: 3.3.20
       os-family: 1.1.0
       parse5: 1.5.1
       pify: 2.3.0
       pinkie: 2.0.4
+      pinkie-promise: 2.0.1
       pngjs: 3.4.0
       pretty-hrtime: 1.0.3
       promisify-event: 1.0.0
@@ -15337,7 +15312,7 @@ snapshots:
       source-map-support: 0.5.21
       strip-bom: 2.0.0
       testcafe-browser-tools: 2.0.26(supports-color@7.2.0)
-      testcafe-hammerhead: 31.7.8(supports-color@7.2.0)
+      testcafe-hammerhead: 31.7.9(supports-color@7.2.0)
       testcafe-legacy-api: 5.1.8(supports-color@7.2.0)
       testcafe-reporter-json: 2.2.0
       testcafe-reporter-list: 2.2.0

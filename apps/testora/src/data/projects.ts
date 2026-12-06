@@ -135,12 +135,14 @@ const ASAFARIM_TASKSAI: ProjectDef = {
   ],
 };
 
-// ASafariM Knowledge (asafarim-os, learn.asafarim.site): the first app tested the QA way. QA is a
-// copy of production with its own database and its own sign-in (asafarim-os deploy/compose.qa.yml), so it is the
-// only target where data-changing fixtures may run; production gets read-only smoke.
+// ASafariM Knowledge (asafarim-os, asafarim.dev): the first app tested the QA way. QA (qa.asafarim.dev) is a copy of
+// production with its own database and its own sign-in (asafarim-os deploy/compose.qa.yml), so it is the only target
+// where data-changing fixtures may run; production gets read-only smoke. Both sign in on their own origin with
+// @asafarim/app-auth (asafarim-os #481, #485), so neither has an identity (Hub) URL. learn.asafarim.site only
+// redirects to asafarim.dev now; learn.qa and id.qa are retired (asafarim-os #472).
 export const KNOWLEDGE_PROJECT_ID = "asafarim-knowledge";
-const KNOWLEDGE_PROD_BASE = "https://learn.asafarim.site";
-const KNOWLEDGE_QA_BASE = "https://learn.qa.asafarim.site";
+const KNOWLEDGE_PROD_BASE = "https://asafarim.dev";
+const KNOWLEDGE_QA_BASE = "https://qa.asafarim.dev";
 
 const ASAFARIM_KNOWLEDGE: ProjectDef = {
   id: KNOWLEDGE_PROJECT_ID,
@@ -149,8 +151,8 @@ const ASAFARIM_KNOWLEDGE: ProjectDef = {
   apiUrl: KNOWLEDGE_PROD_BASE,
   brand: { productName: "Knowledge", companyName: "ASafariM Digital" },
   targets: [
-    { slug: "qa", name: "QA", baseUrl: KNOWLEDGE_QA_BASE, apiUrl: KNOWLEDGE_QA_BASE, hubUrl: "https://id.qa.asafarim.site", allowsMutations: true },
-    { slug: "production", name: "Production (read-only)", baseUrl: KNOWLEDGE_PROD_BASE, apiUrl: KNOWLEDGE_PROD_BASE, hubUrl: "https://id.asafarim.site" },
+    { slug: "qa", name: "QA", baseUrl: KNOWLEDGE_QA_BASE, apiUrl: KNOWLEDGE_QA_BASE, hubUrl: null, allowsMutations: true },
+    { slug: "production", name: "Production (read-only)", baseUrl: KNOWLEDGE_PROD_BASE, apiUrl: KNOWLEDGE_PROD_BASE, hubUrl: null },
   ],
 };
 
