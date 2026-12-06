@@ -61,16 +61,26 @@ export async function run(argv: string[], pool: Pool, out: (s: string) => void):
       return r.ok ? 0 : 1;
     }
     case "retire-issuer": {
-      let current: string | null = null;
+      let parsed: URL | null = null;
+      try {
+        parsed = arg && !/\s/.test(arg) ? new URL(arg) : null;
+      } catch {
+        parsed = null;
+      }
+      if (!arg || !parsed || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+        out("Usage: access:retire-issuer <issuer>   (e.g. https://id.asafarim.site)");
+        return 2;
+      }
+      let current: string;
       try {
         const mode = resolveAuthMode(process.env);
-        current = mode.kind === "app-auth" ? mode.origin : mode.kind === "oidc" ? mode.issuer : null;
+        if (mode.kind === "app-auth") current = mode.origin;
+        else if (mode.kind === "oidc") current = mode.issuer;
+        else throw new Error("no issuer in platform mode");
       } catch {
-        current = null; // the migrator image may not carry every app setting; the issuer check below still holds
-      }
-      if (!arg || !/^https?:\/\/[^\s/]+$/.test(arg)) {
-        out("Usage: access:retire-issuer <issuer origin>   (e.g. https://id.asafarim.site)");
-        return 2;
+        // Without the current issuer the "never retire the issuer people sign in with" check can't hold.
+        out("Refused: can't tell which issuer Testora signs in with now (check TESTORA_AUTH_MODE / TESTORA_ORIGIN).");
+        return 1;
       }
       const r = await retireIssuer(pool, arg, current);
       if (!r.ok) {

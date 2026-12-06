@@ -187,4 +187,6 @@ Fallbacks used by production: without `TESTORA_APP_AUTH_SECRET` the secret is de
 Switching an existing deployment from `oidc`: old sessions end and everyone registers again. The old issuer's admin
 grants would block `access:bootstrap`, so first revoke them with
 `pnpm --filter testora access:retire-issuer https://id.asafarim.site` (refuses the current issuer, audited per grant),
-then register, run `access:bootstrap`, and re-invite testers.
+then register, run `access:bootstrap`, and re-invite testers. The command refuses when it can't resolve the current
+issuer. Rolling back to `oidc` after that needs the same steps the other way round (retire `https://testora.cloud`,
+bootstrap, redeem in an OIDC session).

@@ -333,10 +333,10 @@ export async function breakGlassRevoke(pool: Pool, grantId: string): Promise<Out
 export async function retireIssuer(
   pool: Pool,
   iss: string,
-  currentIssuer: string | null,
+  currentIssuer: string,
 ): Promise<Outcome<{ revoked: number }>> {
   return inAccessTx(pool, async (c) => {
-    if (currentIssuer !== null && iss === currentIssuer) return deny(c, "current_issuer");
+    if (iss === currentIssuer) return deny(c, "current_issuer");
     const { rows } = await c.query<{ id: string }>(
       `UPDATE access_grants SET revoked_at = now(), revoked_by_grant_id = NULL, revoke_reason = 'issuer_retired'
         WHERE iss = $1 AND revoked_at IS NULL RETURNING id`,

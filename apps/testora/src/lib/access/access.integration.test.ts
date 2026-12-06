@@ -275,29 +275,64 @@ test("break-glass CLI: revokes the last superadmin; bootstrap is possible again;
   }),
 );
 
+const APP_AUTH_ENV = {
+  TESTORA_AUTH_MODE: "app-auth",
+  TESTORA_ORIGIN: "https://testora.example.test",
+  TESTORA_AUTH_SECRET: "x".repeat(40),
+  SMTP_HOST: "smtp.example.test",
+  SMTP_FROM: "Testora <noreply@example.test>",
+};
+
+async function withEnv<T>(vars: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T> {
+  const saved = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
+  for (const [k, v] of Object.entries(vars)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+}
+
 test("retire-issuer CLI: after a sign-in switch, the old issuer's grants end and the first admin is bootstrapped again", { skip }, () =>
-  quiet(async () => {
-    await bootstrap(OWNER);
-    await invite(OWNER, "tester", ADA);
-    const APP = { iss: "https://testora.example.test", sub: "55555555-5555-4555-8555-555555555555" };
-    // While the old superadmin is active, the new account can't bootstrap.
-    assert.deepEqual((await issueBootstrapCode(pool)).ok, false);
-    const out: string[] = [];
-    assert.equal(await cli(["retire-issuer", ISS], pool, (s) => out.push(s)), 0);
-    assert.match(out.join("\n"), /Revoked 2 active grant/);
-    assert.deepEqual(await activeRoles(pool, OWNER), []);
-    assert.deepEqual(await activeRoles(pool, ADA), []);
-    const reasons = await pool.query("SELECT DISTINCT revoke_reason FROM access_grants");
-    assert.deepEqual(reasons.rows, [{ revoke_reason: "issuer_retired" }]);
-    await bootstrap(APP);
-    assert.deepEqual(await activeRoles(pool, APP), ["superadmin"]);
-    // Idempotent; and never the issuer Testora signs in with now; a malformed issuer is a usage error.
-    assert.equal(await cli(["retire-issuer", ISS], pool, () => {}), 0);
-    const { retireIssuer } = await import("./store");
-    assert.deepEqual(await retireIssuer(pool, APP.iss, APP.iss), { ok: false, reason: "current_issuer" });
-    assert.deepEqual(await activeRoles(pool, APP), ["superadmin"]);
-    assert.equal(await cli(["retire-issuer", "id.asafarim.site"], pool, () => {}), 2);
-  }),
+  quiet(() =>
+    withEnv(APP_AUTH_ENV, async () => {
+      await bootstrap(OWNER);
+      await invite(OWNER, "tester", ADA);
+      const APP = { iss: APP_AUTH_ENV.TESTORA_ORIGIN, sub: "55555555-5555-4555-8555-555555555555" };
+      // While the old superadmin is active, the new account can't bootstrap.
+      assert.deepEqual((await issueBootstrapCode(pool)).ok, false);
+      const out: string[] = [];
+      assert.equal(await cli(["retire-issuer", ISS], pool, (s) => out.push(s)), 0);
+      assert.match(out.join("\n"), /Revoked 2 active grant/);
+      assert.deepEqual(await activeRoles(pool, OWNER), []);
+      assert.deepEqual(await activeRoles(pool, ADA), []);
+      const reasons = await pool.query("SELECT DISTINCT revoke_reason FROM access_grants");
+      assert.deepEqual(reasons.rows, [{ revoke_reason: "issuer_retired" }]);
+      await bootstrap(APP);
+      assert.deepEqual(await activeRoles(pool, APP), ["superadmin"]);
+      // Idempotent; never the issuer Testora signs in with now; issuers with a path are accepted.
+      assert.equal(await cli(["retire-issuer", ISS], pool, () => {}), 0);
+      assert.equal(await cli(["retire-issuer", APP.iss], pool, () => {}), 1);
+      assert.equal(await cli(["retire-issuer", "https://id.example.test/realms/old"], pool, () => {}), 0);
+      assert.deepEqual(await activeRoles(pool, APP), ["superadmin"]);
+      // A malformed issuer is a usage error.
+      assert.equal(await cli(["retire-issuer", "id.asafarim.site"], pool, () => {}), 2);
+      assert.equal(await cli(["retire-issuer", "ftp://id.asafarim.site"], pool, () => {}), 2);
+      // Without a resolvable current issuer it refuses rather than risk retiring it.
+      await withEnv({ TESTORA_ORIGIN: undefined }, async () => {
+        const msgs: string[] = [];
+        assert.equal(await cli(["retire-issuer", APP.iss], pool, (s) => msgs.push(s)), 1);
+        assert.match(msgs.join("\n"), /can't tell which issuer/);
+      });
+      assert.deepEqual(await activeRoles(pool, APP), ["superadmin"]);
+    }),
+  ),
 );
 
 // --- legacy link ---
