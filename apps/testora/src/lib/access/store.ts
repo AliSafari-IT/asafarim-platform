@@ -324,6 +324,29 @@ export async function breakGlassRevoke(pool: Pool, grantId: string): Promise<Out
   });
 }
 
+/**
+ * Owner-run (CLI on the server), when Testora changes how people sign in: revokes every active grant of one issuer
+ * (e.g. https://id.asafarim.site after the switch to Testora's own accounts). Those identities can no longer sign in,
+ * so their grants would only block the first-admin bootstrap and count as "another superadmin". Rows are kept
+ * (revoked, `issuer_retired`), each audited. Refuses the issuer Testora signs in with now.
+ */
+export async function retireIssuer(
+  pool: Pool,
+  iss: string,
+  currentIssuer: string | null,
+): Promise<Outcome<{ revoked: number }>> {
+  return inAccessTx(pool, async (c) => {
+    if (currentIssuer !== null && iss === currentIssuer) return deny(c, "current_issuer");
+    const { rows } = await c.query<{ id: string }>(
+      `UPDATE access_grants SET revoked_at = now(), revoked_by_grant_id = NULL, revoke_reason = 'issuer_retired'
+        WHERE iss = $1 AND revoked_at IS NULL RETURNING id`,
+      [iss],
+    );
+    for (const r of rows) await writeAudit(c, "grant.revoked", { grantId: r.id, code: "issuer_retired" });
+    return { ok: true as const, revoked: rows.length };
+  });
+}
+
 // --- reads for the admin page and the CLI (no `sub`, no `iss`) ---------------------------------------------------
 
 export interface GrantListing {

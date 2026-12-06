@@ -159,3 +159,47 @@ test("app-auth refuses a half or unsafe configuration", () => {
   const tls = resolveAuthMode({ ...APP_AUTH, TESTORA_SMTP_SECURITY: "tls", TESTORA_ALLOW_SIGNUP: "false" });
   assert.ok(tls.kind === "app-auth" && tls.smtp.port === 465 && !tls.allowSignup);
 });
+
+test("production's app-auth: secret derived from Testora's auth secret, port 465 means implicit TLS", () => {
+  const env: Record<string, string> = {
+    TESTORA_AUTH_MODE: "app-auth",
+    TESTORA_ORIGIN: "https://testora.cloud",
+    TESTORA_AUTH_SECRET: "y".repeat(40),
+    AUTH_SECRET: "z".repeat(40),
+    // No TESTORA_SMTP_*: the platform's own mail settings, as .env.production holds them.
+    SMTP_HOST: "smtp.example.test",
+    SMTP_PORT: "465",
+    SMTP_USER: "no-reply@asafarim.com",
+    SMTP_PASSWORD: "pa$$word",
+    SMTP_FROM: "ASafariM <no-reply@asafarim.com>",
+  };
+  const m = resolveAuthMode(env);
+  assert.ok(m.kind === "app-auth");
+  assert.match(m.secret, /^[0-9a-f]{64}$/);
+  assert.notEqual(m.secret, env.TESTORA_AUTH_SECRET, "never the auth secret itself");
+  assert.equal(m.secret, (resolveAuthMode(env) as typeof m).secret, "stable across starts");
+  assert.deepEqual(m.smtp, {
+    host: "smtp.example.test",
+    port: 465,
+    security: "tls",
+    user: "no-reply@asafarim.com",
+    password: "pa$$word",
+    from: "ASafariM <no-reply@asafarim.com>",
+    caFile: undefined,
+  });
+  // An explicit secret wins; without either it refuses to start.
+  const own = resolveAuthMode({ ...env, TESTORA_APP_AUTH_SECRET: SECRET });
+  assert.ok(own.kind === "app-auth" && own.secret === SECRET);
+  const { TESTORA_AUTH_SECRET: _a, AUTH_SECRET: _b, ...none } = env;
+  assert.throws(() => resolveAuthMode(none), /TESTORA_APP_AUTH_SECRET/);
+  // 587 (or unset) stays STARTTLS.
+  const starttls = resolveAuthMode({ ...env, SMTP_PORT: "587" });
+  assert.ok(starttls.kind === "app-auth" && starttls.smtp.security === "starttls");
+  const secure = resolveAuthMode({ ...env, SMTP_PORT: "2465", SMTP_SECURE: "true" });
+  assert.ok(secure.kind === "app-auth" && secure.smtp.security === "tls");
+  // Testora's own settings win as a whole: never a mix of the two.
+  const mixed = resolveAuthMode({ ...env, TESTORA_SMTP_HOST: "qa-os-mailpit", TESTORA_SMTP_FROM: "QA <qa@x.test>" });
+  assert.ok(mixed.kind === "app-auth" && mixed.smtp.host === "qa-os-mailpit" && mixed.smtp.user === undefined);
+  const { SMTP_HOST: _h, ...noMail } = env;
+  assert.throws(() => resolveAuthMode(noMail), /SMTP_HOST/);
+});

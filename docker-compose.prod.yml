@@ -377,6 +377,8 @@ services:
       - .env.production
     environment:
       NODE_ENV: production
+      # Also creates @asafarim/app-auth's tables (app_auth_*), because testora signs in with it.
+      TESTORA_AUTH_MODE: app-auth
       TESTORA_DATABASE_URL: postgres://e2e_testora:${TESTORA_DB_PASSWORD}@testora-postgres:5432/e2e-testing-db
     depends_on:
       testora-postgres:
@@ -426,9 +428,16 @@ services:
       NODE_ENV: production
       TESTORA_DATABASE_URL: postgres://e2e_testora:${TESTORA_DB_PASSWORD}@testora-postgres:5432/e2e-testing-db
       NEXT_PUBLIC_APP_URL: https://testora.cloud
-      # Sign-in through the ASafariM identity service on testora.cloud (#784).
-      # TESTORA_OIDC_CLIENT_SECRET comes from .env.production; without it the
-      # container refuses to start (src/lib/auth/mode.ts).
+      # Testora's own accounts (@asafarim/app-auth), as on qa.testora.cloud: e-mail codes and passkeys on
+      # testora.cloud itself, accounts and sessions in testora-postgres, no identity service and no redirect
+      # (owner decision 2026-12-06). Codes go out through the platform's mail server: with no TESTORA_SMTP_*,
+      # Testora reads SMTP_* from .env.production (required by vps-deploy.sh). The app-auth secret is derived
+      # from Testora's auth secret (src/lib/auth/mode.ts). Rollback: remove TESTORA_AUTH_MODE here and on
+      # testora-migrate; the OIDC settings below then apply again.
+      TESTORA_AUTH_MODE: app-auth
+      TESTORA_ORIGIN: https://testora.cloud
+      # Sign-in through the ASafariM identity service on testora.cloud (#784), used only without
+      # TESTORA_AUTH_MODE=app-auth. TESTORA_OIDC_CLIENT_SECRET comes from .env.production.
       TESTORA_OIDC_ISSUER: https://id.asafarim.site
       # Auth.js builds redirect_uri from AUTH_URL/NEXTAUTH_URL before the request.
       # .env.production sets both to Hub for the other apps; Testora signs in on

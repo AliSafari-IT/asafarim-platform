@@ -275,6 +275,31 @@ test("break-glass CLI: revokes the last superadmin; bootstrap is possible again;
   }),
 );
 
+test("retire-issuer CLI: after a sign-in switch, the old issuer's grants end and the first admin is bootstrapped again", { skip }, () =>
+  quiet(async () => {
+    await bootstrap(OWNER);
+    await invite(OWNER, "tester", ADA);
+    const APP = { iss: "https://testora.example.test", sub: "55555555-5555-4555-8555-555555555555" };
+    // While the old superadmin is active, the new account can't bootstrap.
+    assert.deepEqual((await issueBootstrapCode(pool)).ok, false);
+    const out: string[] = [];
+    assert.equal(await cli(["retire-issuer", ISS], pool, (s) => out.push(s)), 0);
+    assert.match(out.join("\n"), /Revoked 2 active grant/);
+    assert.deepEqual(await activeRoles(pool, OWNER), []);
+    assert.deepEqual(await activeRoles(pool, ADA), []);
+    const reasons = await pool.query("SELECT DISTINCT revoke_reason FROM access_grants");
+    assert.deepEqual(reasons.rows, [{ revoke_reason: "issuer_retired" }]);
+    await bootstrap(APP);
+    assert.deepEqual(await activeRoles(pool, APP), ["superadmin"]);
+    // Idempotent; and never the issuer Testora signs in with now; a malformed issuer is a usage error.
+    assert.equal(await cli(["retire-issuer", ISS], pool, () => {}), 0);
+    const { retireIssuer } = await import("./store");
+    assert.deepEqual(await retireIssuer(pool, APP.iss, APP.iss), { ok: false, reason: "current_issuer" });
+    assert.deepEqual(await activeRoles(pool, APP), ["superadmin"]);
+    assert.equal(await cli(["retire-issuer", "id.asafarim.site"], pool, () => {}), 2);
+  }),
+);
+
 // --- legacy link ---
 
 async function link(key: IdentityKey, sessionId: string, legacy: string) {
