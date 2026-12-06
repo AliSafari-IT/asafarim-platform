@@ -13,11 +13,14 @@
  *   this terminal only. Redeem it at /settings/access/bootstrap while signed in: the grant goes to that session.
  * - list:      grant ids, roles, how granted, label, dates. No subject, issuer or e-mail address.
  * - revoke:    break-glass; revokes any grant by id (the last superadmin included), audited as `break_glass`.
+ * - retire-issuer <issuer>: after a sign-in switch, revokes every active grant of the old issuer (audited as
+ *   `issuer_retired`), e.g. https://id.asafarim.site once testora.cloud uses its own accounts. Then bootstrap again.
  *
  * The code is written to stdout only, never to a log or the database (only its hash is stored).
  */
 import { Pool } from "pg";
-import { breakGlassRevoke, issueBootstrapCode, listGrants } from "../lib/access/store";
+import { breakGlassRevoke, issueBootstrapCode, listGrants, retireIssuer } from "../lib/access/store";
+import { resolveAuthMode } from "../lib/auth/mode";
 import { isUuid } from "../lib/access/ids";
 
 const connectionString =
@@ -57,8 +60,38 @@ export async function run(argv: string[], pool: Pool, out: (s: string) => void):
       out(r.ok ? "Revoked. Takes effect within 60 s." : `Refused: ${r.reason}`);
       return r.ok ? 0 : 1;
     }
+    case "retire-issuer": {
+      let parsed: URL | null = null;
+      try {
+        parsed = arg && !/\s/.test(arg) ? new URL(arg) : null;
+      } catch {
+        parsed = null;
+      }
+      if (!arg || !parsed || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+        out("Usage: access:retire-issuer <issuer>   (e.g. https://id.asafarim.site)");
+        return 2;
+      }
+      let current: string;
+      try {
+        const mode = resolveAuthMode(process.env);
+        if (mode.kind === "app-auth") current = mode.origin;
+        else if (mode.kind === "oidc") current = mode.issuer;
+        else throw new Error("no issuer in platform mode");
+      } catch {
+        // Without the current issuer the "never retire the issuer people sign in with" check can't hold.
+        out("Refused: can't tell which issuer Testora signs in with now (check TESTORA_AUTH_MODE / TESTORA_ORIGIN).");
+        return 1;
+      }
+      const r = await retireIssuer(pool, arg, current);
+      if (!r.ok) {
+        out(r.reason === "current_issuer" ? "Refused: Testora signs in with that issuer now." : `Refused: ${r.reason}`);
+        return 1;
+      }
+      out(`Revoked ${r.revoked} active grant(s) of that issuer. If no admin remains, run access:bootstrap.`);
+      return 0;
+    }
     default:
-      out("Usage: access:bootstrap | access:list | access:revoke <grant-id>");
+      out("Usage: access:bootstrap | access:list | access:revoke <grant-id> | access:retire-issuer <issuer>");
       return 2;
   }
 }

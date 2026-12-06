@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 /**
  * How Testora signs people in (#784, ADR 0002 Phase B).
  *
@@ -169,22 +171,39 @@ const flag = (value: string | undefined, fallback: boolean) => {
 
 function resolveAppAuth(env: Env): AppAuthSettings {
   const origin = httpsOrigin(env.TESTORA_ORIGIN?.trim(), "TESTORA_ORIGIN (app-auth)");
-  const secret = env.TESTORA_APP_AUTH_SECRET?.trim();
-  if (!secret || secret.length < 32) {
-    throw new Error("TESTORA_APP_AUTH_SECRET of at least 32 characters is required for app-auth sign-in");
+  // Its own secret when set; otherwise one derived (HMAC, one-way) from Testora's auth secret, so production needs no
+  // new encrypted value. Changing either only voids pending codes and rate-limit windows, never accounts or sessions.
+  let secret = env.TESTORA_APP_AUTH_SECRET?.trim();
+  const base = (env.TESTORA_AUTH_SECRET ?? env.AUTH_SECRET)?.trim();
+  if (!secret && base && base.length >= 32) {
+    secret = createHmac("sha256", base).update("testora:app-auth:v1").digest("hex");
   }
-  const host = env.TESTORA_SMTP_HOST?.trim();
-  const from = env.TESTORA_SMTP_FROM?.trim();
-  if (!host || !from) throw new Error("TESTORA_SMTP_HOST and TESTORA_SMTP_FROM are required for app-auth sign-in");
-  const security = (env.TESTORA_SMTP_SECURITY?.trim() || "starttls") as string;
+  if (!secret || secret.length < 32) {
+    throw new Error(
+      "TESTORA_APP_AUTH_SECRET (or TESTORA_AUTH_SECRET / AUTH_SECRET) of at least 32 characters is required for app-auth sign-in",
+    );
+  }
+  // Testora's own mail settings (TESTORA_SMTP_*), or, when TESTORA_SMTP_HOST is unset, the platform's (SMTP_*, as in
+  // .env.production): one mail server for the platform's codes and Testora's.
+  const own = Boolean(env.TESTORA_SMTP_HOST?.trim());
+  const pick = (name: string) => (own ? env[`TESTORA_SMTP_${name}`] : env[`SMTP_${name}`]);
+  const host = pick("HOST")?.trim();
+  const from = pick("FROM")?.trim();
+  if (!host || !from) {
+    throw new Error("TESTORA_SMTP_HOST and TESTORA_SMTP_FROM (or SMTP_HOST and SMTP_FROM) are required for app-auth sign-in");
+  }
+  // Unset: implicit TLS on port 465 (or SMTP_SECURE=true), STARTTLS otherwise.
+  const rawPort = pick("PORT")?.trim();
+  const secureFlag = !own && env.SMTP_SECURE?.trim().toLowerCase() === "true";
+  const security = (env.TESTORA_SMTP_SECURITY?.trim() || (rawPort === "465" || secureFlag ? "tls" : "starttls")) as string;
   if (security !== "tls" && security !== "starttls") {
     // Plain SMTP is never accepted here: the codes are sign-in credentials.
     throw new Error('TESTORA_SMTP_SECURITY must be "starttls" (default) or "tls"');
   }
-  const port = Number(env.TESTORA_SMTP_PORT?.trim() || (security === "tls" ? 465 : 587));
+  const port = Number(rawPort || (security === "tls" ? 465 : 587));
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("TESTORA_SMTP_PORT is not a port");
-  const user = env.TESTORA_SMTP_USER?.trim() || undefined;
-  const password = env.TESTORA_SMTP_PASSWORD || undefined;
+  const user = pick("USER")?.trim() || undefined;
+  const password = pick("PASSWORD") || undefined;
   if (Boolean(user) !== Boolean(password)) throw new Error("TESTORA_SMTP_USER and TESTORA_SMTP_PASSWORD go together");
   let allowSignup: boolean;
   let trustProxy: boolean;

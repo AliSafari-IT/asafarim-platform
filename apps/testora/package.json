@@ -1,6 +1,6 @@
 {
   "name": "testora",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
   "author": "Ali Safari <asafarim@gmail.com>",
   "license": "MIT",
@@ -20,6 +20,7 @@
     "access:bootstrap": "tsx src/access/cli.ts bootstrap",
     "access:list": "tsx src/access/cli.ts list",
     "access:revoke": "tsx src/access/cli.ts revoke",
+    "access:retire-issuer": "tsx src/access/cli.ts retire-issuer",
     "access:classify-owners": "tsx src/access/classify-owners.ts",
     "test": "node --experimental-test-module-mocks --import tsx --test \"src/**/*.test.ts\"",
     "test:integration": "node --import tsx --test --test-concurrency=1 \"src/**/*.integration.test.ts\"",
