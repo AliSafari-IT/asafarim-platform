@@ -33,6 +33,8 @@ infra/testora-qa/docker-compose.yml --env-file infra/testora-qa/.env.testora-qa 
 
 ## Known limits
 
-- No test runner in this stack: runs started on QA stay queued. It is for accepting the sign-in.
+- No isolated runner in this stack: runs execute inside the `testora-qa` container itself (TESTORA_RUNNER_MODE unset,
+  so in-process), with its headless Chromium. Production (read-only) targets skip data-changing fixtures, as on
+  testora.cloud.
 - The public pages' build-time platform links (app switcher, Hub) still point at production hosts; links into Testora
   itself stay on qa.testora.cloud in this mode.
