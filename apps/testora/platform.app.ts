@@ -10,7 +10,7 @@
 export default {
   id: "testora",
   name: "Testora",
-  version: "1.6.0",
+  version: "1.6.1",
   platform: ">=0.1 <1",
   owner: "ASafariM Digital",
   domains: {
