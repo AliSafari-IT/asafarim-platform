@@ -13,7 +13,8 @@ const ISSUE = (n: number) => ({
 /**
  * Testora's direction. The left column is what already runs in the app,
  * including the now-closed "autonomous quality loop" epic (#269) — Testora's
- * bidirectional TasksAI integration. The right column is the next epic:
+ * bidirectional TasksAI integration — and Testora's own sign-in, roles and
+ * QA stack (Nov–Dec 2026). The right column is the next epic:
  * an AI-native quality assistant (#629) that helps find and explain
  * failures, not just write them up after the fact.
  */
@@ -31,14 +32,15 @@ export const roadmapItems: RoadmapItem[] = [
     title: "Live TestCafe execution with streamed progress",
     status: "shipped",
     summary:
-      "Testers drive a real headless browser against local or remote targets and watch run progress stream in over SSE. Repeat runs per case, and a per-fixture flaky flag that adds retries.",
+      "Testers drive a real headless browser against an app's Production or QA target and watch run progress stream in over SSE. Repeat runs per case, and a per-fixture flaky flag that adds retries.",
   },
   {
     id: "Targets",
     title: "Per-app target environments",
     status: "shipped",
     summary:
-      "Each app under test carries its own Production and, where available, QA (and user-added) environments; switching apps offers that app's own targets. Seeded entries are reconciled from code, custom ones are preserved.",
+      "Each app under test has a Production target for read-only smoke tests and, where one exists, a QA copy where data-changing fixtures may run, so no test data lands in a production database. There are no local or localhost targets. Switching apps offers that app's own targets; seeded entries are reconciled from code, custom ones are preserved. Knowledge is tested on asafarim.dev and qa.asafarim.dev.",
+    links: [PR(984), PR(985), PR(1007)],
   },
   {
     id: "Results",
@@ -53,7 +55,7 @@ export const roadmapItems: RoadmapItem[] = [
     title: "Public landing, private apps-under-test",
     status: "shipped",
     summary:
-      "A public catalog and marketing surface; individual apps under test can be locked behind a key, with their catalog and results withheld server-side until unlocked.",
+      "A public catalog and marketing surface; individual apps under test can be locked behind a key, with their catalog and results withheld server-side until unlocked. Inside the app, member, tester and admin roles decide who may read, run tests and change things.",
   },
   {
     id: "Benchmark",
@@ -148,6 +150,68 @@ export const roadmapItems: RoadmapItem[] = [
       "A generated GitHub issue now follows this repo's own bug_report.md structure, written for someone new to the codebase. The Issues page gained status/GitHub-state/fixture filters, search, and per-app open/closed/draft counts; issues from the same test case are now cross-linked everywhere — a badge in the list, a section on the issue page, and in the body filed on GitHub.",
     tags: ["triage", "ux"],
     links: [ISSUE(624), PR(625), PR(626)],
+  },
+
+  // ── Own sign-in, roles and QA stack, Nov–Dec 2026 ─────────────────
+  {
+    id: "OIDC",
+    title: "The whole app on testora.cloud",
+    status: "shipped",
+    timeframe: "29 Nov 2026",
+    summary:
+      "Testora moved from testora.asafarim.com to testora.cloud, signing in through the ASafariM account (OIDC) with its own session cookie and back-channel logout. The old address redirects to testora.cloud. Since 6 Dec, production uses Testora's own sign-in instead (below).",
+    tags: ["access"],
+    links: [ISSUE(784), PR(987), PR(991), PR(993)],
+  },
+  {
+    id: "Grants",
+    title: "Testora's own role grants",
+    status: "shipped",
+    timeframe: "4–5 Dec 2026",
+    summary:
+      "Roles come from Testora's own grant store instead of the identity provider's claims, with a one-time first-admin bootstrap and an access CLI. A granted or revoked role takes effect within 60 seconds, without signing in again. Sessions run on the shared auth runtime.",
+    tags: ["access"],
+    links: [PR(995), PR(999), PR(1002)],
+  },
+  {
+    id: "App-auth",
+    title: "Own sign-in with email codes and passkeys",
+    status: "shipped",
+    timeframe: "5–6 Dec 2026",
+    summary:
+      "Testora has its own accounts: register and sign in with a code sent by email, and add passkeys in account settings. Built behind a switch in 1.4.0 and turned on for testora.cloud in 1.6.0.",
+    tags: ["access"],
+    links: [PR(1003), PR(1006)],
+  },
+  {
+    id: "QA-stack",
+    title: "qa.testora.cloud",
+    status: "shipped",
+    timeframe: "5–6 Dec 2026",
+    summary:
+      "A separate QA copy of Testora with its own database and sign-in, for trying changes before they reach testora.cloud. A strip at the top of every page says it is a test copy and links to the real site.",
+    tags: ["qa"],
+    links: [PR(1003), PR(1004)],
+  },
+  {
+    id: "Runs-Dec",
+    title: "Runs that finish again",
+    status: "shipped",
+    timeframe: "6 Dec 2026",
+    summary:
+      "Runs inside the app container now load the complete TestCafe instead of the copy the standalone build prunes, and TestCafe 3.7.8 fixes runs that never started on Chrome 158.",
+    tags: ["reliability"],
+    links: [PR(1005), PR(1007)],
+  },
+  {
+    id: "Linking",
+    title: "Linking an earlier ASafariM account",
+    status: "in-progress",
+    timeframe: "Built, switched off",
+    summary:
+      "A one-time, consented link between a Testora account and an earlier ASafariM (Hub) account, so existing roles can carry over. The code has shipped but stays off until it passes a check on a staging copy.",
+    tags: ["access"],
+    links: [PR(999), PR(1000)],
   },
 
   // Forward work is tracked by the AI-native quality assistant epic (#629).
