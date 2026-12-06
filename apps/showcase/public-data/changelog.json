@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-06",
+    "title": "Testora: switch testora.cloud to app-auth (1.6.0)",
+    "sha": "20042a7d",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/20042a7d"
+  },
+  {
+    "date": "2026-12-06",
     "title": "Testora: QA strip on qa.testora.cloud linking to testora.cloud (1.5.0)",
     "sha": "361e4387",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/361e4387"
@@ -112,11 +118,5 @@
     "title": "Resumatch: add/remove skills and edit/add bullets on the Tailor review (0.4.0)",
     "sha": "73f1daf3",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/73f1daf3"
-  },
-  {
-    "date": "2026-11-22",
-    "title": "Resumatch: fluent skills paragraph; saved applications ready to send (0.3.1)",
-    "sha": "d10c4cc1",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d10c4cc1"
   }
 ]
