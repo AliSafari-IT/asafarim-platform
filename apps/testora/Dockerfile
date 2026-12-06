@@ -70,6 +70,14 @@ FROM builder AS migrator
 USER node
 CMD ["pnpm", "--filter", "testora", "db:migrate"]
 
+# The complete TestCafe tree, used by the app server (runner) and the isolated
+# runner (runner-worker), whose bundle keeps TestCafe as its one external.
+# Installed from its own lockfile, pinned to the version pnpm-lock.yaml resolves (runner-image.test.ts).
+FROM node:24-alpine AS runner-deps
+WORKDIR /deps
+COPY apps/testora/runner-image/package.json apps/testora/runner-image/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
 # --- app server ---
 FROM node:24-alpine AS runner
 WORKDIR /app
@@ -87,9 +95,26 @@ RUN apk add --no-cache \
       ca-certificates \
       ttf-freefont
 ENV CHROME_BIN=/usr/bin/chromium-browser
-ENV E2E_BROWSER="path:/usr/bin/chromium-browser:--headless --no-sandbox --disable-gpu --disable-dev-shm-usage"
+# The browser alias, not `path:`: TestCafe refuses `path:` + --headless with no
+# display as "needs a GUI" (E1057), as the isolated runner found (#718 smoke).
+ENV E2E_BROWSER="chromium:headless --no-sandbox --disable-gpu --disable-dev-shm-usage"
 
 COPY --from=builder --chown=node:node /app/apps/testora/.next/standalone ./
+# The standalone trace keeps only what TestCafe require()s up front: it drops
+# coffeescript (required at load, so every in-process run failed with "Cannot
+# find module 'coffeescript'"), the reporters and compilers it loads lazily,
+# and template files it reads off disk (#623). So the server gets the same
+# complete, npm-installed TestCafe tree as the isolated runner image (same
+# lockfile, same version), in place of the pruned pnpm copy that Next's
+# external symlink points at.
+COPY --from=runner-deps --chown=node:node /deps/node_modules /opt/testcafe/node_modules
+COPY --chown=node:node apps/testora/runner-image/check-testcafe.cjs /opt/testcafe/check-testcafe.cjs
+RUN set -eu; \
+    set -- /app/node_modules/.pnpm/testcafe@*/node_modules; \
+    if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then echo "expected one pnpm testcafe directory, found: $*" >&2; exit 1; fi; \
+    rm -rf "$1"; \
+    ln -s /opt/testcafe/node_modules "$1"; \
+    node /opt/testcafe/check-testcafe.cjs /app/apps/testora/.next/node_modules/testcafe-*
 COPY --from=builder --chown=node:node /app/apps/testora/.next/static ./apps/testora/.next/static
 # public/ holds icon.svg + apple-icon.png (linked from the root layout);
 # standalone output does not include it, so without this the favicon 404s.
@@ -104,13 +129,6 @@ CMD ["node", "apps/testora/server.js"]
 # testora_egress (docker-compose.prod.yml), never asafarim_net.
 FROM builder AS runner-bundle
 RUN node apps/testora/scripts/build-runner.mjs
-
-# TestCafe is the bundle's one external; installed from its own lockfile,
-# pinned to the version pnpm-lock.yaml resolves (runner-image.test.ts).
-FROM node:24-alpine AS runner-deps
-WORKDIR /deps
-COPY apps/testora/runner-image/package.json apps/testora/runner-image/package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM node:24-alpine AS runner-worker
 WORKDIR /app

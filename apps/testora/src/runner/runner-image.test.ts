@@ -142,3 +142,31 @@ test("the image build plan and the deploy know the runner image", () => {
   assert.match(deploy, /--egress-self-test/);
   assert.match(deploy, /testora-egress-firewall/);
 });
+
+/** One stage of apps/testora/Dockerfile, from its FROM line to the next. */
+function dockerStage(name: string): string {
+  const dockerfile = read("apps", "testora", "Dockerfile");
+  const start = dockerfile.search(new RegExp(`^FROM \\S+ AS ${name}$`, "m"));
+  assert.notEqual(start, -1, `stage ${name} not found`);
+  const rest = dockerfile.slice(start);
+  const end = rest.slice(1).search(/^FROM /m);
+  return end === -1 ? rest : rest.slice(0, end + 1);
+}
+
+test("the app server runs the complete TestCafe tree, not the pruned standalone copy", () => {
+  // The standalone trace drops coffeescript and the lazily loaded parts of
+  // TestCafe, so every in-process run failed with "Cannot find module
+  // 'coffeescript'" (qa.testora.cloud, 2026-12-06).
+  const dockerfile = read("apps", "testora", "Dockerfile");
+  assert.ok(
+    dockerfile.indexOf("AS runner-deps") < dockerfile.indexOf("AS runner\n"),
+    "runner-deps must be defined before the runner stage that copies from it",
+  );
+  const runner = dockerStage("runner");
+  assert.match(runner, /COPY --from=runner-deps \S* ?\/deps\/node_modules \/opt\/testcafe\/node_modules/);
+  assert.match(runner, /ln -s \/opt\/testcafe\/node_modules "\$1"/);
+  assert.match(runner, /node \/opt\/testcafe\/check-testcafe\.cjs /);
+  // TestCafe refuses `path:` + --headless without a display (E1057).
+  assert.match(runner, /ENV E2E_BROWSER="chromium:headless /);
+  assert.doesNotMatch(runner, /E2E_BROWSER="path:/);
+});

@@ -11,7 +11,7 @@
 #
 # - Only testora-qa joins edge_net (the edge proxies to it under that prefixed name; infra/edge/README.md "The
 #   edge_net rule"). Postgres and the one-shot jobs stay on the private testora_qa network.
-# - No test runner: this stack is for accepting Testora's own sign-in. Runs started here stay queued.
+# - No isolated runner: runs execute in-process in testora-qa (TESTORA_RUNNER_MODE unset), with the image's Chromium.
 # - Memory limits so QA can't starve production on the shared host.
 name: testora-qa
 
