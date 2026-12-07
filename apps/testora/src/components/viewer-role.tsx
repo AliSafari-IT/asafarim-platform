@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import Link from "next/link";
 
 /**
  * What the signed-in viewer may do, computed once on the server in the (app)
@@ -17,8 +18,24 @@ import { createContext, useContext, type ReactNode } from "react";
 const CanManageContext = createContext(false);
 const CanRunTestsContext = createContext(false);
 
-/** Hint shown next to disabled tester-only controls. */
-export const TESTER_ROLE_HINT = "Requires the Tester role — ask an admin, then sign in again";
+/** Hint shown next to (and as the tooltip of) disabled tester-only controls. */
+export const TESTER_ROLE_HINT = "Requires the Tester role — request it on the Access page";
+
+/** Where a member asks an admin for the Tester role (the request card on the Access page). */
+export const REQUEST_TESTER_HREF = "/settings/access#request-tester";
+
+/** The visible hint: the same words, with a link to the request form. */
+export function TesterRoleHint({ className, testId }: { className?: string; testId?: string }) {
+  return (
+    <span className={className} data-testid={testId}>
+      Requires the Tester role.{" "}
+      <Link className="underline" href={REQUEST_TESTER_HREF}>
+        Request it from an admin
+      </Link>
+      .
+    </span>
+  );
+}
 
 export function CanManageProvider({
   value,

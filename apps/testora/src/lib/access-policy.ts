@@ -83,6 +83,10 @@ const MEMBER_WRITES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^\/api\/access\/invites\/redeem$/ },
   { method: "POST", pattern: /^\/api\/access\/link\/start$/ },
   { method: "DELETE", pattern: /^\/api\/access\/link$/ },
+  // Asking an admin for the Tester role, and withdrawing that request. Grants nothing; deciding one
+  // (POST /api/access/requests/:id) stays admin-only.
+  { method: "POST", pattern: /^\/api\/access\/requests$/ },
+  { method: "DELETE", pattern: /^\/api\/access\/requests$/ },
 ];
 
 /** Reads that expose configuration only admins manage. */

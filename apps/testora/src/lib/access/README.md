@@ -11,6 +11,7 @@ Tracker: asafarim-os#339. Applies in `oidc` mode only; `platform` mode (local de
 | Roles for a session = its active grants, re-read every ≤ 60 s; the `roles` claim is ignored | `../auth/central.ts` (`testoraAuthorization`) |
 | Owner-run first-admin bootstrap, break-glass revoke, grant list | `src/access/cli.ts` |
 | Invites (admin → tester; superadmin → any), revocation, last-superadmin guard | `store.ts`, `/api/access/*` |
+| Tester-role requests: a member asks with a label, an admin approves (grant `via = 'request'`) or declines (24 h cooldown); one open per person, 200 open max | `store.ts`, `/api/access/requests`, migration `0028_access_requests.sql` |
 | Authenticated one-time legacy link (Testora side of the Hub exchange) | `links.ts`, `hub-link.ts`, `/settings/account/link/callback` |
 | Read-time owner resolution `{sub} ∪ {linked legacy id}`; no row rewritten | `links.ts`, `owner.ts` |
 | Append-only audit, log lines with event + reason code only | `audit.ts` |

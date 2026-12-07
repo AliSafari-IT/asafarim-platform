@@ -42,7 +42,7 @@ import { hostFromUrl, setDomainBrand, getDomainBrand, type DomainBrand } from "@
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isWebTarget } from "@/lib/web-target";
-import { TESTER_ROLE_HINT, useCanManage, useCanRunTests } from "@/components/viewer-role";
+import { TESTER_ROLE_HINT, TesterRoleHint, useCanManage, useCanRunTests } from "@/components/viewer-role";
 import type { SeedImpact } from "@/db/seedDatabase";
 import { UpdateTestsConfirm } from "./update-tests-confirm";
 import { QueuedRunCard, RunnerCapacityLine, useRunnerCapacity } from "./runner-capacity";
@@ -1139,9 +1139,7 @@ export function RunPanel() {
             )}
             {!running && <RunnerCapacityLine capacity={capacity} />}
             {!canRunTests && (
-              <span className="text-xs text-muted-foreground" data-testid="tester-role-hint">
-                {TESTER_ROLE_HINT}.
-              </span>
+              <TesterRoleHint className="text-xs text-muted-foreground" testId="tester-role-hint" />
             )}
           </div>
           {fixtureBlockedHere && !running && (

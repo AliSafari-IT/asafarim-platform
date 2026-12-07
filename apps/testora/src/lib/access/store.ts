@@ -6,7 +6,9 @@
  * Grants come only from people with authority:
  *   - the owner-run bootstrap (a code printed by the CLI on the server, redeemed in a live session), possible only
  *     while no active admin/superadmin grant exists;
- *   - an invite created by an admin (`tester`) or a superadmin (any role), redeemed by someone else.
+ *   - an invite created by an admin (`tester`) or a superadmin (any role), redeemed by someone else;
+ *   - a signed-in person's own request for `tester`, approved by an admin or superadmin (the request alone grants
+ *     nothing).
  *
  * Every grant-mutating path runs in ONE transaction that takes the same transaction-scoped advisory lock, re-reads the
  * actor's CURRENT grants under it (the session's cached roles are never the authority for a write), checks its rule,
@@ -30,6 +32,14 @@ export interface IdentityKey {
 
 export const BOOTSTRAP_TTL_MS = 15 * 60_000;
 export const INVITE_TTL_MS = 72 * 3600_000;
+/** After a denial the same person can ask again only after this long, so a request can't be used to nag. */
+export const REQUEST_COOLDOWN_MS = 24 * 3600_000;
+/** At most this many open requests at once (all people together), so the admin list can't be flooded. */
+export const MAX_OPEN_REQUESTS = 200;
+
+/** Roles a person may request for themselves. Admin roles are never requested, only invited. */
+export const REQUESTABLE_ROLES = ["tester"] as const satisfies readonly Role[];
+export type RequestDecision = "approve" | "deny";
 
 /** Revocation reasons are codes, never free text (free text could carry personal data). */
 export const REVOKE_REASONS = ["role_change", "left", "compromised", "other"] as const;
@@ -267,6 +277,149 @@ export async function revokeInvite(pool: Pool, actor: IdentityKey, inviteId: str
     await writeAudit(c, "grant.invite_revoked", { actorGrantId: actorGrant.id });
     return { ok: true as const };
   });
+}
+
+// --- role requests -------------------------------------------------------------------------------------------------
+
+/**
+ * A signed-in person asks for the Tester role. Grants nothing by itself: it waits for an admin. Refused when they
+ * already have the role (admins and superadmins can already run tests), when one of theirs is still open, within
+ * `cooldownMs` of a denial, when there is no admin to decide it yet, and when too many requests are open.
+ */
+export async function requestRole(
+  pool: Pool,
+  key: IdentityKey,
+  rawLabel: unknown,
+  cooldownMs = REQUEST_COOLDOWN_MS,
+): Promise<Outcome<{ id: string }>> {
+  const label = validLabel(rawLabel);
+  return inAccessTx(pool, async (c) => {
+    const roles = await activeRoles(c, key);
+    if (roles.length > 0) return deny(c, "already_granted");
+    if (!label) return deny(c, "invalid_label");
+    if ((await countActive(c, ["admin", "superadmin"])) === 0) return deny(c, "no_admin");
+    const mine = await c.query<{ status: string; recent: boolean }>(
+      `SELECT status, (decided_at > now() - make_interval(secs => $3)) AS recent
+         FROM access_requests WHERE iss = $1 AND sub = $2 AND (status = 'open' OR status = 'denied')`,
+      [key.iss, key.sub, cooldownMs / 1000],
+    );
+    if (mine.rows.some((r) => r.status === "open")) return deny(c, "request_open");
+    if (mine.rows.some((r) => r.status === "denied" && r.recent)) return deny(c, "request_cooldown");
+    const open = await c.query<{ n: number }>("SELECT count(*)::int AS n FROM access_requests WHERE status = 'open'");
+    if (open.rows[0]!.n >= MAX_OPEN_REQUESTS) return deny(c, "requests_full");
+    const { rows } = await c.query<{ id: string }>(
+      "INSERT INTO access_requests (iss, sub, role, label) VALUES ($1, $2, 'tester', $3) RETURNING id",
+      [key.iss, key.sub, label],
+    );
+    await writeAudit(c, "request.created", {});
+    return { ok: true as const, id: rows[0]!.id };
+  });
+}
+
+/** The requester withdraws their own open request. */
+export async function withdrawRequest(pool: Pool, key: IdentityKey): Promise<Outcome<object>> {
+  return inAccessTx(pool, async (c) => {
+    const r = await c.query(
+      `UPDATE access_requests SET status = 'withdrawn', decided_at = now()
+        WHERE iss = $1 AND sub = $2 AND status = 'open'`,
+      [key.iss, key.sub],
+    );
+    if (r.rowCount === 0) return deny(c, "not_found");
+    await writeAudit(c, "request.withdrawn", {});
+    return { ok: true as const };
+  });
+}
+
+/**
+ * An admin approves or denies an open request. The actor's authority to grant that role is re-read under the lock
+ * (admin → tester; superadmin → any), and nobody decides their own request. Approving inserts the grant
+ * (`via = 'request'`, the request's label) in the same transaction; if the person meanwhile got the role another way,
+ * the request is closed as approved without a second grant.
+ */
+export async function decideRequest(
+  pool: Pool,
+  actor: IdentityKey,
+  requestId: string,
+  decision: RequestDecision,
+): Promise<Outcome<{ grantId: string | null }>> {
+  return inAccessTx(pool, async (c) => {
+    const grants = await activeGrants(c, actor);
+    const actorGrant = grants[0];
+    if (!actorGrant) return deny(c, "actor_without_authority");
+    const { rows } = await c.query<{ iss: string; sub: string; role: Role; label: string }>(
+      "SELECT iss, sub, role, label FROM access_requests WHERE id = $1 AND status = 'open' FOR UPDATE",
+      [requestId],
+    );
+    const req = rows[0];
+    if (!req) return deny(c, "not_found", { actorGrantId: actorGrant.id });
+    if (!canInvite(grants.map((g) => g.role), req.role)) {
+      return deny(c, "actor_without_authority", { actorGrantId: actorGrant.id });
+    }
+    if (req.iss === actor.iss && req.sub === actor.sub) return deny(c, "self_decide", { actorGrantId: actorGrant.id });
+    if (decision === "deny") {
+      await c.query(
+        "UPDATE access_requests SET status = 'denied', decided_at = now(), decided_by_grant_id = $2 WHERE id = $1",
+        [requestId, actorGrant.id],
+      );
+      await writeAudit(c, "request.denied", { actorGrantId: actorGrant.id });
+      return { ok: true as const, grantId: null };
+    }
+    let grantId: string | null = null;
+    if (!(await activeRoles(c, { iss: req.iss, sub: req.sub })).includes(req.role)) {
+      const granted = await c.query<{ id: string }>(
+        `INSERT INTO access_grants (iss, sub, role, granted_by_grant_id, via, label)
+          VALUES ($1, $2, $3, $4, 'request', $5) RETURNING id`,
+        [req.iss, req.sub, req.role, actorGrant.id, req.label],
+      );
+      grantId = granted.rows[0]!.id;
+    }
+    await c.query(
+      `UPDATE access_requests SET status = 'approved', decided_at = now(), decided_by_grant_id = $2, grant_id = $3
+        WHERE id = $1`,
+      [requestId, actorGrant.id, grantId],
+    );
+    await writeAudit(c, "request.approved", { grantId, actorGrantId: actorGrant.id });
+    return { ok: true as const, grantId };
+  });
+}
+
+export interface RequestListing {
+  id: string;
+  role: Role;
+  label: string;
+  status: "open" | "approved" | "denied" | "withdrawn";
+  createdAt: Date;
+  decidedAt: Date | null;
+}
+
+const toRequest = (r: Record<string, unknown>): RequestListing => ({
+  id: r.id as string,
+  role: r.role as Role,
+  label: r.label as string,
+  status: r.status as RequestListing["status"],
+  createdAt: r.created_at as Date,
+  decidedAt: (r.decided_at as Date | null) ?? null,
+});
+
+/** For admins: open requests first (oldest first, so nobody waits longest), then recent decisions. No `sub`, no `iss`. */
+export async function listRequests(q: Pick<Pool, "query">, limit = 100): Promise<RequestListing[]> {
+  const { rows } = await q.query(
+    `SELECT id, role, label, status, created_at, decided_at FROM access_requests
+      ORDER BY status <> 'open', CASE WHEN status = 'open' THEN created_at END ASC, decided_at DESC NULLS LAST
+      LIMIT $1`,
+    [limit],
+  );
+  return rows.map(toRequest);
+}
+
+/** The viewer's own latest request, if any (so the page can say "pending" or "denied"). */
+export async function myLatestRequest(q: Pick<Pool, "query">, key: IdentityKey): Promise<RequestListing | null> {
+  const { rows } = await q.query(
+    `SELECT id, role, label, status, created_at, decided_at FROM access_requests
+      WHERE iss = $1 AND sub = $2 ORDER BY created_at DESC LIMIT 1`,
+    [key.iss, key.sub],
+  );
+  return rows[0] ? toRequest(rows[0]) : null;
 }
 
 // --- revocation ----------------------------------------------------------------------------------------------------

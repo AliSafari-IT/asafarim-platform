@@ -192,6 +192,8 @@ test("proxy policy: members may redeem codes and link/unlink themselves; invites
     ["POST", "/api/access/invites/redeem"],
     ["POST", "/api/access/link/start"],
     ["DELETE", "/api/access/link"],
+    ["POST", "/api/access/requests"],
+    ["DELETE", "/api/access/requests"],
     ["GET", "/api/access"],
   ]) {
     assert.equal(isAllowed({ method, pathname, ...member }), true, `${method} ${pathname}`);
@@ -201,6 +203,7 @@ test("proxy policy: members may redeem codes and link/unlink themselves; invites
     ["DELETE", "/api/access/invites/00000000-0000-0000-0000-000000000000"],
     ["DELETE", "/api/access/grants/00000000-0000-0000-0000-000000000000"],
     ["DELETE", "/api/access/links/00000000-0000-0000-0000-000000000000"],
+    ["POST", "/api/access/requests/00000000-0000-0000-0000-000000000000"],
   ]) {
     assert.equal(isAllowed({ method, pathname, ...member }), false, `${method} ${pathname}`);
     assert.equal(isAllowed({ method, pathname, ...tester }), false, `${method} ${pathname}`);
@@ -218,4 +221,15 @@ test("migration 0027 is additive: no UPDATE/DELETE/ALTER/DROP of existing tables
   }
   assert.doesNotMatch(sql, /ALTER TABLE|DROP TABLE|TRUNCATE/i);
   assert.doesNotMatch(sql, /^\s*(UPDATE|DELETE)\b/im);
+});
+
+test("migration 0028 only adds access_requests and widens access_grants.via to include 'request'", () => {
+  const dir = fileURLToPath(new URL("../../db/migrations", import.meta.url));
+  const file = readdirSync(dir).find((f) => f.startsWith("0028_"));
+  assert.ok(file);
+  const sql = readFileSync(`${dir}/${file}`, "utf8");
+  assert.doesNotMatch(sql, /^\s*(UPDATE|DELETE|TRUNCATE|DROP TABLE)\b/im);
+  const alters = sql.match(/ALTER TABLE "[a-z_]+"[^;]*/g) ?? [];
+  for (const a of alters) assert.match(a, /^ALTER TABLE "access_grants" (DROP|ADD) CONSTRAINT "access_grants_via_check"/);
+  assert.match(sql, /'bootstrap', 'invite', 'request'/);
 });
