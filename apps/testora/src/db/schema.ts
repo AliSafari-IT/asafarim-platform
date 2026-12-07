@@ -542,7 +542,7 @@ export const accessGrants = pgTable(
     role: text("role").notNull(),
     /** The grant of whoever granted it (an invite's creator); null for the owner-run bootstrap. */
     grantedByGrantId: uuid("granted_by_grant_id"),
-    /** `bootstrap` | `invite` */
+    /** `bootstrap` | `invite` | `request` (an admin approved the holder's own request) */
     via: text("via").notNull(),
     /** The invite's free-text label (no personal data), shown to admins so a grant is recognisable without an id. */
     label: text("label"),
@@ -554,7 +554,7 @@ export const accessGrants = pgTable(
   },
   (t) => [
     check("access_grants_role_check", sql`${t.role} IN ('tester', 'admin', 'superadmin')`),
-    check("access_grants_via_check", sql`${t.via} IN ('bootstrap', 'invite')`),
+    check("access_grants_via_check", sql`${t.via} IN ('bootstrap', 'invite', 'request')`),
     uniqueIndex("access_grants_active_unique").on(t.iss, t.sub, t.role).where(sql`${t.revokedAt} IS NULL`),
   ],
 );
@@ -576,6 +576,36 @@ export const accessInvites = pgTable(
   (t) => [
     check("access_invites_role_check", sql`${t.role} IN ('tester', 'admin', 'superadmin')`),
     uniqueIndex("access_invites_code_hash_unique").on(t.codeHash),
+  ],
+);
+
+/**
+ * A signed-in person asking for a role (only `tester` for now), so "ask an admin" has a place to happen. An admin
+ * approves (which inserts a grant with `via = 'request'`) or denies it. The label is chosen by the requester so admins
+ * can recognise them; like invite labels it is short and never an e-mail address. One open request per subject.
+ */
+export const accessRequests = pgTable(
+  "access_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    iss: text("iss").notNull(),
+    sub: text("sub").notNull(),
+    role: text("role").notNull(),
+    label: text("label").notNull(),
+    /** `open` | `approved` | `denied` | `withdrawn` */
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    /** The admin grant that approved or denied it; null while open or when the requester withdrew it. */
+    decidedByGrantId: uuid("decided_by_grant_id"),
+    /** The grant an approval created; null when the person already held the role. */
+    grantId: uuid("grant_id"),
+  },
+  (t) => [
+    check("access_requests_role_check", sql`${t.role} IN ('tester')`),
+    check("access_requests_status_check", sql`${t.status} IN ('open', 'approved', 'denied', 'withdrawn')`),
+    uniqueIndex("access_requests_open_unique").on(t.iss, t.sub, t.role).where(sql`${t.status} = 'open'`),
+    index("access_requests_status_idx").on(t.status, t.createdAt),
   ],
 );
 

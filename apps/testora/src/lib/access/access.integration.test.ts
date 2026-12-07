@@ -8,6 +8,11 @@ import {
   activeRoles,
   breakGlassRevoke,
   createInvite,
+  decideRequest,
+  listRequests,
+  myLatestRequest,
+  requestRole,
+  withdrawRequest,
   issueBootstrapCode,
   redeemBootstrap,
   redeemInvite,
@@ -61,7 +66,7 @@ after(async () => {
 beforeEach(async () => {
   if (skip) return;
   await pool.query(
-    "TRUNCATE access_grants, access_invites, bootstrap_codes, legacy_links, link_challenges, runs, projects CASCADE",
+    "TRUNCATE access_grants, access_invites, access_requests, bootstrap_codes, legacy_links, link_challenges, runs, projects CASCADE",
   );
   // access_audit is append-only (trigger); TRUNCATE is not covered by the row trigger and is how tests reset it.
   await pool.query("TRUNCATE access_audit");
@@ -208,6 +213,75 @@ test("§5a: superadmin demoted between invite and redemption → admin invite re
 
 // --- revocation ---
 
+
+// --- role requests ---
+
+test("requests: no admin → refused; member asks, admin approves → tester grant via request; one open at a time", { skip }, () =>
+  quiet(async () => {
+    assert.deepEqual(await requestRole(pool, ADA, "Ada, QA"), { ok: false, reason: "no_admin" });
+    await bootstrap(OWNER);
+    assert.deepEqual(await requestRole(pool, ADA, "ada@example.com"), { ok: false, reason: "invalid_label" });
+    const r = await requestRole(pool, ADA, "Ada, QA");
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.deepEqual(await requestRole(pool, ADA, "Ada again"), { ok: false, reason: "request_open" });
+    assert.deepEqual(await activeRoles(pool, ADA), [], "a request grants nothing by itself");
+
+    const listed = await listRequests(pool);
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0]!.status, "open");
+    assert.equal(listed[0]!.label, "Ada, QA");
+    assert.equal("sub" in listed[0]!, false);
+
+    const d = await decideRequest(pool, OWNER, r.id, "approve");
+    assert.ok(d.ok && d.grantId, JSON.stringify(d));
+    assert.deepEqual(await activeRoles(pool, ADA), ["tester"]);
+    const { rows } = await pool.query("SELECT via, label FROM access_grants WHERE id = $1", [d.grantId]);
+    assert.deepEqual(rows[0], { via: "request", label: "Ada, QA" });
+    assert.equal((await myLatestRequest(pool, ADA))?.status, "approved");
+    assert.deepEqual(await decideRequest(pool, OWNER, r.id, "deny"), { ok: false, reason: "not_found" });
+    assert.deepEqual(await requestRole(pool, ADA, "Ada"), { ok: false, reason: "already_granted" });
+  }),
+);
+
+test("requests: deny → cooldown; withdraw; testers can't decide; nobody decides their own", { skip }, () =>
+  quiet(async () => {
+    await bootstrap(OWNER);
+    const bob = await requestRole(pool, BOB, "Bob");
+    assert.ok(bob.ok);
+    await invite(OWNER, "tester", CAT);
+    assert.deepEqual(await decideRequest(pool, CAT, bob.id, "approve"), { ok: false, reason: "actor_without_authority" });
+    assert.deepEqual(await decideRequest(pool, BOB, bob.id, "approve"), { ok: false, reason: "actor_without_authority" });
+    assert.ok((await decideRequest(pool, OWNER, bob.id, "deny")).ok);
+    assert.deepEqual(await activeRoles(pool, BOB), []);
+    assert.deepEqual(await requestRole(pool, BOB, "Bob"), { ok: false, reason: "request_cooldown" });
+    // Once the cooldown has passed (0 ms here) they may ask again, and withdraw it.
+    assert.ok((await requestRole(pool, BOB, "Bob", 0)).ok);
+    assert.ok((await withdrawRequest(pool, BOB)).ok);
+    assert.deepEqual(await withdrawRequest(pool, BOB), { ok: false, reason: "not_found" });
+    assert.equal((await myLatestRequest(pool, BOB))?.status, "withdrawn");
+
+    // An admin who asked before being made admin can't approve their own (they already hold a role, so they couldn't
+    // ask now): simulate it with a row written directly.
+    const own = await pool.query<{ id: string }>(
+      "INSERT INTO access_requests (iss, sub, role, label) VALUES ($1, $2, 'tester', 'me') RETURNING id",
+      [OWNER.iss, OWNER.sub],
+    );
+    assert.deepEqual(await decideRequest(pool, OWNER, own.rows[0]!.id, "approve"), { ok: false, reason: "self_decide" });
+  }),
+);
+
+test("requests: concurrent approvals of one request → one grant", { skip }, () =>
+  quiet(async () => {
+    await bootstrap(OWNER);
+    await invite(OWNER, "admin", CAT);
+    const r = await requestRole(pool, ADA, "Ada");
+    assert.ok(r.ok);
+    const out = await Promise.all([decideRequest(pool, OWNER, r.id, "approve"), decideRequest(pool, CAT, r.id, "approve")]);
+    assert.equal(out.filter((o) => o.ok).length, 1);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM access_grants WHERE sub = $1", [ADA.sub]);
+    assert.equal(rows[0].n, 1);
+  }),
+);
 test("revocation: admin revokes tester only; revoked role gone from the next read; last superadmin protected", { skip }, () =>
   quiet(async () => {
     const ownerGrant = await bootstrap(OWNER);

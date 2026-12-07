@@ -16,7 +16,7 @@ import { useRun } from "@/components/run-provider";
 import type { ReportResultRow } from "@/lib/queries";
 import { buildIssueDraft } from "@/lib/issue-template";
 import { markdownToHtml } from "@/lib/markdown";
-import { TESTER_ROLE_HINT, useCanManage, useCanRunTests } from "@/components/viewer-role";
+import { TESTER_ROLE_HINT, TesterRoleHint, useCanManage, useCanRunTests } from "@/components/viewer-role";
 
 /**
  * Preview + edit a GitHub-style issue generated from a failed result, then either
@@ -316,7 +316,7 @@ export function GenerateIssueDialog({
               <Button variant="outline" onClick={onClose} disabled={busy !== null}>
                 Cancel
               </Button>
-              {!canRunTests && <p className="mr-auto text-xs text-muted-foreground">{TESTER_ROLE_HINT}</p>}
+              {!canRunTests && <TesterRoleHint className="mr-auto text-xs text-muted-foreground" />}
               <Button
                 variant="outline"
                 onClick={() => void saveDraft()}
