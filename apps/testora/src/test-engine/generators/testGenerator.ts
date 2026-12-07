@@ -140,15 +140,64 @@ export function userAgentHook(
     : [];
   return [
     `const __testoraOffTarget = new Set();`,
+    ...cloudflareAccessPrelude(),
     `class __TestoraUserAgentHook extends RequestHook {`,
     `  async onRequest(event) {`,
     `    event.requestOptions.headers["user-agent"] = ${JSON.stringify(userAgent)};`,
+    ...cloudflareAccessOnRequest(),
     ...offTarget,
     `  }`,
     `  async onResponse() {}`,
     `}`,
     `const __testoraUserAgent = new __TestoraUserAgentHook();`,
   ].join("\n");
+}
+
+/**
+ * Target secrets that let the run through a Cloudflare Access gate (a QA
+ * deployment behind Zero Trust, e.g. qa.asafarim.dev). Create a service token
+ * in Cloudflare (Access → Service Auth), add a "Service Auth" policy for it to
+ * the Access application, and store its two halves as these secrets on the
+ * target. Both must be set, or nothing is sent.
+ */
+export const CF_ACCESS_CLIENT_ID = "CF_ACCESS_CLIENT_ID";
+export const CF_ACCESS_CLIENT_SECRET = "CF_ACCESS_CLIENT_SECRET";
+
+/**
+ * Spec code (runs after specEnvPrelude) that works out, once, whether this run
+ * carries a Cloudflare Access service token and which origins may receive it:
+ * only the run's own target (app, API, Hub). The token is never sent to any
+ * other origin, so a page that loads a third-party script can't leak it.
+ */
+function cloudflareAccessPrelude(): string[] {
+  return [
+    `const __testoraCfAccess = (() => {`,
+    `  const id = __testoraRunEnv[${JSON.stringify(CF_ACCESS_CLIENT_ID)}];`,
+    `  const secret = __testoraRunEnv[${JSON.stringify(CF_ACCESS_CLIENT_SECRET)}];`,
+    `  if (!id || !secret) return null;`,
+    `  const origins = new Set();`,
+    `  for (const key of ["TESTORA_TARGET_BASE_URL", "TESTORA_TARGET_API_URL", "TESTORA_TARGET_HUB_URL"]) {`,
+    `    try { if (__testoraRunEnv[key]) origins.add(new URL(__testoraRunEnv[key]).origin); } catch (e) { /* not a URL */ }`,
+    `  }`,
+    `  return origins.size > 0 ? { id, secret, origins } : null;`,
+    `})();`,
+  ];
+}
+
+/** Hook body: add the service-token headers to requests for the target's own origins. */
+function cloudflareAccessOnRequest(): string[] {
+  return [
+    `    if (__testoraCfAccess) {`,
+    `      try {`,
+    `        const o = event.requestOptions;`,
+    `        const origin = new URL(o.url || (o.protocol + "//" + o.host)).origin;`,
+    `        if (__testoraCfAccess.origins.has(origin)) {`,
+    `          o.headers["cf-access-client-id"] = __testoraCfAccess.id;`,
+    `          o.headers["cf-access-client-secret"] = __testoraCfAccess.secret;`,
+    `        }`,
+    `      } catch (e) { /* unparseable request url — send nothing */ }`,
+    `    }`,
+  ];
 }
 
 /** Placeholder the remote runner swaps for its own scenarioRunner path (#717). */
