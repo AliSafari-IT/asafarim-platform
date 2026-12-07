@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-07",
+    "title": "Testora: let members request the Tester role and admins approve or decline it",
+    "sha": "a88a50a5",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a88a50a5"
+  },
+  {
+    "date": "2026-12-07",
+    "title": "Testora: send a Cloudflare Access service token to the run's target (1.6.3)",
+    "sha": "20a3f94c",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/20a3f94c"
+  },
+  {
     "date": "2026-12-06",
     "title": "Testora: switch testora.cloud to app-auth (1.6.0)",
     "sha": "20042a7d",
@@ -106,17 +118,5 @@
     "title": "Resumatch: share one versioned request context across CV and cover-letter generation (0.6.0)",
     "sha": "7a562a02",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/7a562a02"
-  },
-  {
-    "date": "2026-11-22",
-    "title": "Resumatch: Edit a saved tailored CV, rename Edit and regenerate to Regenerate, keep own summary (0.5.0)",
-    "sha": "9196e787",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/9196e787"
-  },
-  {
-    "date": "2026-11-22",
-    "title": "Resumatch: add/remove skills and edit/add bullets on the Tailor review (0.4.0)",
-    "sha": "73f1daf3",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/73f1daf3"
   }
 ]
