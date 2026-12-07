@@ -8,7 +8,13 @@
 # Client address: no trusted_proxies here, so reverse_proxy drops any X-Forwarded-For a client sends and passes the
 # peer address as the ONE value. @asafarim/app-auth's per-IP limits read the right-most entry (TESTORA_TRUST_PROXY).
 # Do not add header_up X-Forwarded-For or trusted_proxies without checking that.
+# The public origin rejects direct traffic. The Cloudflare Tunnel validates the Access token and forwards to
+# the private listener on edge_net. Do not publish port 8118 on the host.
 qa.testora.cloud {
+	respond 403
+}
+
+http://qa.testora.cloud:8118 {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff

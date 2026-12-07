@@ -99,7 +99,7 @@ if ! edge_is_live; then
 fi
 
 log "Done: qa.testora.cloud runs testora-${SHA:0:12} with app-auth."
-log "Check: curl -fsS https://qa.testora.cloud/api/status ; open https://qa.testora.cloud/register (the code arrives at mail.qa.asafarim.site)."
+log "Check https://qa.testora.cloud/api/status in a browser signed in to Cloudflare Access. The direct public origin responds with 403."
 log "First admin: register at https://qa.testora.cloud/register, then"
 log "  ${COMPOSE[*]} run --rm --no-deps testora-qa-migrate pnpm --filter testora access:bootstrap"
 log "  and enter the code at https://qa.testora.cloud/settings/access/bootstrap."
