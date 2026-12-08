@@ -90,6 +90,10 @@ services:
       # two URLs log in as different users (igs-pharma#75).
       DATABASE_URL: ${IGS_WORKER_DATABASE_URL:?}
       DATABASE_SSL_CA: /run/igs-db-ca/ca.crt
+      # igs-pharma copies existing customers into the customer_auth schema only
+      # when the storefront signs customers in with app-auth (igs-pharma, the
+      # CUSTOMER_AUTH_MODE switch). The apps read it from .env.igs.apps.
+      CUSTOMER_AUTH_MODE: ${CUSTOMER_AUTH_MODE:-better-auth}
     volumes:
       - igs_postgres_ca:/run/igs-db-ca:ro
     depends_on:
