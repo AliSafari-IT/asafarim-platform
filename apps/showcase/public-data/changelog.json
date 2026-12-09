@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-09",
+    "title": "Igs: QA copy of IGS-Pharma with mail to the QA Mailpit",
+    "sha": "b4f1b64a",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/b4f1b64a"
+  },
+  {
     "date": "2026-12-07",
     "title": "Testora: let members request the Tester role and admins approve or decline it",
     "sha": "a88a50a5",
@@ -112,11 +118,5 @@
     "title": "Resumatch: confirmed background evidence with explicit application scope (0.6.1)",
     "sha": "7a26831f",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/7a26831f"
-  },
-  {
-    "date": "2026-11-22",
-    "title": "Resumatch: share one versioned request context across CV and cover-letter generation (0.6.0)",
-    "sha": "7a562a02",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/7a562a02"
   }
 ]
