@@ -1,39 +1,47 @@
 # qa.igs-pharma.be
 
 The QA copy of IGS-Pharma: the webshop at `https://qa.igs-pharma.be` and the back-office at
-`https://platform.qa.igs-pharma.be`. It runs the same igs-pharma images as production, on its own database with
+`https://qa-platform.igs-pharma.be`. It runs the same igs-pharma images as production, on its own database with
 synthetic data only (the demo catalogue, test accounts, test orders). Every e-mail it sends lands in the QA mail sink
 at `https://mail.qa.asafarim.site`; nothing is ever delivered.
 
 | Piece | What |
 |---|---|
 | `docker-compose.yml` | Compose project `igs-qa`: `igs-qa-postgres` (+ its TLS job), `igs-qa-migrate`, `igs-qa-web`, `igs-qa-platform`, `igs-qa-worker` |
-| `igs-qa.caddy.template` | Both hosts behind one password (user `igs-qa`), noindex; only the Mollie webhook is open |
+| `igs-qa.caddy` | Public origin 403; the private listener on port 8119 that the Cloudflare Tunnel forwards to, noindex |
 | `../scripts/igs-qa-deploy.sh` | The deploy: secrets once, migrations, database logins, demo catalogue, apps, publish |
 | `../scripts/igs-qa-cli.sh` | `bootstrap-owner` and `seed-catalog` on QA |
-| `.env.igs-qa` | Generated on the VPS on the first deploy (mode 600, git-ignored): secrets, the QA password, optional settings |
+| `.env.igs-qa` | Generated on the VPS on the first deploy (mode 600, git-ignored): secrets and optional settings |
 
 What differs from production:
 
 - **Mail** goes to asafarim-os's `qa-os-mailpit` (STARTTLS required, its certificate trusted explicitly).
-- **The shop is open** (`SITE_GATE=off`, `LAUNCH_CHECK=report`): the password at the edge keeps it private. Set
+- **The shop is open** (`SITE_GATE=off`, `LAUNCH_CHECK=report`): Cloudflare Access keeps it private. Set
   `SITE_GATE=coming-soon` in `.env.igs-qa` to test the gate, the guest preview and early access.
 - **Payments**: off by default (`NEXT_PUBLIC_FEATURE_CART=false`). To test ordering, set
   `NEXT_PUBLIC_FEATURE_CART=true` and a Mollie **test** key (`MOLLIE_API_KEY=test_...`); the deploy refuses any other key.
 - **Staff sign-in**: `better-auth` like production. QA is where `STAFF_AUTH_MODE=app-auth` is tried first.
 - **Cookies**: every IGS cookie is host-only, so production and QA sessions never mix in one browser.
 
+## Cloudflare (once, done 2026-12-09)
+
+igs-pharma.be's DNS is on Cloudflare (all production and mail records DNS only). QA, like `qa.testora.cloud`:
+
+- **Tunnel** `asafarim-knowledge-qa`: routes `qa.igs-pharma.be` and `qa-platform.igs-pharma.be` to
+  `http://asafarim-com-caddy-1:8119` (update to the edge Caddy at the cutover), HTTP Host header set to the route's own
+  name, **Protect with Access** on. Adding the routes creates the proxied DNS records.
+- **Access**: one self-hosted application for both hosts (the same allow policy as `qa.testora.cloud`), plus a
+  **Bypass** application for `qa.igs-pharma.be/api/webhooks/mollie` so Mollie test payments can report back.
+- Both names are one level below igs-pharma.be: Cloudflare's free certificate covers them (`platform.qa` would not).
+
 ## Deploy (owner, on the VPS)
 
-1. **DNS** (Hostinger, once): `A` records for `qa.igs-pharma.be` and `platform.qa.igs-pharma.be` to the VPS. The edge
-   gets their Let's Encrypt certificates on the first request.
-2. **Mail sink**: asafarim-os's QA stack runs (`/var/repos/asafarim-os`, `bash deploy/qa-deploy.sh`), so
+1. **Mail sink**: asafarim-os's QA stack runs (`/var/repos/asafarim-os`, `bash deploy/qa-deploy.sh`), so
    `/var/repos/asafarim-os/.qa-certs/smtp.pem` exists and names `qa-os-mailpit`.
-3. **Deploy**, in `/var/repos/asafarim-com`, from a commit that has this directory:
+2. **Deploy**, in `/var/repos/asafarim-com`, from a commit that has this directory:
    `infra/scripts/igs-qa-deploy.sh` (production's images) or `infra/scripts/igs-qa-deploy.sh <igs-pharma main sha>`.
-4. **Password**: `grep '^IGS_QA_BASIC_AUTH_PASSWORD=' infra/igs-qa/.env.igs-qa` on the VPS (never paste it in a chat,
-   commit or PR).
-5. **First owner**: `infra/scripts/igs-qa-cli.sh bootstrap-owner --email <a QA address> --name <name> --base-url https://platform.qa.igs-pharma.be`,
+3. **Check**: open `https://qa.igs-pharma.be` in a browser; sign in to Cloudflare Access.
+4. **First owner**: `infra/scripts/igs-qa-cli.sh bootstrap-owner --email <a QA address> --name <name> --base-url https://qa-platform.igs-pharma.be`,
    then open the printed link. Codes and mails for it are in Mailpit.
 
 Change a setting: edit `infra/igs-qa/.env.igs-qa` on the VPS and run step 3 again. Reseed the demo catalogue:
@@ -42,10 +50,11 @@ Change a setting: edit `infra/igs-qa/.env.igs-qa` on the VPS and run step 3 agai
 **Start over** (QA's accounts, orders and catalogue; never production's):
 `docker compose -p igs-qa -f infra/igs-qa/docker-compose.yml --env-file infra/igs-qa/.env.igs-qa down -v` and remove
 `.env.igs-qa`. **Take it off**: also remove `sites/igs-qa.caddy` from the edge (and, before the cutover,
-`infra/caddy/sites.local/igs-qa.caddy`), then reload.
+`infra/caddy/sites.local/igs-qa.caddy`), reload, and delete the two Tunnel routes and the Access applications.
 
 ## Checked locally (2026-12-09, igs-pharma 5277e4b)
 
 First and second deploy up to the edge step (no edge on a laptop): migrations, logins, demo catalogue (38 products,
 9 categories), the three apps healthy, `/api/health` 200; a customer sign-in code delivered to a Mailpit with
 STARTTLS required; a `live_` Mollie key refused. The site file validates with Caddy.
+(Before the Cloudflare switch the hosts sat behind a Caddy password; Access replaced it.)

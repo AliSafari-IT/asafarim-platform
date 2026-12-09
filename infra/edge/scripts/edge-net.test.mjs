@@ -289,7 +289,7 @@ test("testora-qa: prefixed names, a memory limit everywhere, no host port, app-a
   assert.doesNotMatch(qaCompose, /env_file:|\.env\.production/, "QA never reads production's env");
 });
 
-// --- The igs-qa stack (qa.igs-pharma.be, platform.qa.igs-pharma.be): its own compose project. ---
+// --- The igs-qa stack (qa.igs-pharma.be, qa-platform.igs-pharma.be): its own compose project. ---
 const igsQaCompose =
   "\n" + readFileSync(path.join(repo, "infra/igs-qa/docker-compose.yml"), "utf8").replace(/\r\n/g, "\n");
 const igsQaNets = serviceNetworks(igsQaCompose);
@@ -320,22 +320,19 @@ test("igs-qa: prefixed names, a memory limit everywhere, no host port, never pro
   assert.doesNotMatch(igsQaCompose, /env_file:|\.env\.igs(?![-\w])/, "QA never reads production's env");
   assert.doesNotMatch(igsQaCompose, /\n {6}- igs_postgres_|\n {2}igs_postgres_/, "QA never mounts production's volumes");
   assert.match(igsQaCompose, /AUTH_URL: https:\/\/qa\.igs-pharma\.be\n/);
-  assert.match(igsQaCompose, /AUTH_URL: https:\/\/platform\.qa\.igs-pharma\.be\n/);
+  assert.match(igsQaCompose, /AUTH_URL: https:\/\/qa-platform\.igs-pharma\.be\n/);
   assert.match(igsQaCompose, /SMTP_URL: smtp:\/\/qa-os-mailpit:1025\?requireTLS=true\n/, "mail goes to the QA sink only");
 });
 
-test("igs-qa: both hosts behind the QA password, only the Mollie webhook open, noindex", () => {
-  const site = readFileSync(path.join(repo, "infra/igs-qa/igs-qa.caddy.template"), "utf8");
-  const blocks = site.split(/\n(?=[a-z][a-z0-9.-]+ \{\n)/).filter((b) => /^[a-z]/.test(b));
-  assert.deepEqual(blocks.map((b) => b.split(" ")[0]), ["qa.igs-pharma.be", "platform.qa.igs-pharma.be"]);
-  for (const b of blocks) {
-    assert.match(b, /basic_auth \{\n\t+@IGS_QA_BASIC_AUTH_USER@ @IGS_QA_BASIC_AUTH_HASH@\n/);
-    assert.match(b, /X-Robots-Tag "noindex, nofollow"/);
-  }
-  assert.match(blocks[0], /@igs_qa_webhook path \/api\/webhooks\/mollie\n/);
-  assert.equal((site.match(/reverse_proxy igs-qa-web:3000/g) ?? []).length, 2);
-  assert.match(blocks[1], /reverse_proxy igs-qa-platform:3001/);
-  assert.doesNotMatch(site, /\$2[aby]\$/, "no password hash in git");
+test("igs-qa: public origin 403, the Tunnel's private listener on 8119 only, noindex, prefixed upstreams", () => {
+  const site = readFileSync(path.join(repo, "infra/igs-qa/igs-qa.caddy"), "utf8");
+  assert.match(site, /\nqa\.igs-pharma\.be, qa-platform\.igs-pharma\.be \{\n\trespond 403\n\}/);
+  assert.match(site, /\nhttp:\/\/qa\.igs-pharma\.be:8119 \{[\s\S]*?reverse_proxy igs-qa-web:3000 \{/);
+  assert.match(site, /\nhttp:\/\/qa-platform\.igs-pharma\.be:8119 \{[\s\S]*?reverse_proxy igs-qa-platform:3001 \{/);
+  assert.equal((site.match(/X-Robots-Tag "noindex, nofollow"/g) ?? []).length, 2);
+  assert.doesNotMatch(site, /platform\.qa\.igs-pharma\.be/, "two levels deep: Cloudflare's free certificate doesn't cover it");
+  const compose = readFileSync(path.join(repo, "infra/igs-qa/docker-compose.yml"), "utf8");
+  assert.doesNotMatch(compose, /\n {4}ports:|8119/, "the private listener is never published on the host");
 });
 
 test("igs-qa-deploy.sh: compose project igs-qa only, test-mode Mollie only, nothing secret printed", () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploy qa.igs-pharma.be and platform.qa.igs-pharma.be: the QA copy of IGS-Pharma (infra/igs-qa/).
+# Deploy qa.igs-pharma.be and qa-platform.igs-pharma.be: the QA copy of IGS-Pharma (infra/igs-qa/).
 # Runs ON the VPS, by the owner, from the asafarim-com checkout:
 #
 #   infra/scripts/igs-qa-deploy.sh [<full-40-char-igs-pharma-commit-sha>]
@@ -10,15 +10,15 @@
 #
 # 1. Secrets, generated here once into infra/igs-qa/.env.igs-qa (mode 600, git-ignored; QA only ever holds synthetic
 #    data, so they are not in git, not even encrypted). Later runs reuse them. Only key NAMES are printed.
-#    It also holds the QA password for the two hosts (IGS_QA_BASIC_AUTH_PASSWORD; user igs-qa) and the optional
-#    settings (SITE_GATE, feature flags, a Mollie TEST key): edit the file, then run this again.
+#    It also holds the optional settings (SITE_GATE, feature flags, a Mollie TEST key): edit the file, then run this
+#    again.
 # 2. Checks: the QA mail sink's certificate (asafarim-os deploy/qa-deploy.sh) names qa-os-mailpit; a Mollie key, if
 #    any, is a test key.
 # 3. Pull, Postgres, migrations, the database logins (their passwords from the env file, over stdin), and on the first
 #    deploy the demo catalogue. A failure stops before the apps change.
 # 4. igs-qa-web, igs-qa-platform, igs-qa-worker, healthy, /api/health 200.
-# 5. Publish infra/igs-qa/igs-qa.caddy.template (rendered with the password's hash) on the shared edge, and before the
-#    edge cutover on the live Caddy.
+# 5. Publish infra/igs-qa/igs-qa.caddy on the shared edge, and before the edge cutover on the live Caddy. Visitors come
+#    in through the Cloudflare Tunnel, behind a Cloudflare Access login (README "Cloudflare"); the public origin is 403.
 #
 # It only ever uses the compose project `igs-qa`: it never starts, stops or recreates production's `igs`, and never
 # reads production's env. Start over (wipes QA's accounts, orders and catalogue; never production's):
@@ -29,7 +29,6 @@ set -euo pipefail
 REPO_DIR="${REPO_DIR:-/var/repos/asafarim-com}"
 EDGE_DIR="${EDGE_DIR:-/var/repos/edge}"
 OS_REPO_DIR="${OS_REPO_DIR:-/var/repos/asafarim-os}"
-CADDY_IMAGE="${CADDY_IMAGE:-caddy:2.11.4}"
 LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib"
 # shellcheck source=lib/igs.sh
 source "${LIB}/igs.sh"
@@ -48,7 +47,7 @@ STACK_DIR="infra/igs-qa"
 ENV_FILE="${STACK_DIR}/.env.igs-qa"
 CA_FILE="${OS_REPO_DIR}/.qa-certs/smtp.pem"
 SECRETS=(IGS_QA_POSTGRES_PASSWORD IGS_QA_APP_DB_PASSWORD IGS_QA_WORKER_DB_PASSWORD AUTH_SECRET AUDIT_HMAC_KEY
-  ENCRYPTION_KEY CUSTOMER_AUTH_SECRET STAFF_AUTH_SECRET IGS_QA_BASIC_AUTH_PASSWORD)
+  ENCRYPTION_KEY CUSTOMER_AUTH_SECRET STAFF_AUTH_SECRET)
 export IGS_QA_IMAGE_TAG="$SHA" OS_REPO_DIR
 
 # 1. Secrets and settings.
@@ -66,7 +65,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
         echo "  ${key}" >&2
       done
       cat <<'SETTINGS'
-# Settings (edit, then run igs-qa-deploy.sh again). The password above opens both hosts, user igs-qa.
+# Settings (edit, then run igs-qa-deploy.sh again).
 # SITE_GATE=coming-soon
 # GUEST_PREVIEW=off
 # STAFF_AUTH_MODE=app-auth
@@ -136,22 +135,16 @@ for svc in "igs-qa-web 3000" "igs-qa-platform 3001"; do
   fatal "${name} /api/health did not answer 200 within 2 minutes."
 done
 
-# 5. Publish: the password's hash goes into the rendered site file, which stays on the server.
+# 5. Publish.
 [[ -f "${EDGE_DIR}/caddy/Caddyfile" ]] || fatal "the shared edge is not installed at ${EDGE_DIR} (an asafarim-com deploy installs it)."
-rendered="$(mktemp)"
-trap 'rm -f "$rendered"' EXIT
-hash="$(igs_env_value "$ENV_FILE" IGS_QA_BASIC_AUTH_PASSWORD | docker run --rm -i "$CADDY_IMAGE" caddy hash-password | tail -n 1)"
-[[ "$hash" =~ ^\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}$ ]] || fatal "could not hash the QA password with ${CADDY_IMAGE}."
-sed -e "s|@IGS_QA_BASIC_AUTH_USER@|igs-qa|g" -e "s|@IGS_QA_BASIC_AUTH_HASH@|${hash}|g" \
-  "${STACK_DIR}/igs-qa.caddy.template" >"$rendered"
 log "Publishing sites/igs-qa.caddy on the shared edge..."
-EDGE_DIR="$EDGE_DIR" bash infra/edge/scripts/edge-deploy-site.sh igs-qa "$rendered"
+EDGE_DIR="$EDGE_DIR" bash infra/edge/scripts/edge-deploy-site.sh igs-qa "${STACK_DIR}/igs-qa.caddy"
 if ! edge_is_live; then
   log "Pre-cutover: the asafarim-com Caddy owns 443; installing the site file there too..."
-  live_publish_site "$rendered" igs-qa igs-qa || fatal "the live Caddy did not take igs-qa.caddy (see above). The edge has it."
+  live_publish_site "${STACK_DIR}/igs-qa.caddy" igs-qa igs-qa || fatal "the live Caddy did not take igs-qa.caddy (see above). The edge has it."
 fi
 
 log "Done: QA runs igs-pharma ${SHA:0:12}."
-log "Shop: https://qa.igs-pharma.be  Back-office: https://platform.qa.igs-pharma.be  (user igs-qa; the password is"
-log "  IGS_QA_BASIC_AUTH_PASSWORD in ${ENV_FILE}). Mail: https://mail.qa.asafarim.site"
-log "First owner: infra/scripts/igs-qa-cli.sh bootstrap-owner --email <a QA address> --name <name> --base-url https://platform.qa.igs-pharma.be"
+log "Shop: https://qa.igs-pharma.be  Back-office: https://qa-platform.igs-pharma.be  (Cloudflare Access login)."
+log "Mail: https://mail.qa.asafarim.site. The direct public origin responds with 403."
+log "First owner: infra/scripts/igs-qa-cli.sh bootstrap-owner --email <a QA address> --name <name> --base-url https://qa-platform.igs-pharma.be"

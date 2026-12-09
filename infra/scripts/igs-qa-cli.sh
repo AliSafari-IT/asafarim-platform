@@ -2,8 +2,8 @@
 #
 # Run an igs-pharma operator CLI on the QA copy (infra/igs-qa/). Runs ON the VPS, from the asafarim-com checkout:
 #
-#   infra/scripts/igs-qa-cli.sh bootstrap-owner --email <address> --name <full name> --base-url https://platform.qa.igs-pharma.be
-#   infra/scripts/igs-qa-cli.sh bootstrap-owner --reissue --email <address> --base-url https://platform.qa.igs-pharma.be
+#   infra/scripts/igs-qa-cli.sh bootstrap-owner --email <address> --name <full name> --base-url https://qa-platform.igs-pharma.be
+#   infra/scripts/igs-qa-cli.sh bootstrap-owner --reissue --email <address> --base-url https://qa-platform.igs-pharma.be
 #   infra/scripts/igs-qa-cli.sh seed-catalog
 #
 # Like igs-cli.sh, but for the compose project `igs-qa` and its own env file: it never touches production. The CLIs

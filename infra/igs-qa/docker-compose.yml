@@ -1,4 +1,4 @@
-# qa.igs-pharma.be and platform.qa.igs-pharma.be: the QA copy of IGS-Pharma (webshop and back-office).
+# qa.igs-pharma.be and qa-platform.igs-pharma.be: the QA copy of IGS-Pharma (webshop and back-office).
 #
 # Its OWN compose project (`igs-qa`), deployed by infra/scripts/igs-qa-deploy.sh, next to production's `igs` and
 # sharing nothing with it: its own Postgres (synthetic accounts, demo catalogue, test orders), its own secrets
@@ -10,7 +10,8 @@
 # - Mail: every message (sign-in codes, order mails) goes to asafarim-os's QA mail sink, qa-os-mailpit on edge_net
 #   (STARTTLS required, its certificate trusted explicitly); nothing is ever delivered. Read it at
 #   https://mail.qa.asafarim.site.
-# - Access: both hosts sit behind a password at the edge (infra/igs-qa/igs-qa.caddy.template), noindex.
+# - Access: both hosts come in through the Cloudflare Tunnel behind a Cloudflare Access login (infra/igs-qa/igs-qa.caddy),
+#   noindex; the public origin answers 403.
 # - Cookies: every IGS cookie is host-only, so a production session never reaches a QA host and the reverse.
 # - edge_net: igs-qa-web and igs-qa-platform (the edge proxies to them) and igs-qa-worker (outbound only, to reach the
 #   mail sink). Postgres and the one-shot jobs stay on the private igs_qa_internal network, where the database also
@@ -33,7 +34,7 @@ x-igs-qa-env: &igs-qa-env
   STAFF_AUTH_SECRET: ${STAFF_AUTH_SECRET:?}
   # The "staging" badge in the back-office: this is not production.
   DEPLOY_STAGE: staging
-  # The shop is open by default (the password at the edge keeps it private); set SITE_GATE=coming-soon to test the
+  # The shop is open by default (Cloudflare Access keeps it private); set SITE_GATE=coming-soon to test the
   # gate, the guest preview and early access. LAUNCH_CHECK=report: the demo pharmacy never blocks the open shop.
   SITE_GATE: ${SITE_GATE:-off}
   LAUNCH_CHECK: report
@@ -157,7 +158,7 @@ services:
       PORT: "3001"
       HOSTNAME: 0.0.0.0
       # Passkeys and sign-in links bind to this origin.
-      AUTH_URL: https://platform.qa.igs-pharma.be
+      AUTH_URL: https://qa-platform.igs-pharma.be
       NODE_EXTRA_CA_CERTS: /etc/igs/smtp-ca.pem
       DATABASE_URL: postgres://igs_app_login:${IGS_QA_APP_DB_PASSWORD:?}@igs-postgres:5432/igs
     volumes:

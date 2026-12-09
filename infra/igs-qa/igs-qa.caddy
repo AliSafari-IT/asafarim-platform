@@ -1,0 +1,35 @@
+# qa.igs-pharma.be and qa-platform.igs-pharma.be: the QA copy of IGS-Pharma (infra/igs-qa/docker-compose.yml),
+# published by infra/scripts/igs-qa-deploy.sh on the shared edge as sites/igs-qa.caddy and, before the edge cutover,
+# as the live Caddy's sites.local/igs-qa.caddy. Self-contained (no snippets of the live Caddyfile).
+#
+# Like qa.testora.cloud: the Cloudflare Tunnel (asafarim-knowledge-qa) validates the Cloudflare Access login and
+# forwards to the private listener below over edge_net. The public origin rejects direct traffic. Do not publish
+# port 8119 on the host. igs-pharma.be's DNS is on Cloudflare; both QA names are one level deep, so Cloudflare's free
+# certificate covers them.
+#
+# Client address: only the Tunnel reaches port 8119, so Cf-Connecting-IP (set by Cloudflare) is the visitor's
+# address; it becomes the ONE X-Forwarded-For value the apps' per-client rate limits read. Upstream names are
+# prefixed (igs-qa-*): edge_net is shared by every stack.
+qa.igs-pharma.be, qa-platform.igs-pharma.be {
+	respond 403
+}
+
+http://qa.igs-pharma.be:8119 {
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy igs-qa-web:3000 {
+		header_up X-Forwarded-For {http.request.header.Cf-Connecting-IP}
+	}
+}
+
+http://qa-platform.igs-pharma.be:8119 {
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy igs-qa-platform:3001 {
+		header_up X-Forwarded-For {http.request.header.Cf-Connecting-IP}
+	}
+}
