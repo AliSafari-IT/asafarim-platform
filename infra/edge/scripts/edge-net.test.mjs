@@ -288,3 +288,58 @@ test("testora-qa: prefixed names, a memory limit everywhere, no host port, app-a
   assert.match(qaCompose, /TESTORA_ORIGIN: https:\/\/qa\.testora\.cloud\n/);
   assert.doesNotMatch(qaCompose, /env_file:|\.env\.production/, "QA never reads production's env");
 });
+
+// --- The igs-qa stack (qa.igs-pharma.be, qa-platform.igs-pharma.be): its own compose project. ---
+const igsQaCompose =
+  "\n" + readFileSync(path.join(repo, "infra/igs-qa/docker-compose.yml"), "utf8").replace(/\r\n/g, "\n");
+const igsQaNets = serviceNetworks(igsQaCompose);
+
+test("igs-qa: web, platform and worker (outbound, to the mail sink) on edge_net; Postgres and migrate stay private", () => {
+  for (const [svc, n] of Object.entries(igsQaNets)) {
+    if (svc === "igs-qa-postgres-tls") continue; // network_mode: none
+    assert.ok(n.includes("igs_qa_internal"), `${svc} is on igs_qa_internal`);
+  }
+  assert.match(igsQaCompose, /\n  igs-qa-postgres-tls:\n(?: {4}[^\n]*\n)*? {4}network_mode: none\n/);
+  const onEdge = Object.entries(igsQaNets).filter(([, n]) => n.includes("edge_net")).map(([s]) => s).sort();
+  assert.deepEqual(onEdge, ["igs-qa-platform", "igs-qa-web", "igs-qa-worker"]);
+  assert.ok(!igsQaNets["igs-qa-postgres"].includes("edge_net"), "the QA database is never on edge_net");
+  assert.ok(!igsQaNets["igs-qa-migrate"].includes("edge_net"));
+});
+
+test("igs-qa: prefixed names, a memory limit everywhere, no host port, never production's env or volumes", () => {
+  assert.match(igsQaCompose, /\nname: igs-qa\n/);
+  for (const svc of Object.keys(igsQaNets)) {
+    assert.match(svc, /^igs-qa-/);
+    const start = igsQaCompose.indexOf(`\n  ${svc}:\n`);
+    const rest = igsQaCompose.slice(start + 1);
+    const next = rest.slice(1).search(/\n {2}[a-z0-9-]+:\s*\n|\nnetworks:\n/);
+    const block = next < 0 ? rest : rest.slice(0, next + 1);
+    assert.match(block, /\n {4}mem_limit: \d+m\n/, `${svc} has a mem_limit`);
+  }
+  assert.doesNotMatch(igsQaCompose, /\n {4}ports:/);
+  assert.doesNotMatch(igsQaCompose, /env_file:|\.env\.igs(?![-\w])/, "QA never reads production's env");
+  assert.doesNotMatch(igsQaCompose, /\n {6}- igs_postgres_|\n {2}igs_postgres_/, "QA never mounts production's volumes");
+  assert.match(igsQaCompose, /AUTH_URL: https:\/\/qa\.igs-pharma\.be\n/);
+  assert.match(igsQaCompose, /AUTH_URL: https:\/\/qa-platform\.igs-pharma\.be\n/);
+  assert.match(igsQaCompose, /SMTP_URL: smtp:\/\/qa-os-mailpit:1025\?requireTLS=true\n/, "mail goes to the QA sink only");
+});
+
+test("igs-qa: public origin 403, the Tunnel's private listener on 8119 only, noindex, prefixed upstreams", () => {
+  const site = readFileSync(path.join(repo, "infra/igs-qa/igs-qa.caddy"), "utf8");
+  assert.match(site, /\nqa\.igs-pharma\.be, qa-platform\.igs-pharma\.be \{\n\trespond 403\n\}/);
+  assert.match(site, /\nhttp:\/\/qa\.igs-pharma\.be:8119 \{[\s\S]*?reverse_proxy igs-qa-web:3000 \{/);
+  assert.match(site, /\nhttp:\/\/qa-platform\.igs-pharma\.be:8119 \{[\s\S]*?reverse_proxy igs-qa-platform:3001 \{/);
+  assert.equal((site.match(/X-Robots-Tag "noindex, nofollow"/g) ?? []).length, 2);
+  assert.doesNotMatch(site, /platform\.qa\.igs-pharma\.be/, "two levels deep: Cloudflare's free certificate doesn't cover it");
+  const compose = readFileSync(path.join(repo, "infra/igs-qa/docker-compose.yml"), "utf8");
+  assert.doesNotMatch(compose, /\n {4}ports:|8119/, "the private listener is never published on the host");
+});
+
+test("igs-qa-deploy.sh: compose project igs-qa only, test-mode Mollie only, nothing secret printed", () => {
+  const script = readFileSync(path.join(repo, "infra/scripts/igs-qa-deploy.sh"), "utf8");
+  assert.match(script, /docker compose -p igs-qa /);
+  assert.doesNotMatch(script, /docker compose -p igs /, "never production's project");
+  assert.doesNotMatch(script, /\.env\.igs\.age|age -d/, "never decrypts production's env");
+  assert.match(script, /"\$mollie" == test_\*/);
+  assert.doesNotMatch(script, /echo "\$\{key\}=.*\$\{value\}|log .*\$\(igs_env_value/, "never prints a secret");
+});
