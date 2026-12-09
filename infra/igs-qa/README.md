@@ -47,9 +47,17 @@ igs-pharma.be's DNS is on Cloudflare (all production and mail records DNS only).
 Change a setting: edit `infra/igs-qa/.env.igs-qa` on the VPS and run step 3 again. Reseed the demo catalogue:
 `IGS_QA_SEED=1 infra/scripts/igs-qa-deploy.sh`.
 
-**Start over** (QA's accounts, orders and catalogue; never production's):
-`docker compose -p igs-qa -f infra/igs-qa/docker-compose.yml --env-file infra/igs-qa/.env.igs-qa down -v` and remove
-`.env.igs-qa`. **Take it off**: also remove `sites/igs-qa.caddy` from the edge (and, before the cutover,
+**Start over** (wipes QA's accounts, orders and catalogue; never production's), in `/var/repos/asafarim-com`. The
+compose file needs `IGS_QA_IMAGE_TAG` and `OS_REPO_DIR` even to stop it; any tag will do for `down`:
+
+```bash
+IGS_QA_IMAGE_TAG=down OS_REPO_DIR=/var/repos/asafarim-os docker compose -p igs-qa \
+  -f infra/igs-qa/docker-compose.yml --env-file infra/igs-qa/.env.igs-qa down -v
+IGS_QA_SEED=1 infra/scripts/igs-qa-deploy.sh
+```
+
+This keeps `.env.igs-qa` (its secrets are reused); remove it before the deploy for new ones. Then create the owner
+again with `bootstrap-owner` (step 4). **Take it off**: also remove `sites/igs-qa.caddy` from the edge (and, before the cutover,
 `infra/caddy/sites.local/igs-qa.caddy`), reload, and delete the two Tunnel routes and the Access applications.
 
 ## Checked locally (2026-12-09, igs-pharma 5277e4b)
