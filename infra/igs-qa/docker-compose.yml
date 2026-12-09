@@ -1,0 +1,214 @@
+# qa.igs-pharma.be and platform.qa.igs-pharma.be: the QA copy of IGS-Pharma (webshop and back-office).
+#
+# Its OWN compose project (`igs-qa`), deployed by infra/scripts/igs-qa-deploy.sh, next to production's `igs` and
+# sharing nothing with it: its own Postgres (synthetic accounts, demo catalogue, test orders), its own secrets
+# (generated on the VPS into infra/igs-qa/.env.igs-qa, mode 600, never in git: they guard synthetic data only), and the
+# same igs-pharma images production runs (or a newer main commit, to try it here first).
+#
+#   docker compose -p igs-qa -f infra/igs-qa/docker-compose.yml --env-file infra/igs-qa/.env.igs-qa ...
+#
+# - Mail: every message (sign-in codes, order mails) goes to asafarim-os's QA mail sink, qa-os-mailpit on edge_net
+#   (STARTTLS required, its certificate trusted explicitly); nothing is ever delivered. Read it at
+#   https://mail.qa.asafarim.site.
+# - Access: both hosts sit behind a password at the edge (infra/igs-qa/igs-qa.caddy.template), noindex.
+# - Cookies: every IGS cookie is host-only, so a production session never reaches a QA host and the reverse.
+# - edge_net: igs-qa-web and igs-qa-platform (the edge proxies to them) and igs-qa-worker (outbound only, to reach the
+#   mail sink). Postgres and the one-shot jobs stay on the private igs_qa_internal network, where the database also
+#   answers as igs-postgres: the name its certificate is issued for (infra/igs/postgres-tls-init.sh).
+# - Memory limits so QA can't starve production on the shared host: about 1.25 GiB in total.
+name: igs-qa
+
+x-igs-qa-env: &igs-qa-env
+  NODE_ENV: production
+  DATABASE_SSL_CA: /run/igs-db-ca/ca.crt
+  AUTH_SECRET: ${AUTH_SECRET:?}
+  AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+  STOREFRONT_URL: https://qa.igs-pharma.be
+  CUSTOMER_AUTH_MODE: app-auth
+  CUSTOMER_AUTH_SECRET: ${CUSTOMER_AUTH_SECRET:?}
+  # better-auth like production; QA is where app-auth for staff is tried first (set STAFF_AUTH_MODE=app-auth in the
+  # env file and redeploy).
+  STAFF_AUTH_MODE: ${STAFF_AUTH_MODE:-better-auth}
+  STAFF_AUTH_SECRET: ${STAFF_AUTH_SECRET:?}
+  # The "staging" badge in the back-office: this is not production.
+  DEPLOY_STAGE: staging
+  # The shop is open by default (the password at the edge keeps it private); set SITE_GATE=coming-soon to test the
+  # gate, the guest preview and early access. LAUNCH_CHECK=report: the demo pharmacy never blocks the open shop.
+  SITE_GATE: ${SITE_GATE:-off}
+  LAUNCH_CHECK: report
+  GUEST_PREVIEW: ${GUEST_PREVIEW:-on}
+  NEXT_PUBLIC_FEATURE_CUSTOMER_ACCOUNTS: ${NEXT_PUBLIC_FEATURE_CUSTOMER_ACCOUNTS:-true}
+  NEXT_PUBLIC_FEATURE_CART: ${NEXT_PUBLIC_FEATURE_CART:-false}
+  NEXT_PUBLIC_FEATURE_HOME_DELIVERY: ${NEXT_PUBLIC_FEATURE_HOME_DELIVERY:-false}
+  # Mollie TEST mode only: igs-qa-deploy.sh refuses any key that does not start with test_.
+  MOLLIE_API_KEY: ${MOLLIE_API_KEY:-}
+  MOLLIE_WEBHOOK_BASE_URL: https://qa.igs-pharma.be
+  # The QA mail sink, by its name on edge_net; STARTTLS required (Mailpit refuses plain SMTP).
+  SMTP_URL: smtp://qa-os-mailpit:1025?requireTLS=true
+  MAIL_FROM: IGS-Pharma QA <no-reply@qa.igs-pharma.be>
+  EARLY_ACCESS_NOTIFY_TO: ${EARLY_ACCESS_NOTIFY_TO:-}
+
+services:
+  # One-shot: the database's self-signed TLS certificate (the same script as production's, its own volumes).
+  igs-qa-postgres-tls:
+    image: postgres:16
+    entrypoint: ["/bin/sh", "/usr/local/bin/igs-postgres-tls-init.sh"]
+    restart: "no"
+    network_mode: none
+    volumes:
+      - ../igs/postgres-tls-init.sh:/usr/local/bin/igs-postgres-tls-init.sh:ro
+      - igs_qa_postgres_tls:/tls
+      - igs_qa_postgres_ca:/ca
+    mem_limit: 64m
+    cpus: 0.5
+
+  igs-qa-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/var/lib/postgresql/tls/server.crt
+      - -c
+      - ssl_key_file=/var/lib/postgresql/tls/server.key
+    environment:
+      POSTGRES_DB: igs
+      POSTGRES_USER: igs
+      POSTGRES_PASSWORD: ${IGS_QA_POSTGRES_PASSWORD:?}
+    volumes:
+      - igs_qa_postgres_data:/var/lib/postgresql/data
+      - igs_qa_postgres_tls:/var/lib/postgresql/tls:ro
+    depends_on:
+      igs-qa-postgres-tls:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U igs -d igs"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      igs_qa_internal:
+        aliases:
+          - igs-postgres
+    mem_limit: 256m
+    cpus: 0.5
+
+  # One-shot: the migrations (as the owner `igs`), and the operator CLIs (infra/scripts/igs-qa-cli.sh).
+  igs-qa-migrate:
+    image: ghcr.io/alisafari-it/igs-pharma-worker:${IGS_QA_IMAGE_TAG:?set by igs-qa-deploy.sh}
+    command: ["node", "dist/migrate.js"]
+    restart: "no"
+    environment:
+      <<: *igs-qa-env
+      DATABASE_MIGRATE_URL: postgres://igs:${IGS_QA_POSTGRES_PASSWORD:?}@igs-postgres:5432/igs
+      DATABASE_URL: postgres://igs_worker_login:${IGS_QA_WORKER_DB_PASSWORD:?}@igs-postgres:5432/igs
+    volumes:
+      - igs_qa_postgres_ca:/run/igs-db-ca:ro
+    depends_on:
+      igs-qa-postgres:
+        condition: service_healthy
+    networks:
+      - igs_qa_internal
+    mem_limit: 256m
+    cpus: 0.5
+
+  igs-qa-web:
+    image: ghcr.io/alisafari-it/igs-pharma-web:${IGS_QA_IMAGE_TAG:?}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      <<: *igs-qa-env
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      AUTH_URL: https://qa.igs-pharma.be
+      NODE_EXTRA_CA_CERTS: /etc/igs/smtp-ca.pem
+      DATABASE_URL: postgres://igs_app_login:${IGS_QA_APP_DB_PASSWORD:?}@igs-postgres:5432/igs
+    volumes:
+      - igs_qa_postgres_ca:/run/igs-db-ca:ro
+      - ${OS_REPO_DIR:-/var/repos/asafarim-os}/.qa-certs/smtp.pem:/etc/igs/smtp-ca.pem:ro
+    depends_on:
+      igs-qa-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health/live').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - igs_qa_internal
+      - edge_net
+    mem_limit: 320m
+    cpus: 0.5
+
+  igs-qa-platform:
+    image: ghcr.io/alisafari-it/igs-pharma-platform:${IGS_QA_IMAGE_TAG:?}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      <<: *igs-qa-env
+      PORT: "3001"
+      HOSTNAME: 0.0.0.0
+      # Passkeys and sign-in links bind to this origin.
+      AUTH_URL: https://platform.qa.igs-pharma.be
+      NODE_EXTRA_CA_CERTS: /etc/igs/smtp-ca.pem
+      DATABASE_URL: postgres://igs_app_login:${IGS_QA_APP_DB_PASSWORD:?}@igs-postgres:5432/igs
+    volumes:
+      - igs_qa_postgres_ca:/run/igs-db-ca:ro
+      - ${OS_REPO_DIR:-/var/repos/asafarim-os}/.qa-certs/smtp.pem:/etc/igs/smtp-ca.pem:ro
+    depends_on:
+      igs-qa-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health/live').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - igs_qa_internal
+      - edge_net
+    mem_limit: 320m
+    cpus: 0.5
+
+  igs-qa-worker:
+    image: ghcr.io/alisafari-it/igs-pharma-worker:${IGS_QA_IMAGE_TAG:?}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      <<: *igs-qa-env
+      DATABASE_URL: postgres://igs_worker_login:${IGS_QA_WORKER_DB_PASSWORD:?}@igs-postgres:5432/igs
+      # trusts the mail sink's certificate for the STARTTLS hop
+      NODE_EXTRA_CA_CERTS: /etc/igs/smtp-ca.pem
+    volumes:
+      - igs_qa_postgres_ca:/run/igs-db-ca:ro
+      # The QA mail sink's certificate (asafarim-os deploy/qa-deploy.sh makes it; SANs qa-mailpit, qa-os-mailpit).
+      - ${OS_REPO_DIR:-/var/repos/asafarim-os}/.qa-certs/smtp.pem:/etc/igs/smtp-ca.pem:ro
+    depends_on:
+      igs-qa-migrate:
+        condition: service_completed_successfully
+    networks:
+      - igs_qa_internal
+      # outbound only: the mail sink lives on edge_net
+      - edge_net
+    mem_limit: 192m
+    cpus: 0.5
+
+networks:
+  igs_qa_internal:
+  edge_net:
+    external: true
+    name: edge_net
+
+volumes:
+  igs_qa_postgres_data:
+  igs_qa_postgres_tls:
+  igs_qa_postgres_ca:

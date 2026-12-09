@@ -1,0 +1,33 @@
+# qa.igs-pharma.be and platform.qa.igs-pharma.be: the QA copy of IGS-Pharma (infra/igs-qa/docker-compose.yml).
+# This is a TEMPLATE: infra/scripts/igs-qa-deploy.sh replaces @IGS_QA_BASIC_AUTH_USER@ and @IGS_QA_BASIC_AUTH_HASH@
+# (a bcrypt hash; the password itself is only in infra/igs-qa/.env.igs-qa on the VPS) and publishes the result on the
+# shared edge as sites/igs-qa.caddy and, before the edge cutover, as the live Caddy's sites.local/igs-qa.caddy.
+#
+# Self-contained (no snippets of the live Caddyfile). Upstream names and matchers are prefixed (igs-qa-*): edge_net
+# and the edge's matcher namespace are shared by every stack. The apps send their own security headers; the edge only
+# adds noindex. Client address: no trusted_proxies, so reverse_proxy passes the peer address as the ONE
+# X-Forwarded-For value, as for production (the per-client rate limits read it).
+
+qa.igs-pharma.be {
+	header X-Robots-Tag "noindex, nofollow"
+	# Mollie calls the webhook without the password. The handler only takes a payment id and asks Mollie (test mode
+	# here) for its state, so it can be open.
+	@igs_qa_webhook path /api/webhooks/mollie
+	handle @igs_qa_webhook {
+		reverse_proxy igs-qa-web:3000
+	}
+	handle {
+		basic_auth {
+			@IGS_QA_BASIC_AUTH_USER@ @IGS_QA_BASIC_AUTH_HASH@
+		}
+		reverse_proxy igs-qa-web:3000
+	}
+}
+
+platform.qa.igs-pharma.be {
+	header X-Robots-Tag "noindex, nofollow"
+	basic_auth {
+		@IGS_QA_BASIC_AUTH_USER@ @IGS_QA_BASIC_AUTH_HASH@
+	}
+	reverse_proxy igs-qa-platform:3001
+}
