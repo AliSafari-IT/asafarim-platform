@@ -21,9 +21,11 @@
 #    in through the Cloudflare Tunnel, behind a Cloudflare Access login (README "Cloudflare"); the public origin is 403.
 #
 # It only ever uses the compose project `igs-qa`: it never starts, stops or recreates production's `igs`, and never
-# reads production's env. Start over (wipes QA's accounts, orders and catalogue; never production's):
-#   docker compose -p igs-qa -f infra/igs-qa/docker-compose.yml --env-file infra/igs-qa/.env.igs-qa down -v
-#   rm infra/igs-qa/.env.igs-qa
+# reads production's env. Start over (wipes QA's accounts, orders and catalogue; never production's). The compose file
+# needs IGS_QA_IMAGE_TAG and OS_REPO_DIR set even to stop it; any tag will do for `down`:
+#   IGS_QA_IMAGE_TAG=down OS_REPO_DIR=/var/repos/asafarim-os docker compose -p igs-qa \
+#     -f infra/igs-qa/docker-compose.yml --env-file infra/igs-qa/.env.igs-qa down -v
+#   IGS_QA_SEED=1 infra/scripts/igs-qa-deploy.sh   (keeps .env.igs-qa; remove it first for new secrets)
 set -euo pipefail
 
 REPO_DIR="${REPO_DIR:-/var/repos/asafarim-com}"
