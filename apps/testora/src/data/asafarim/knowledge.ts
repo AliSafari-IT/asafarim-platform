@@ -22,7 +22,7 @@ export const knowledgeFR: FunctionalRequirementDefinition = {
   projectId: KNOWLEDGE_PROJECT_ID,
   title: "Knowledge · Public reading and sign-in",
   description:
-    "ASafariM Knowledge: the service is up, the public article list renders, the studio asks for a sign-in, " +
+    "ASafariM Knowledge: service health, public reading and search, course and assessment catalogs, studio access, " +
     "and (QA only) a synthetic account signs in with an email code.",
   baseUrl: "https://qa.asafarim.dev",
 };
@@ -110,6 +110,77 @@ const smokeCases: TestCaseDefinition[] = [
   },
 ];
 
+const discoveryCases: TestCaseDefinition[] = [
+  {
+    caseId: "knowledge-search-open-article",
+    fixtureId: "knowledge-smoke",
+    title: "Public search returns a published article that a reader can open",
+    scriptType: "scripted",
+    expected: {},
+    script: [
+      "const result = await t.eval(async () => {",
+      "  const response = await fetch('/api/public/search');",
+      "  return { status: response.status, items: (await response.json()).items };",
+      "});",
+      "await t.expect(result.status).eql(200, 'public search status');",
+      "await t.expect(Array.isArray(result.items) && result.items.length > 0).ok('expected published content in the target catalog');",
+      "const article = result.items[0];",
+      "await t.expect(article.url).match(/^\\/articles\\/[a-z0-9-]+$/, 'published article path');",
+      "await t.navigateTo(article.url);",
+      "await t.expect(Selector('[data-testid=\"article\"] h1').innerText).eql(article.title, 'published article title', { timeout: 30000 });",
+    ].join("\n"),
+  },
+  {
+    caseId: "knowledge-search-empty",
+    fixtureId: "knowledge-smoke",
+    title: "An unmatched search shows the empty-results message",
+    scriptType: "scripted",
+    expected: {},
+    script: [
+      "await t.navigateTo('/search');",
+      "await t.typeText(Selector('[data-testid=\"search-q\"]'), 'testoraunmatched' + Date.now(), { replace: true });",
+      "await t.click(Selector('[data-testid=\"search-submit\"]'));",
+      "await t.expect(Selector('[data-testid=\"no-results\"]').visible).ok('expected the search empty state', { timeout: 30000 });",
+    ].join("\n"),
+  },
+  {
+    caseId: "knowledge-missing-article",
+    fixtureId: "knowledge-smoke",
+    title: "A missing article offers a link back to all articles",
+    scriptType: "scripted",
+    expected: {},
+    script: [
+      "await t.navigateTo('/articles/testora-missing-' + Date.now());",
+      "await t.click(Selector('[data-testid=\"not-found\"] a').withExactText('All articles').with({ timeout: 30000 }));",
+      "await t.expect(Selector('h1').withExactText('Articles').visible).ok('expected to return to the article list', { timeout: 30000 });",
+    ].join("\n"),
+  },
+  {
+    caseId: "knowledge-course-catalog",
+    fixtureId: "knowledge-smoke",
+    title: "Signed-out readers can browse the course catalog",
+    scriptType: "scripted",
+    expected: {},
+    script: [
+      "await t.deleteCookies();",
+      "await t.navigateTo('/courses');",
+      "await t.expect(Selector('h1').withExactText('Courses').visible).ok('expected the course catalog', { timeout: 30000 });",
+    ].join("\n"),
+  },
+  {
+    caseId: "knowledge-assessment-catalog",
+    fixtureId: "knowledge-smoke",
+    title: "Signed-out readers can browse the assessment catalog",
+    scriptType: "scripted",
+    expected: {},
+    script: [
+      "await t.deleteCookies();",
+      "await t.navigateTo('/assessments');",
+      "await t.expect(Selector('h1').withText(/Test what you.ve learned/).visible).ok('expected the assessment catalog', { timeout: 30000 });",
+    ].join("\n"),
+  },
+];
+
 const signInCases: TestCaseDefinition[] = [
   {
     caseId: "knowledge-qa-email-code-sign-in",
@@ -166,4 +237,4 @@ const signInCases: TestCaseDefinition[] = [
 
 export const knowledgeSuites: TestSuiteDefinition[] = [knowledgeSmokeSuite, knowledgeSignInSuite];
 export const knowledgeFixtures: TestFixtureDefinition[] = [knowledgeSmokeFixture, knowledgeSignInFixture];
-export const knowledgeCases: TestCaseDefinition[] = [...smokeCases, ...signInCases];
+export const knowledgeCases: TestCaseDefinition[] = [...smokeCases, ...discoveryCases, ...signInCases];
