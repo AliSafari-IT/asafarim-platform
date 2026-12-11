@@ -335,10 +335,10 @@
       "kind": "app",
       "folder": "apps/testora",
       "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
-      "sha": "a88a50a5",
-      "date": "2026-12-07",
+      "sha": "5b0dbeb7",
+      "date": "2026-12-11",
       "since": "2026-07-21",
-      "commits": 169,
+      "commits": 170,
       "dependents": 0
     },
     {
