@@ -94,6 +94,10 @@ services:
       # when the storefront signs customers in with app-auth (igs-pharma, the
       # CUSTOMER_AUTH_MODE switch). The apps read it from .env.igs.apps.
       CUSTOMER_AUTH_MODE: ${CUSTOMER_AUTH_MODE:-better-auth}
+      # The same for the back-office's staff (igs-pharma#254, STAFF_AUTH_MODE):
+      # in app-auth mode migrate copies the staff and their passkeys into
+      # staff_auth, and bootstrap-owner (igs-cli.sh, this service) writes there.
+      STAFF_AUTH_MODE: ${STAFF_AUTH_MODE:-better-auth}
     volumes:
       - igs_postgres_ca:/run/igs-db-ca:ro
     depends_on:
