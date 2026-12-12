@@ -4,6 +4,7 @@
 // Documentation CIDRs only (RFC 5737 / RFC 3849): real values never reach git.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   mkdirSync,
@@ -141,7 +142,7 @@ test("igs_render_site: without an allowlist, the open variant and no leftover pl
   assert.doesNotMatch(platform, /remote_ip|@igs_platform_allowed|403/);
   assert.match(
     platform,
-    /^platform\.igs-pharma\.be \{\n\treverse_proxy igs-platform:3001\n\}\n$/
+    /^platform\.igs-pharma\.be \{\n\timport igs_deploying\n\treverse_proxy igs-platform:3001\n\}\n$/
   );
   // the rest of the file is the same in both variants
   const allow = path.join(scratch, "allow.caddy");
@@ -197,6 +198,78 @@ test("the back-office 403 is a branded HTML page, not a bare 'Forbidden'", () =>
   // only the one it means.
   const body = page.slice(0, page.indexOf("HTML 403"));
   assert.deepEqual(body.match(/[{}]/g), ["{", "}"]);
+});
+
+/** The igs_deploying snippet, its headers and the body Caddy serves (heredoc indent stripped). */
+function deployingPage() {
+  const text = readFileSync(TEMPLATE, "utf8");
+  const start = text.indexOf("(igs_deploying) {");
+  assert.ok(start >= 0, "the template defines (igs_deploying)");
+  const snippet = text.slice(start, text.indexOf("\n}\n", start) + 2);
+  const m = /\n(\t+)respond <<HTML\n([\s\S]*?)\n\1HTML 503\n/.exec(snippet);
+  assert.ok(m, "the snippet answers with a heredoc page and status 503");
+  const indent = m[1];
+  const body = m[2]
+    .split("\n")
+    .map((line) => (line.startsWith(indent) ? line.slice(indent.length) : assert.fail(`unindented line: ${line}`)))
+    .join("\n");
+  return { snippet, body };
+}
+
+test("both IGS hosts answer a proxy error (502/503/504) with the deploying page", () => {
+  const { snippet } = deployingPage();
+  assert.match(snippet, /\n\thandle_errors 502 503 504 \{\n/);
+  for (const allow of ["192.0.2.10/32", ""]) {
+    const out = path.join(scratch, `deploying-${allow ? "allow" : "open"}.caddy`);
+    assert.equal(lib("igs_render_site", TEMPLATE, allow, out).status, 0);
+    const site = readFileSync(out, "utf8");
+    assert.match(site, /\nigs-pharma\.be \{\n\timport igs_deploying\n/);
+    assert.match(site, /\nplatform\.igs-pharma\.be \{\n\timport igs_deploying\n/);
+    assert.equal(site.split("import igs_deploying").length - 1, 2);
+  }
+});
+
+test("the deploying page tells crawlers and the page's own poll it is temporary", () => {
+  const { snippet } = deployingPage();
+  for (const header of [
+    /Content-Type "text\/html; charset=utf-8"/,
+    /Cache-Control "no-store"/,
+    /Retry-After "\d+"/,
+    /X-Robots-Tag "noindex/,
+    /X-IGS-Deploying "1"/,
+  ]) {
+    assert.match(snippet, header);
+  }
+});
+
+test("the deploying page: no placeholders, its one script pinned by the CSP hash", () => {
+  const { snippet, body } = deployingPage();
+  // Caddy reads every { } in a response body as a placeholder.
+  assert.equal(body.match(/[{}]/g), null);
+  const scripts = [...body.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1);
+  const hash = createHash("sha256").update(scripts[0][1], "utf8").digest("base64");
+  const csp = /Content-Security-Policy "([^"]+)"/.exec(snippet)[1];
+  assert.ok(csp.includes(`script-src 'sha256-${hash}'`), `CSP script-src should be 'sha256-${hash}'`);
+  assert.ok(csp.includes("connect-src 'self'") && csp.includes("default-src 'none'"));
+  assert.ok(!/unsafe-eval|script-src[^;]*unsafe-inline/.test(csp));
+});
+
+test("the deploying page: NL/FR/DE/EN with the same steps, reloads by GET once the app is live", () => {
+  const { body } = deployingPage();
+  for (const lang of ["nl", "fr", "de", "en"]) {
+    const block = body.slice(body.indexOf(`<div data-l="${lang}"`));
+    const own = block.slice(0, block.indexOf("</div>"));
+    assert.ok(own.length > 0, `a ${lang} block`);
+    assert.equal(own.match(/<li data-s="\d"/g).length, 4, `${lang}: four steps`);
+    assert.match(own, /data-t/, `${lang}: the waiting time`);
+    assert.match(own, /data-slow hidden/, `${lang}: the slow note`);
+  }
+  assert.ok(body.includes("fetch('/api/health/live?'"));
+  assert.ok(body.includes("x-igs-deploying"), "ignores its own answer");
+  assert.ok(body.includes("location.replace(location.href)"), "reloads by GET, never re-posts");
+  assert.ok(body.includes("pauseAnimations"), "honours prefers-reduced-motion");
+  assert.match(body, /<noscript><meta http-equiv="refresh"/);
 });
 
 test("igs_app_env drops the deploy-only IGS_* keys and is private", () => {
@@ -948,7 +1021,7 @@ for (const [label, allow] of [
     assert.doesNotMatch(platformBlock(site), /remote_ip|403/);
     assert.match(
       site,
-      /platform\.igs-pharma\.be \{\n\treverse_proxy igs-platform:3001\n\}/
+      /platform\.igs-pharma\.be \{\n\timport igs_deploying\n\treverse_proxy igs-platform:3001\n\}/
     );
   });
 }

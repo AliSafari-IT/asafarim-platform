@@ -17,7 +17,127 @@
 # single value (igs-pharma d4a1eb8); do not add header_up X-Forwarded-For or
 # trusted_proxies without changing them too.
 
+# The "deploying" page: what a visitor gets instead of a bare 502/503/504 while
+# igs-deploy.sh recreates igs-web or igs-platform (about a minute). Both IGS hosts
+# import it; a 503 the app itself sends passes through untouched (only Caddy's own
+# proxy errors land here).
+#   - 503 + Retry-After + noindex: search engines keep the shop's pages and retry.
+#   - NL/FR/DE/EN from the URL's locale prefix (the back-office: English), steps and
+#     a waiting time, an animated SVG (paused under prefers-reduced-motion).
+#   - It polls /api/health/live (both apps serve it, outside the site gate) and
+#     reloads by GET the moment the app answers, so nothing is posted twice. It
+#     tells its own answer apart by X-IGS-Deploying. Without JavaScript: a 20 s refresh.
+#   - CSP pins the one inline script by hash: edit the script, update the hash
+#     (igs-deploy.test.mjs checks it). Like the 403 page below it has no { }:
+#     Caddy would read them as placeholders. It loads only the IGS icon.
+(igs_deploying) {
+	handle_errors 502 503 504 {
+		header {
+			Content-Type "text/html; charset=utf-8"
+			Cache-Control "no-store"
+			Retry-After "30"
+			X-IGS-Deploying "1"
+			X-Robots-Tag "noindex, nofollow"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "no-referrer"
+			Content-Security-Policy "default-src 'none'; img-src https://igs.asafarim.site; style-src 'unsafe-inline'; script-src 'sha256-NIxBAly1WNAxjQMi7BHvnXJPumATfkJZMFtICHUxJFY='; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		}
+		respond <<HTML
+		<!doctype html>
+		<html lang="nl" style="color-scheme:light dark">
+		<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="robots" content="noindex">
+		<title>IGS-Pharma · update · mise à jour · Update</title>
+		<link rel="icon" href="https://igs.asafarim.site/icon.svg" type="image/svg+xml">
+		<noscript><meta http-equiv="refresh" content="20"></noscript>
+		</head>
+		<body style="margin:0;min-height:100vh;display:flex;flex-direction:column;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:light-dark(#d8e6f1,#262626);color:light-dark(#15212b,#f2f2f2)">
+		<header style="background:#222;color:#f4f4f4;padding:12px 16px">
+		<span style="display:inline-flex;align-items:center;gap:10px;font-weight:700"><img src="https://igs.asafarim.site/icon.svg" width="32" height="32" alt="">IGS-Pharma</span>
+		</header>
+		<main style="flex:1;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px">
+		<div style="box-sizing:border-box;width:100%;max-width:560px;background:light-dark(#fff,#1c1c1c);border:1px solid light-dark(#b9cfdf,#3d3d3d);border-radius:16px;padding:24px">
+		<svg viewBox="0 0 240 210" width="240" height="210" aria-hidden="true" style="display:block;margin:0 auto 8px;max-width:100%;height:auto">
+		<circle cx="120" cy="90" r="46" style="fill:light-dark(#e6eff6,#1f2a33)"><animate attributeName="r" values="44;56;44" dur="3.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.4;1" dur="3.2s" repeatCount="indefinite"/></circle>
+		<circle cx="120" cy="90" r="70" fill="none" stroke-width="1.5" stroke-dasharray="3 7" style="stroke:light-dark(#8bb9e2,#3f5a70)"><animateTransform attributeName="transform" type="rotate" from="0 120 90" to="360 120 90" dur="30s" repeatCount="indefinite"/></circle>
+		<g transform="translate(120 90)"><g style="fill:light-dark(#0f4c6e,#7fb0dc)"><animateTransform attributeName="transform" type="scale" values="1;1.1;.97;1.05;1;1" keyTimes="0;.1;.2;.3;.42;1" dur="1.4s" repeatCount="indefinite"/><rect x="-13" y="-36" width="26" height="72" rx="7"/><rect x="-36" y="-13" width="72" height="26" rx="7"/></g></g>
+		<g><animateMotion path="M120 20a70 70 0 1 1 0 140a70 70 0 1 1 0-140" rotate="auto" dur="7s" repeatCount="indefinite"/><path d="M0-6H-8a6 6 0 0 0 0 12H0z" style="fill:light-dark(#0f4c6e,#7fb0dc)"/><path d="M0-6H8a6 6 0 0 1 0 12H0z" fill="#f59e0b"/></g>
+		<g><animateMotion path="M120 20a70 70 0 1 1 0 140a70 70 0 1 1 0-140" rotate="auto" dur="7s" begin="-3.5s" repeatCount="indefinite"/><path d="M0-6H-8a6 6 0 0 0 0 12H0z" fill="#16a34a"/><path d="M0-6H8a6 6 0 0 1 0 12H0z" style="fill:light-dark(#8bb9e2,#3f5a70)"/></g>
+		<g><animateMotion path="M120 20a70 70 0 1 1 0 140a70 70 0 1 1 0-140" dur="7s" begin="-1.75s" repeatCount="indefinite"/><circle r="4" fill="#f59e0b"/></g>
+		<g fill="#f59e0b"><path d="M34 34l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"><animate attributeName="opacity" values="0;1;0" dur="2.2s" repeatCount="indefinite"/></path><path d="M206 48l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"><animate attributeName="opacity" values="0;1;0" dur="2.2s" begin="-.8s" repeatCount="indefinite"/></path><path d="M200 138l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"><animate attributeName="opacity" values="0;1;0" dur="2.2s" begin="-1.5s" repeatCount="indefinite"/></path></g>
+		<path d="M8 192H80l7-12 7 22 9-34 8 26 5-2H232" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:light-dark(#cfe0ec,#3d3d3d)"/>
+		<path d="M8 192H80l7-12 7 22 9-34 8 26 5-2H232" pathLength="100" stroke-dasharray="24 76" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:light-dark(#16a34a,#4ade80)"><animate attributeName="stroke-dashoffset" values="100;0" dur="2.4s" repeatCount="indefinite"/></path>
+		</svg>
+		<div data-l="nl">
+		<p style="margin:0 0 4px;color:light-dark(#4b5b69,#b5b5b5);font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Update bezig</p>
+		<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">Er komt een verse update aan</h1>
+		<p style="margin:0 0 12px">IGS-Pharma installeert een nieuwe versie. Dat duurt meestal ongeveer een minuut. U hoeft niets te doen: deze pagina laadt vanzelf opnieuw zodra alles klaar is.</p>
+		<p data-shop style="margin:0 0 20px;color:light-dark(#166534,#4ade80);font-weight:600">Uw winkelmandje en uw account blijven bewaard.</p>
+		<ol style="list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px">
+		<li data-s="0" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">✓</span>Nieuwe versie gebouwd en gecontroleerd</li>
+		<li data-s="1" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">●</span>Opstarten</li>
+		<li data-s="2" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>Laatste controles</li>
+		<li data-s="3" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>Weer online: we laden de pagina opnieuw</li>
+		</ol>
+		<p style="margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><span style="color:light-dark(#4b5b69,#b5b5b5);font-size:14px">Wachttijd <span data-t style="font-variant-numeric:tabular-nums">0:00</span></span><a href="" style="display:inline-block;background:light-dark(#0f4c6e,#7fb0dc);color:light-dark(#fff,#0d1b26);padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none">Nu proberen</a></p>
+		<p data-slow hidden style="margin:16px 0 0;color:light-dark(#4b5b69,#b5b5b5);font-size:14px">Dit duurt iets langer dan gewoonlijk. Bedankt voor uw geduld. U kunt ook over enkele minuten terugkomen.</p>
+		</div>
+		<div data-l="fr" hidden>
+		<p style="margin:0 0 4px;color:light-dark(#4b5b69,#b5b5b5);font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Mise à jour en cours</p>
+		<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">Une nouvelle mise à jour arrive</h1>
+		<p style="margin:0 0 12px">IGS-Pharma installe une nouvelle version. Cela prend généralement environ une minute. Vous n’avez rien à faire : cette page se recharge d’elle-même dès que tout est prêt.</p>
+		<p data-shop style="margin:0 0 20px;color:light-dark(#166534,#4ade80);font-weight:600">Votre panier et votre compte sont conservés.</p>
+		<ol style="list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px">
+		<li data-s="0" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">✓</span>Nouvelle version construite et vérifiée</li>
+		<li data-s="1" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">●</span>Démarrage</li>
+		<li data-s="2" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>Derniers contrôles</li>
+		<li data-s="3" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>De retour en ligne : rechargement de la page</li>
+		</ol>
+		<p style="margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><span style="color:light-dark(#4b5b69,#b5b5b5);font-size:14px">Temps d’attente <span data-t style="font-variant-numeric:tabular-nums">0:00</span></span><a href="" style="display:inline-block;background:light-dark(#0f4c6e,#7fb0dc);color:light-dark(#fff,#0d1b26);padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none">Réessayer maintenant</a></p>
+		<p data-slow hidden style="margin:16px 0 0;color:light-dark(#4b5b69,#b5b5b5);font-size:14px">Cela prend un peu plus de temps que d’habitude. Merci de votre patience. Vous pouvez aussi revenir dans quelques minutes.</p>
+		</div>
+		<div data-l="de" hidden>
+		<p style="margin:0 0 4px;color:light-dark(#4b5b69,#b5b5b5);font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Update läuft</p>
+		<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">Ein frisches Update ist unterwegs</h1>
+		<p style="margin:0 0 12px">IGS-Pharma installiert eine neue Version. Das dauert meist etwa eine Minute. Sie müssen nichts tun: Diese Seite lädt automatisch neu, sobald alles bereit ist.</p>
+		<p data-shop style="margin:0 0 20px;color:light-dark(#166534,#4ade80);font-weight:600">Ihr Warenkorb und Ihr Konto bleiben erhalten.</p>
+		<ol style="list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px">
+		<li data-s="0" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">✓</span>Neue Version erstellt und geprüft</li>
+		<li data-s="1" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">●</span>Wird gestartet</li>
+		<li data-s="2" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>Letzte Prüfungen</li>
+		<li data-s="3" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>Wieder online: Seite wird neu geladen</li>
+		</ol>
+		<p style="margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><span style="color:light-dark(#4b5b69,#b5b5b5);font-size:14px">Wartezeit <span data-t style="font-variant-numeric:tabular-nums">0:00</span></span><a href="" style="display:inline-block;background:light-dark(#0f4c6e,#7fb0dc);color:light-dark(#fff,#0d1b26);padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none">Jetzt versuchen</a></p>
+		<p data-slow hidden style="margin:16px 0 0;color:light-dark(#4b5b69,#b5b5b5);font-size:14px">Das dauert etwas länger als üblich. Danke für Ihre Geduld. Sie können auch in ein paar Minuten wiederkommen.</p>
+		</div>
+		<div data-l="en" hidden>
+		<p style="margin:0 0 4px;color:light-dark(#4b5b69,#b5b5b5);font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">Update in progress</p>
+		<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25">A fresh update is on its way</h1>
+		<p style="margin:0 0 12px">IGS-Pharma is installing a new version. It usually takes about a minute. There is nothing you need to do: this page reloads by itself as soon as everything is ready.</p>
+		<p data-shop style="margin:0 0 20px;color:light-dark(#166534,#4ade80);font-weight:600">Your basket and your account are kept safe.</p>
+		<ol style="list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px">
+		<li data-s="0" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">✓</span>New version built and checked</li>
+		<li data-s="1" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">●</span>Starting it up</li>
+		<li data-s="2" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>Final health checks</li>
+		<li data-s="3" style="display:flex;gap:10px"><span aria-hidden="true" style="width:1.2em;flex:none;text-align:center;font-weight:700">○</span>Back online: reloading the page</li>
+		</ol>
+		<p style="margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px"><span style="color:light-dark(#4b5b69,#b5b5b5);font-size:14px">Waiting for <span data-t style="font-variant-numeric:tabular-nums">0:00</span></span><a href="" style="display:inline-block;background:light-dark(#0f4c6e,#7fb0dc);color:light-dark(#fff,#0d1b26);padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none">Try now</a></p>
+		<p data-slow hidden style="margin:16px 0 0;color:light-dark(#4b5b69,#b5b5b5);font-size:14px">This is taking a little longer than usual. Thank you for your patience. You can also come back in a few minutes.</p>
+		</div>
+		</div>
+		</main>
+		<footer style="padding:16px;text-align:center;font-size:14px;color:light-dark(#4b5b69,#b5b5b5)"><a href="https://igs.asafarim.site/" style="color:inherit">About IGS-Pharma</a></footer>
+		<script>var d=document,L=(location.pathname.match(/^\/(nl|fr|de|en)(\/|$)/)||[])[1]||(location.hostname.indexOf('platform.')==0?'en':(navigator.languages||[navigator.language]).map(x=>String(x).slice(0,2).toLowerCase()).find(x=>/^(nl|fr|de|en)$/.test(x))||'nl'),t0=Date.now(),n=1,ok=0,k,s,all=q=>d.querySelectorAll(q),paint=()=>all('[data-s]').forEach(e=>(k=e.dataset.s-n,e.style.opacity=k>0?'.5':'1',e.firstElementChild.textContent=k<0?'✓':k?'○':'●',e.firstElementChild.style.color=k<0?'light-dark(#166534,#4ade80)':k?'inherit':'light-dark(#0f4c6e,#7fb0dc)',k?e.removeAttribute('aria-current'):e.setAttribute('aria-current','step'))),tick=()=>(s=Math.floor((Date.now()-t0)/1e3),all('[data-t]').forEach(e=>e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')),!ok&&s>=12&&n<2&&(n=2,paint()),s>=180&&all('[data-slow]').forEach(e=>e.hidden=false)),back=()=>(ok=1,n=4,paint(),setTimeout(()=>location.replace(location.href),900)),ping=()=>ok||fetch('/api/health/live?'+Date.now()).then(r=>r.ok&&!r.headers.get('x-igs-deploying')&&back(),()=>0);d.documentElement.lang=L;location.hostname.indexOf('platform.')==0&&all('[data-shop]').forEach(e=>e.hidden=true);all('[data-l]').forEach(e=>e.hidden=e.dataset.l!=L);matchMedia('(prefers-reduced-motion: reduce)').matches&&all('svg').forEach(v=>v.pauseAnimations());paint();tick();setInterval(tick,1e3);setTimeout(ping,1500);setInterval(ping,4e3)</script>
+		</body>
+		</html>
+		HTML 503
+	}
+}
+
 igs-pharma.be {
+	import igs_deploying
 	reverse_proxy igs-web:3000
 }
 
@@ -39,6 +159,7 @@ www.igs-pharma.be {
 #     for the dark theme), so nothing in it is read as one, and it loads nothing
 #     but the IGS icon from igs.asafarim.site.
 platform.igs-pharma.be {
+	import igs_deploying
 	# igs:allowlist:begin
 	@igs_platform_allowed remote_ip {$IGS_PLATFORM_ALLOW_IPS}
 	handle @igs_platform_allowed {
