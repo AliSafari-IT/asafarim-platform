@@ -28,10 +28,18 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const calls = path.join(scratch, "calls");
+const qaCalls = path.join(scratch, "qa-calls");
+const qaEnv = path.join(scratch, ".env.igs-qa");
 const stub = path.join(scratch, "igs-deploy-stub.sh");
 writeFileSync(
   stub,
   `#!/usr/bin/env bash\nprintf '%s\\n' "$#" "$@" >>"${calls}"\n[[ -z "\${STUB_SLEEP:-}" ]] || sleep "$STUB_SLEEP"\nexit "\${STUB_EXIT:-0}"\n`,
+  { mode: 0o755 }
+);
+const qaStub = path.join(scratch, "igs-qa-deploy-stub.sh");
+writeFileSync(
+  qaStub,
+  `#!/usr/bin/env bash\nprintf '%s\\n' "$#" "$@" >>"${qaCalls}"\nexit "\${QA_STUB_EXIT:-0}"\n`,
   { mode: 0o755 }
 );
 
@@ -39,6 +47,8 @@ function env(extra = {}) {
   const e = {
     ...process.env,
     IGS_DEPLOY_SCRIPT: stub,
+    IGS_QA_DEPLOY_SCRIPT: qaStub,
+    IGS_QA_ENV_FILE: qaEnv,
     IGS_DEPLOY_LOCK: path.join(scratch, "lock"),
     ...extra,
   };
@@ -58,7 +68,15 @@ function deployCalls() {
   return existsSync(calls) ? readFileSync(calls, "utf8") : null;
 }
 
-beforeEach(() => rmSync(calls, { force: true }));
+function qaDeployCalls() {
+  return existsSync(qaCalls) ? readFileSync(qaCalls, "utf8") : null;
+}
+
+beforeEach(() => {
+  rmSync(calls, { force: true });
+  rmSync(qaCalls, { force: true });
+  rmSync(qaEnv, { force: true });
+});
 
 describe("deploy-key-wrapper.sh", () => {
   test("a full SHA runs igs-deploy.sh with exactly that one argument", () => {
@@ -79,6 +97,44 @@ describe("deploy-key-wrapper.sh", () => {
   test("igs-deploy.sh failing fails the wrapper with its status", () => {
     const r = forced(SHA, { STUB_EXIT: "3" });
     assert.equal(r.status, 3);
+  });
+
+  test("without QA set up, only staging is deployed", () => {
+    const r = forced(SHA);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /QA is not set up/);
+    assert.equal(qaDeployCalls(), null);
+  });
+
+  test("with QA set up, the same SHA goes to QA after staging", () => {
+    writeFileSync(qaEnv, "");
+    const r = forced(SHA);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(deployCalls(), `1\n${SHA}\n`);
+    assert.equal(qaDeployCalls(), `1\n${SHA}\n`);
+    assert.match(r.stdout, /QA runs/);
+  });
+
+  test("a failed staging deploy never reaches QA", () => {
+    writeFileSync(qaEnv, "");
+    const r = forced(SHA, { STUB_EXIT: "3" });
+    assert.equal(r.status, 3);
+    assert.equal(qaDeployCalls(), null);
+  });
+
+  test("a failed QA deploy is a warning, not a failed staging deploy", () => {
+    writeFileSync(qaEnv, "");
+    const r = forced(SHA, { QA_STUB_EXIT: "4" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(qaDeployCalls(), `1\n${SHA}\n`);
+    assert.match(r.stdout, /^::warning title=QA deploy failed::.*exit 4/m);
+  });
+
+  test("refused SHAs never reach QA either", () => {
+    writeFileSync(qaEnv, "");
+    const r = forced(`${SHA};id`);
+    assert.equal(r.status, 2);
+    assert.equal(qaDeployCalls(), null);
   });
 
   const refused = {

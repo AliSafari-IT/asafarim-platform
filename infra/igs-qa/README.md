@@ -44,6 +44,15 @@ igs-pharma.be's DNS is on Cloudflare (all production and mail records DNS only).
 4. **First owner**: `infra/scripts/igs-qa-cli.sh bootstrap-owner --email <a QA address> --name <name> --base-url https://qa-platform.igs-pharma.be`,
    then open the printed link. Codes and mails for it are in Mailpit.
 
+**Automatic from then on.** Once `.env.igs-qa` exists (the first deploy above made it), every staging deploy through
+the deploy key (`igs-deploy`: the automatic one after igs-pharma main CI, and a manual Run workflow) runs
+`igs-qa-deploy.sh <same sha>` right after `igs-deploy.sh` succeeds (`infra/igs/deploy-key-wrapper.sh`), so QA always
+runs what production runs. A failed staging deploy never reaches QA. A failed QA deploy leaves staging live and QA on
+its previous release, and shows as a "QA deploy failed" warning on the `igs-deploy` run; fix it and run step 2 with
+that SHA. A rollback through `igs-deploy` rolls QA back too. To stop it, move `.env.igs-qa` aside (its secrets are
+needed again to deploy QA). The wrapper runs from the VPS checkout: it takes effect once `/var/repos/asafarim-com` is
+on a commit that has it.
+
 Change a setting: edit `infra/igs-qa/.env.igs-qa` on the VPS and run step 3 again. Reseed the demo catalogue:
 `IGS_QA_SEED=1 infra/scripts/igs-qa-deploy.sh`.
 
