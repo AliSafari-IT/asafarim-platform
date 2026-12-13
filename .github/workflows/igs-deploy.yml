@@ -4,6 +4,9 @@
 # SHA) by running infra/scripts/igs-deploy.sh <sha> on the VPS. The SSH key can
 # only do that: its authorized_keys line forces infra/igs/deploy-key-wrapper.sh,
 # which accepts one full SHA and nothing else (no shell, no pty, no forwarding).
+# After a successful staging deploy the wrapper deploys the same SHA to QA
+# (qa.igs-pharma.be, infra/igs-qa/) when QA is set up on the VPS; a failed QA
+# deploy is a warning on this run, not a failure.
 #
 # Triggers:
 #   - by hand: Actions > igs-deploy > Run workflow, with the full SHA;

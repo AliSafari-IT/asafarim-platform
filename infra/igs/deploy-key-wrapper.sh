@@ -12,10 +12,19 @@
 # with its status. Anything else (a short SHA, spaces, `;`, a newline, nothing)
 # is refused before any command runs. It can also be run by hand with the SHA as
 # its one argument.
+#
+# QA follows staging: once igs-deploy.sh has succeeded, the same SHA goes to
+# qa.igs-pharma.be with infra/scripts/igs-qa-deploy.sh <sha>, under the same
+# lock. Only where QA has been set up by hand once (infra/igs-qa/.env.igs-qa
+# exists, see infra/igs-qa/README.md); otherwise it is skipped. Staging is
+# already live by then, so a failed QA deploy does not fail the wrapper: it is
+# reported as a GitHub Actions warning (`::warning::`) in the igs-deploy run.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEPLOY="${IGS_DEPLOY_SCRIPT:-${HERE}/../scripts/igs-deploy.sh}"
+QA_DEPLOY="${IGS_QA_DEPLOY_SCRIPT:-${HERE}/../scripts/igs-qa-deploy.sh}"
+QA_ENV="${IGS_QA_ENV_FILE:-${HERE}/../igs-qa/.env.igs-qa}"
 LOCK="${IGS_DEPLOY_LOCK:-/run/lock/igs-deploy.lock}"
 
 refuse() {
@@ -32,3 +41,15 @@ exec 9>"$LOCK"
 flock -n 9 || { echo "igs-deploy-key: another igs deploy is running; try again when it ends." >&2; exit 75; }
 echo "igs-deploy-key: deploying ${sha}"
 "$DEPLOY" "$sha"
+
+if [[ ! -f "$QA_ENV" ]]; then
+  echo "igs-deploy-key: QA is not set up on this server (no infra/igs-qa/.env.igs-qa); QA skipped."
+  exit 0
+fi
+echo "igs-deploy-key: staging runs ${sha}; deploying it to QA"
+if "$QA_DEPLOY" "$sha"; then
+  echo "igs-deploy-key: QA runs ${sha}"
+else
+  status=$?
+  echo "::warning title=QA deploy failed::Staging runs ${sha}, but igs-qa-deploy.sh failed (exit ${status}); QA keeps its previous release. Run infra/scripts/igs-qa-deploy.sh ${sha} on the VPS after fixing it."
+fi
