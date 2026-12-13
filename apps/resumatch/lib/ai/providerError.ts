@@ -18,3 +18,17 @@ export class AiProviderError extends Error {
     this.retryable = retryable;
   }
 }
+
+/**
+ * Tags a provider error with the HTTP status of the failed response, as
+ * `code: "http_<status>"`. `errorCodeOf` (lib/ai/callOutcome.ts) prefers a
+ * string `code`, so the status reaches `ai_call_outcomes.errorCode` and
+ * the operator can tell a 404 (unknown model) from a 400 or 401 without
+ * the error message, which is never logged or stored.
+ */
+export function withHttpStatus<E extends AiProviderError>(error: E, status: number): E {
+  if (!("code" in error) || (error as { code?: unknown }).code === undefined) {
+    Object.defineProperty(error, "code", { value: `http_${status}`, enumerable: true });
+  }
+  return error;
+}

@@ -1176,6 +1176,71 @@ export function TailorFlow({ confirmedVersionId, seed = null, editSeed = null, w
     });
   }, []);
 
+  // Retry only the letter of an unsaved preview when it couldn't be drafted;
+  // the CV suggestions and any edits to them stay as they are.
+  const [clRetry, setClRetry] = useState<{ previewId: string | null; status: "idle" | "retrying" | "failed"; error: string | null }>({
+    previewId: null,
+    status: "idle",
+    error: null,
+  });
+  const retryCoverLetter = useCallback(async (previewId: string) => {
+    setClRetry({ previewId, status: "retrying", error: null });
+    try {
+      const res = await fetch("/api/tailor/retry-cover-letter", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ previewId }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.coverLetter) {
+        setClRetry({ previewId, status: "failed", error: typeof body.error === "string" ? body.error : null });
+        return;
+      }
+      const result = body.coverLetter as {
+        suggestion: { greeting: string; paragraphs: string[]; signOff: string } | null;
+        degraded: boolean;
+        degradedReason: unknown;
+        outputLanguage: unknown;
+        promptVersion: string;
+        modelVersion: string;
+        removedSentences?: number;
+        droppedParagraphs?: number;
+      };
+      const drafted = Boolean(result.suggestion) && !result.degraded;
+      setState((previous) => {
+        if (previous.kind !== "reviewing" || previous.review.previewId !== previewId || !previous.review.coverLetter) return previous;
+        return {
+          kind: "reviewing",
+          review: {
+            ...previous.review,
+            budgetResetsOn: typeof body.budgetResetsOn === "string" ? body.budgetResetsOn : previous.review.budgetResetsOn,
+            coverLetter: {
+              greeting: result.suggestion?.greeting ?? "",
+              paragraphs: result.suggestion?.paragraphs ?? [],
+              signOff: result.suggestion?.signOff ?? "",
+              degraded: !drafted,
+              degradedReason:
+                result.degradedReason === "grounding" || isDegradedReason(result.degradedReason) ? result.degradedReason : null,
+              promptVersion: result.promptVersion,
+              modelVersion: result.modelVersion,
+              outputLanguage: isOutputLanguage(result.outputLanguage) ? result.outputLanguage : null,
+              removedSentences: result.removedSentences ?? 0,
+              droppedParagraphs: result.droppedParagraphs ?? 0,
+              include: drafted,
+            },
+            // #932: what the AI suggested, for the "your changes" record.
+            original: previous.review.original
+              ? { ...previous.review.original, coverLetter: drafted ? result.suggestion : null }
+              : previous.review.original,
+          },
+        };
+      });
+      setClRetry({ previewId, status: drafted ? "idle" : "failed", error: null });
+    } catch {
+      setClRetry({ previewId, status: "failed", error: null });
+    }
+  }, []);
+
   // ── #964: the claim review ──
   const [activeIssue, setActiveIssue] = useState<{ key: string; id: string } | null>(null);
   const [editingField, setEditingField] = useState<string | null>(null);
@@ -2321,6 +2386,23 @@ export function TailorFlow({ confirmedVersionId, seed = null, editSeed = null, w
                         })}`
                       : ""}{" "}
                     {t("resumatch.review.cl.cvStillSaves")}
+                    {!state.review.editOf && state.review.coverLetter.degradedReason !== "workspace_budget" && state.review.coverLetter.degradedReason !== "global_budget" ? (
+                      <div style={{ marginTop: "0.5rem" }}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void retryCoverLetter(state.review.previewId)}
+                          disabled={state.kind === "confirming" || clRetry.status === "retrying"}
+                        >
+                          {clRetry.status === "retrying" && clRetry.previewId === state.review.previewId ? t("resumatch.review.cl.retrying") : t("resumatch.review.cl.retry")}
+                        </Button>
+                        {clRetry.status === "failed" && clRetry.previewId === state.review.previewId ? (
+                          <p role="status" style={{ marginTop: "0.25rem", fontSize: "0.875rem" }}>
+                            {clRetry.error ?? t("resumatch.review.cl.retryFailed")}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </Alert>
                 ) : state.review.coverLetter.include ? (
                   <div style={{ marginTop: "0.5rem" }} lang={state.review.coverLetter.outputLanguage ?? undefined}>

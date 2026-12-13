@@ -1,6 +1,7 @@
 import { openAiChatMeta, withBilledUsage } from "../../../../costs/providerMeta";
 import type { CoverLetterProvider, CoverLetterProviderCall, CoverLetterProviderOutput } from "../provider";
 import { CoverLetterProviderError } from "../provider";
+import { withHttpStatus } from "../../../../ai/providerError";
 import { parseCoverLetterSuggestion } from "../schema";
 
 /** Real OpenAI cover-letter adapter. Mirrors
@@ -46,7 +47,10 @@ export class OpenAiCoverLetterProvider implements CoverLetterProvider {
     if (!response.ok) {
       const retryable = response.status === 429 || response.status >= 500;
       const body = await response.text().catch(() => "");
-      throw new CoverLetterProviderError(`OpenAI cover-letter call failed: ${response.status} ${body.slice(0, 200)}`, retryable);
+      throw withHttpStatus(
+        new CoverLetterProviderError(`OpenAI cover-letter call failed: ${response.status} ${body.slice(0, 200)}`, retryable),
+        response.status,
+      );
     }
 
     const json = (await response.json()) as ChatCompletionsResponse;

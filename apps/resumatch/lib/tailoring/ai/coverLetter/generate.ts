@@ -8,7 +8,8 @@ import { recordBilledFailure, recordUsage } from "../quota";
 import { runProviderCallWithBudget } from "../../../ai/runProviderCall";
 import { resolveFallbackProvider } from "../../../ai/fallbackProvider";
 import type { CostAttribution } from "../../../costs/ledger";
-import { getCoverLetterProvider, COVER_LETTER_MODEL_VERSIONS } from "./registry";
+import { getCoverLetterProvider } from "./registry";
+import { resolveTailorModelVersion } from "../registry";
 import { CoverLetterProviderError } from "./provider";
 import { groundCoverLetterSuggestion } from "./grounding";
 
@@ -70,7 +71,12 @@ export async function runCoverLetterProviderCall(
   // Issue #511: RESUMATCH_AI_FALLBACK_PROVIDER, if set.
   const fallbackName = resolveFallbackProvider(primaryName);
   let providerName: ResuMatchAiProvider = primaryName;
-  let modelVersion = COVER_LETTER_MODEL_VERSIONS[primaryName];
+  // The letter runs on the same model as the CV: the admin-console
+  // override when one is set, else OPENAI_MODEL/ANTHROPIC_MODEL. Reading
+  // only the env here let the CV and the letter run on different models,
+  // so a model the key can't use failed the letter alone.
+  const primaryModelVersion = await resolveTailorModelVersion(primaryName);
+  let modelVersion = primaryModelVersion;
   const prompt = renderCoverLetterPrompt(profileText, jobText, tone, length, outputLanguage, instructions, evidence, styleNote);
 
   let suggestion: CoverLetterSuggestion | null = null;
@@ -89,13 +95,13 @@ export async function runCoverLetterProviderCall(
   const result = await runProviderCallWithBudget({
     workspaceId,
     kind: "cover_letter",
-    prepare: async () => ({ provider: await getCoverLetterProvider(primaryName), name: primaryName, modelVersion: COVER_LETTER_MODEL_VERSIONS[primaryName] }),
+    prepare: async () => ({ provider: await getCoverLetterProvider(primaryName), name: primaryName, modelVersion: primaryModelVersion }),
     fallback: fallbackName
       ? {
           prepare: async () => ({
             provider: await getCoverLetterProvider(fallbackName),
             name: fallbackName,
-            modelVersion: COVER_LETTER_MODEL_VERSIONS[fallbackName],
+            modelVersion: await resolveTailorModelVersion(fallbackName),
           }),
           // Unknown errors are retried, but only a provider failure is worth
           // a second provider: never a failed spend write after a success.

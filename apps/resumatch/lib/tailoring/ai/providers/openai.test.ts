@@ -69,6 +69,12 @@ describe("OpenAiTailorProvider", () => {
     await expect(provider.generate(call())).rejects.toMatchObject({ retryable: false });
   });
 
+  it("tags a failed response with its HTTP status for the call-outcome record", async () => {
+    process.env.OPENAI_API_KEY = "test-key";
+    mockFetchOnce({ ok: false, status: 404, textBody: "model not found" });
+    await expect(provider.generate(call())).rejects.toMatchObject({ code: "http_404", retryable: false });
+  });
+
   it("treats malformed JSON content as a non-retryable failure", async () => {
     process.env.OPENAI_API_KEY = "test-key";
     mockFetchOnce({ jsonBody: { choices: [{ message: { content: "not json" } }] } });
