@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-13",
+    "title": "Igs: deploy the same release to QA after every staging deploy",
+    "sha": "9246b54c",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/9246b54c"
+  },
+  {
     "date": "2026-12-12",
     "title": "Igs: a branded \"deploying\" page on both IGS hosts",
     "sha": "90e752ee",
@@ -112,11 +118,5 @@
     "title": "Resumatch: send an application to up to 3 recipients (0.6.4)",
     "sha": "9c40774f",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/9c40774f"
-  },
-  {
-    "date": "2026-11-23",
-    "title": "Resumatch: contact preferences in application emails (0.6.3)",
-    "sha": "792667e2",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/792667e2"
   }
 ]
