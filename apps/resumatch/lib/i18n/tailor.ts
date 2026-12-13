@@ -229,6 +229,9 @@ export const tailorDictionaries: Dictionaries = {
       "No cover letter was drafted: nothing in the draft could be backed by your profile, so it was left out.",
     "resumatch.review.cl.degradedLanguage": "It wasn't written in {language}.",
     "resumatch.review.cl.cvStillSaves": "The CV above will still save.",
+    "resumatch.review.cl.retry": "Retry cover letter only",
+    "resumatch.review.cl.retrying": "Drafting the cover letter…",
+    "resumatch.review.cl.retryFailed": "Still no cover letter. Your CV above is unchanged; try again in a moment.",
     "resumatch.review.cl.removedClaims":
       "We left out {count} sentence(s) that claimed something your profile doesn't state (for example mentoring or leading a team). If it is true, add it to your profile, or type it back in here.",
     "resumatch.review.cl.langNote":
@@ -501,6 +504,9 @@ export const tailorDictionaries: Dictionaries = {
       "Er is geen motivatiebrief opgesteld: niets in het concept werd door je profiel gestaafd, dus het is weggelaten.",
     "resumatch.review.cl.degradedLanguage": "Hij werd niet in het {language} geschreven.",
     "resumatch.review.cl.cvStillSaves": "Het cv hierboven wordt wel opgeslagen.",
+    "resumatch.review.cl.retry": "Alleen de motivatiebrief opnieuw proberen",
+    "resumatch.review.cl.retrying": "Motivatiebrief wordt opgesteld…",
+    "resumatch.review.cl.retryFailed": "Nog steeds geen motivatiebrief. Je cv hierboven is niet gewijzigd; probeer het zo opnieuw.",
     "resumatch.review.cl.removedClaims":
       "We hebben {count} zin(nen) weggelaten die iets beweerden wat niet in je profiel staat (bijvoorbeeld mentoring of een team leiden). Klopt het wel, voeg het dan toe aan je profiel of typ het hier opnieuw in.",
     "resumatch.review.cl.langNote":
@@ -774,6 +780,9 @@ export const tailorDictionaries: Dictionaries = {
       "Aucune lettre de motivation n’a été rédigée : rien dans le brouillon n’était étayé par votre profil, il a donc été écarté.",
     "resumatch.review.cl.degradedLanguage": "Elle n’a pas été rédigée en {language}.",
     "resumatch.review.cl.cvStillSaves": "Le CV ci-dessus sera tout de même enregistré.",
+    "resumatch.review.cl.retry": "Réessayer seulement la lettre de motivation",
+    "resumatch.review.cl.retrying": "Rédaction de la lettre…",
+    "resumatch.review.cl.retryFailed": "Toujours pas de lettre de motivation. Votre CV ci-dessus reste inchangé ; réessayez dans un instant.",
     "resumatch.review.cl.removedClaims":
       "Nous avons retiré {count} phrase(s) qui affirmaient quelque chose que votre profil ne mentionne pas (par exemple du mentorat ou la direction d'une équipe). Si c'est exact, ajoutez-le à votre profil ou retapez-le ici.",
     "resumatch.review.cl.langNote":
@@ -1048,6 +1057,9 @@ export const tailorDictionaries: Dictionaries = {
       "Es wurde kein Anschreiben erstellt: Nichts im Entwurf war durch dein Profil belegt, daher wurde er weggelassen.",
     "resumatch.review.cl.degradedLanguage": "Es wurde nicht auf {language} geschrieben.",
     "resumatch.review.cl.cvStillSaves": "Der Lebenslauf oben wird trotzdem gespeichert.",
+    "resumatch.review.cl.retry": "Nur das Anschreiben erneut versuchen",
+    "resumatch.review.cl.retrying": "Anschreiben wird erstellt…",
+    "resumatch.review.cl.retryFailed": "Noch immer kein Anschreiben. Ihr Lebenslauf oben bleibt unverändert; versuchen Sie es gleich noch einmal.",
     "resumatch.review.cl.removedClaims":
       "Wir haben {count} Satz/Sätze weggelassen, die etwas behaupteten, das nicht in deinem Profil steht (zum Beispiel Mentoring oder Teamleitung). Wenn es stimmt, ergänze es im Profil oder tippe es hier wieder ein.",
     "resumatch.review.cl.langNote":

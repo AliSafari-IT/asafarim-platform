@@ -6,7 +6,8 @@ import { CoverLetterProviderError } from "../tailoring/ai/coverLetter/provider";
 import { TailorProviderError } from "../tailoring/ai/provider";
 import { JobFetchProviderError } from "../tailoring/jobFetchAi/provider";
 import { JobMetaProviderError } from "../tailoring/jobMetaAi/provider";
-import { AiProviderError } from "./providerError";
+import { AiProviderError, withHttpStatus } from "./providerError";
+import { errorCodeOf } from "./callOutcome";
 
 const domainErrors = [
   ExtractionProviderError,
@@ -31,4 +32,13 @@ describe("domain provider errors (issue #515)", () => {
       expect(new ErrorClass("bad request", false).retryable).toBe(false);
     }
   );
+});
+
+describe("withHttpStatus", () => {
+  it("sets an http_<status> code that errorCodeOf reports instead of the class name", () => {
+    const error = withHttpStatus(new CoverLetterProviderError("OpenAI cover-letter call failed: 404 …", false), 404);
+    expect(error).toBeInstanceOf(CoverLetterProviderError);
+    expect(errorCodeOf(error)).toBe("http_404");
+    expect(errorCodeOf(new CoverLetterProviderError("x"))).toBe("CoverLetterProviderError");
+  });
 });

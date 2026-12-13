@@ -1,6 +1,7 @@
 import { anthropicMeta, withBilledUsage } from "../../../costs/providerMeta";
 import type { TailorProvider, TailorProviderCall, TailorProviderOutput } from "../provider";
 import { TailorProviderError } from "../provider";
+import { withHttpStatus } from "../../../ai/providerError";
 import { parseTailorSuggestions } from "../schema";
 
 /**
@@ -75,9 +76,9 @@ export class AnthropicTailorProvider implements TailorProvider {
     if (!response.ok) {
       const retryable = response.status === 429 || response.status >= 500;
       const body = await response.text().catch(() => "");
-      throw new TailorProviderError(
-        `Anthropic tailoring call failed: ${response.status} ${body.slice(0, 200)}`,
-        retryable,
+      throw withHttpStatus(
+        new TailorProviderError(`Anthropic tailoring call failed: ${response.status} ${body.slice(0, 200)}`, retryable),
+        response.status,
       );
     }
 
