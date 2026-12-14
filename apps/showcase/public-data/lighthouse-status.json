@@ -1,11 +1,11 @@
 {
-  "measuredAt": "2026-12-13T19:07:59.612Z",
+  "measuredAt": "2026-12-14T20:56:28.479Z",
   "method": "Lighthouse CI (treosh/lighthouse-ci-action) against the deployed showcase, on a schedule.",
   "results": [
     {
       "url": "https://showcase.asafarim.com/",
       "accessibility": 100,
-      "performance": 84
+      "performance": 99
     },
     {
       "url": "https://showcase.asafarim.com/proof",
