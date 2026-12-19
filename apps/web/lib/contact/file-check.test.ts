@@ -1,3 +1,4 @@
+import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { checkFileContent, sanitizeFileName } from "./file-check";
 
@@ -59,6 +60,41 @@ describe("checkFileContent: PDF", () => {
     expect(
       checkFileContent("a.pdf", pdf("/OpenAction << /S /JavaScript /JS (x) >>"))
         .ok
+    ).toBe(false));
+  it.each(["/Movie", "/Sound", "/Rendition"])(
+    "rejects a media action %s in an /OpenAction",
+    (name) =>
+      expect(
+        checkFileContent("a.pdf", pdf(`/OpenAction << /S ${name} >>`)).ok
+      ).toBe(false)
+  );
+  const objStm = (inner: string, dict = "/Filter /FlateDecode") => {
+    const data = dict.includes("Flate")
+      ? deflateSync(Buffer.from(inner))
+      : Buffer.from(inner);
+    return Buffer.concat([
+      Buffer.from(
+        `%PDF-1.5\n1 0 obj\n<< /Type /Catalog /OpenAction 5 0 R >>\nendobj\n` +
+          `2 0 obj\n<< /Type /ObjStm /N 1 /First 4 ${dict} /Length ${data.length} >>\nstream\n`
+      ),
+      data,
+      Buffer.from(`\nendstream\nendobj\ntrailer\n<<>>\n%%EOF\n`),
+    ]);
+  };
+  it("finds a script action hidden in a compressed object stream", () =>
+    expect(
+      checkFileContent("a.pdf", objStm("5 0 << /S /JavaScript /JS (x) >>")).ok
+    ).toBe(false));
+  it("accepts a compressed object stream holding only a page destination", () =>
+    expect(checkFileContent("a.pdf", objStm("5 0 [3 0 R /Fit]")).ok).toBe(
+      true
+    ));
+  it("refuses an object stream it cannot decode", () =>
+    expect(
+      checkFileContent(
+        "a.pdf",
+        objStm("5 0 [3 0 R /Fit]", "/Filter /LZWDecode")
+      ).ok
     ).toBe(false));
   it("sees through #XX name escapes", () =>
     expect(checkFileContent("a.pdf", pdf("/J#61vaScript 1 0 R")).ok).toBe(

@@ -39,7 +39,7 @@ describe("notification e-mail", () => {
     expect(html).toContain("(attached)");
     expect(html).not.toContain("javascript:");
     expect(text).toContain("b.pdf (30.0 MB, not attached)");
-    expect(text).toContain("too large for e-mail");
+    expect(text).toContain("Some files are not attached");
   });
   it("escapeHtml and headerLine", () => {
     expect(escapeHtml(`<a href="x">&'`)).toBe(

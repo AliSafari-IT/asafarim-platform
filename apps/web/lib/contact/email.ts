@@ -52,7 +52,7 @@ export function buildNotification({
 }: NotificationInput) {
   const notAttached = files.filter((f) => !f.attached).length;
   const note = notAttached
-    ? `${notAttached === files.length ? "The files are" : "Some files are"} too large for e-mail: download them with the link (sign in as an admin).`
+    ? `${notAttached === files.length ? "The files are" : "Some files are"} not attached to this e-mail: download them with the links (sign in as an admin).`
     : "";
   const list = files
     .map((f) => {

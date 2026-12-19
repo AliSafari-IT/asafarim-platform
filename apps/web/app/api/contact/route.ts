@@ -23,10 +23,11 @@ import { createScanner } from "../../../lib/contact/scanner";
 export const runtime = "nodejs";
 
 /**
- * Raw bytes attached to one notification. Base64 grows them by a third, so 18 MB stays under
- * the 25 MB most mailboxes (Gmail included) accept; larger files go as a download link only.
+ * Raw bytes attached to one notification. Base64 and its line breaks grow them by about 37%,
+ * so 15 MiB comes to about 21.5 MB, leaving room under a 25 MB limit (Gmail's) for the rest
+ * of the message. Larger files go as a download link only.
  */
-const MAX_EMAIL_ATTACH_BYTES = 18 * 1024 * 1024;
+const MAX_EMAIL_ATTACH_BYTES = 15 * 1024 * 1024;
 
 /** Strip tags to a plain-text approximation for previews + the email fallback. */
 function htmlToText(html: string): string {
@@ -275,10 +276,13 @@ export async function POST(request: Request) {
       "https://asafarim.com"
     ).replace(/\/+$/, "");
     let budget = MAX_EMAIL_ATTACH_BYTES;
-    const plan = stored.map((s, i) => {
+    const plan = stored.map((s) => {
       const attached = attachAllowed && s.sizeBytes <= budget;
       if (attached) budget -= s.sizeBytes;
-      const id = created.attachments[i]?.id;
+      // Matched by storage key: the database does not promise the creation order.
+      const id = created.attachments.find(
+        (a) => a.storageKey === s.storageKey
+      )?.id;
       return {
         file: s,
         attached,
