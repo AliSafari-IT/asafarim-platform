@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import localFont from "next/font/local";
 import { site } from "../content/site";
 import {
   resolveLocaleFromCookie,
@@ -37,27 +36,7 @@ import {
   Terminal,
 } from "./_home/icons";
 import styles from "./page.module.css";
-
-// Self-hosted from @fontsource-variable/* rather than next/font/google, which
-// downloads from Google at build time — a failed fetch on a CI runner broke a
-// production deploy. One variable-weight Latin file per family covers every
-// weight used here; next/font/local keeps the same CSS-variable API,
-// preloading and fallback-metric tuning.
-const syne = localFont({
-  src: "../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
-  weight: "400 800",
-  variable: "--font-syne",
-});
-const grotesk = localFont({
-  src: "../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
-  weight: "300 700",
-  variable: "--font-grotesk",
-});
-const inter = localFont({
-  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
-  weight: "100 900",
-  variable: "--font-inter",
-});
+import { studioFontVars } from "./_studio/fonts";
 
 export const metadata: Metadata = {
   title: site.title,
@@ -138,7 +117,7 @@ export default async function HomePage() {
   return (
     <div
       data-home-fullbleed
-      className={`${styles.home} ${syne.variable} ${grotesk.variable} ${inter.variable}`}
+      className={`${styles.home} ${studioFontVars}`}
     >
       <HomeEffects />
 
@@ -175,7 +154,7 @@ export default async function HomePage() {
               <a href="#hire" className={styles.btnPrimary}>
                 {t("web.home.hero.ctaPrimary")} <Handshake size={16} />
               </a>
-              <a href="/projects" className={styles.btnGhost}>
+              <a href="/work" className={styles.btnGhost}>
                 {t("web.home.hero.ctaSecondary")} <ArrowUpRight size={16} />
               </a>
             </div>
@@ -217,7 +196,7 @@ export default async function HomePage() {
                 </span>
                 <ArrowUpRight size={14} />
               </a>
-              <a href="/projects" className={styles.heroProject}>
+              <a href="/work#wall" className={styles.heroProject}>
                 <span>
                   <strong>Vionto</strong> — {t("web.home.heroCard.projectVionto")}
                 </span>
