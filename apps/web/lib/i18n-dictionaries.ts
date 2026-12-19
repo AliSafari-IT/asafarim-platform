@@ -125,6 +125,45 @@ const webDictionaries: Dictionaries = {
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "All my open-source code, packages and experiments.",
+    "web.home.apps.kicker": "Apps",
+    "web.home.apps.heading1": "Everything I've",
+    "web.home.apps.heading2": "shipped, live.",
+    "web.home.apps.body":
+      "Every app I run today, at its own address. Some have outgrown asafarim.com and moved to a domain of their own.",
+    "web.home.apps.ownDomain": "Own domain",
+    "web.home.apps.platform": "On asafarim.com",
+    "web.home.apps.rffm.desc":
+      "River flow and flood modelling around the WetSpa model: set up scenarios, run models and read flood maps.",
+    "web.home.apps.testora.desc":
+      "End-to-end tests that run against ASafariM apps the way a real user would.",
+    "web.home.apps.os.desc":
+      "A base platform that apps plug into for sign-in, permissions, routing, events and monitoring.",
+    "web.home.apps.knowledge.desc":
+      "Write, learn and share technical knowledge.",
+    "web.home.apps.devtools.desc":
+      "Live demos, documentation and install instructions for every @asafarim npm package.",
+    "web.home.apps.breinhap.desc":
+      "Learning in small bites: a calm study companion for secondary-school students.",
+    "web.home.apps.igsPharma.desc":
+      "Belgian online pharmacy, with a back office for the pharmacy team.",
+    "web.home.apps.hub.desc":
+      "One sign-in for every ASafariM app: launch apps and manage your profile.",
+    "web.home.apps.vionto.desc":
+      "AI photo-to-story studio that turns your photos into narrated videos.",
+    "web.home.apps.timelineai.desc":
+      "Describe your events once and render them as a timeline, roadmap, Gantt or calendar.",
+    "web.home.apps.edumatch.desc":
+      "A learning assistant that helps students where they struggle and books a tutor when it's worth it.",
+    "web.home.apps.tasksai.desc":
+      "AI-native task execution: capture, triage and plan work with a copilot you review.",
+    "web.home.apps.resumatch.desc":
+      "Tailor your CV to a job posting with AI, without inventing a single fact.",
+    "web.home.apps.appbuilder.desc":
+      "Describe a business application, refine its spec with AI and publish a release.",
+    "web.home.apps.showcase.desc":
+      "A public gallery of working software demos and case studies.",
+    "web.home.apps.labs.desc":
+      "The experimental workbench: try out what's being explored next.",
     "web.home.newsletter.kicker": "For developers & founders",
     "web.home.newsletter.heading": "Free code. Honest notes.",
     "web.home.newsletter.body":
@@ -266,6 +305,45 @@ const webDictionaries: Dictionaries = {
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "Al mijn open-source code, pakketten en experimenten.",
+    "web.home.apps.kicker": "Apps",
+    "web.home.apps.heading1": "Alles wat ik",
+    "web.home.apps.heading2": "live heb staan.",
+    "web.home.apps.body":
+      "Elke app die ik vandaag draai, op zijn eigen adres. Sommige zijn asafarim.com ontgroeid en hebben nu een eigen domein.",
+    "web.home.apps.ownDomain": "Eigen domein",
+    "web.home.apps.platform": "Op asafarim.com",
+    "web.home.apps.rffm.desc":
+      "Rivierafvoer- en overstromingsmodellering rond het WetSpa-model: scenario's opzetten, modellen draaien en overstromingskaarten lezen.",
+    "web.home.apps.testora.desc":
+      "End-to-end tests die ASafariM-apps gebruiken zoals een echte gebruiker dat doet.",
+    "web.home.apps.os.desc":
+      "Een basisplatform waarop apps aansluiten voor aanmelden, rechten, routing, events en monitoring.",
+    "web.home.apps.knowledge.desc":
+      "Technische kennis schrijven, leren en delen.",
+    "web.home.apps.devtools.desc":
+      "Live demo's, documentatie en installatie-instructies voor elk @asafarim npm-pakket.",
+    "web.home.apps.breinhap.desc":
+      "Leren in kleine happen: een rustige studiehulp voor leerlingen in het middelbaar.",
+    "web.home.apps.igsPharma.desc":
+      "Belgische online apotheek, met een back-office voor het apotheekteam.",
+    "web.home.apps.hub.desc":
+      "Eén aanmelding voor elke ASafariM-app: apps openen en je profiel beheren.",
+    "web.home.apps.vionto.desc":
+      "AI-studio die je foto's omzet in verhalen als ingesproken video's.",
+    "web.home.apps.timelineai.desc":
+      "Beschrijf je gebeurtenissen één keer en toon ze als tijdlijn, roadmap, Gantt of kalender.",
+    "web.home.apps.edumatch.desc":
+      "Een leerassistent die leerlingen helpt waar ze vastlopen en een bijlesgever boekt als dat loont.",
+    "web.home.apps.tasksai.desc":
+      "AI-native taakuitvoering: werk vastleggen, sorteren en plannen met een copilot die jij nakijkt.",
+    "web.home.apps.resumatch.desc":
+      "Stem je cv met AI af op een vacature, zonder één feit te verzinnen.",
+    "web.home.apps.appbuilder.desc":
+      "Beschrijf een bedrijfsapplicatie, verfijn de specificatie met AI en publiceer een release.",
+    "web.home.apps.showcase.desc":
+      "Een publieke galerij van werkende softwaredemo's en case studies.",
+    "web.home.apps.labs.desc":
+      "De experimentele werkplaats: probeer uit wat er als volgende verkend wordt.",
     "web.home.newsletter.kicker": "Voor developers & founders",
     "web.home.newsletter.heading": "Gratis code. Eerlijke notities.",
     "web.home.newsletter.body":
@@ -407,6 +485,45 @@ const webDictionaries: Dictionaries = {
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "Tout mon code open source, packages et expérimentations.",
+    "web.home.apps.kicker": "Apps",
+    "web.home.apps.heading1": "Tout ce que j'ai",
+    "web.home.apps.heading2": "mis en ligne.",
+    "web.home.apps.body":
+      "Chaque app que je fais tourner aujourd'hui, à sa propre adresse. Certaines ont quitté asafarim.com pour un domaine à elles.",
+    "web.home.apps.ownDomain": "Domaine propre",
+    "web.home.apps.platform": "Sur asafarim.com",
+    "web.home.apps.rffm.desc":
+      "Modélisation des débits de rivière et des inondations autour du modèle WetSpa : scénarios, simulations et cartes d'inondation.",
+    "web.home.apps.testora.desc":
+      "Des tests de bout en bout qui utilisent les apps ASafariM comme un vrai utilisateur.",
+    "web.home.apps.os.desc":
+      "Une plateforme de base sur laquelle les apps se branchent pour la connexion, les droits, le routage, les événements et la supervision.",
+    "web.home.apps.knowledge.desc":
+      "Écrire, apprendre et partager des connaissances techniques.",
+    "web.home.apps.devtools.desc":
+      "Démos en direct, documentation et instructions d'installation pour chaque package npm @asafarim.",
+    "web.home.apps.breinhap.desc":
+      "Apprendre par petites bouchées : un compagnon d'étude calme pour les élèves du secondaire.",
+    "web.home.apps.igsPharma.desc":
+      "Pharmacie en ligne belge, avec un back-office pour l'équipe de la pharmacie.",
+    "web.home.apps.hub.desc":
+      "Une seule connexion pour toutes les apps ASafariM : lancez les apps et gérez votre profil.",
+    "web.home.apps.vionto.desc":
+      "Studio IA qui transforme vos photos en histoires racontées en vidéo.",
+    "web.home.apps.timelineai.desc":
+      "Décrivez vos événements une fois et affichez-les en frise, feuille de route, Gantt ou calendrier.",
+    "web.home.apps.edumatch.desc":
+      "Un assistant d'apprentissage qui aide l'élève là où il bloque et réserve un tuteur quand cela en vaut la peine.",
+    "web.home.apps.tasksai.desc":
+      "Exécution des tâches pensée pour l'IA : capturer, trier et planifier avec un copilote que vous validez.",
+    "web.home.apps.resumatch.desc":
+      "Adaptez votre CV à une offre d'emploi avec l'IA, sans inventer un seul fait.",
+    "web.home.apps.appbuilder.desc":
+      "Décrivez une application métier, affinez sa spécification avec l'IA et publiez une version.",
+    "web.home.apps.showcase.desc":
+      "Une galerie publique de démos logicielles fonctionnelles et d'études de cas.",
+    "web.home.apps.labs.desc":
+      "L'atelier expérimental : essayez ce qui est exploré ensuite.",
     "web.home.newsletter.kicker": "Pour développeurs & fondateurs",
     "web.home.newsletter.heading": "Code gratuit. Notes honnêtes.",
     "web.home.newsletter.body":
@@ -547,6 +664,45 @@ const webDictionaries: Dictionaries = {
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "All mein Open-Source-Code, Pakete und Experimente.",
+    "web.home.apps.kicker": "Apps",
+    "web.home.apps.heading1": "Alles, was ich",
+    "web.home.apps.heading2": "live betreibe.",
+    "web.home.apps.body":
+      "Jede App, die ich heute betreibe, unter ihrer eigenen Adresse. Einige sind asafarim.com entwachsen und haben jetzt eine eigene Domain.",
+    "web.home.apps.ownDomain": "Eigene Domain",
+    "web.home.apps.platform": "Auf asafarim.com",
+    "web.home.apps.rffm.desc":
+      "Abfluss- und Hochwassermodellierung rund um das WetSpa-Modell: Szenarien anlegen, Modelle rechnen und Überflutungskarten lesen.",
+    "web.home.apps.testora.desc":
+      "End-to-End-Tests, die ASafariM-Apps so nutzen wie echte Nutzer.",
+    "web.home.apps.os.desc":
+      "Eine Basisplattform, an die Apps für Anmeldung, Berechtigungen, Routing, Events und Monitoring andocken.",
+    "web.home.apps.knowledge.desc":
+      "Technisches Wissen schreiben, lernen und teilen.",
+    "web.home.apps.devtools.desc":
+      "Live-Demos, Dokumentation und Installationsanleitungen für jedes @asafarim-npm-Paket.",
+    "web.home.apps.breinhap.desc":
+      "Lernen in kleinen Happen: ein ruhiger Lernbegleiter für Schülerinnen und Schüler der Sekundarstufe.",
+    "web.home.apps.igsPharma.desc":
+      "Belgische Online-Apotheke mit einem Backoffice für das Apothekenteam.",
+    "web.home.apps.hub.desc":
+      "Eine Anmeldung für alle ASafariM-Apps: Apps starten und das Profil verwalten.",
+    "web.home.apps.vionto.desc":
+      "KI-Studio, das deine Fotos in vertonte Video-Geschichten verwandelt.",
+    "web.home.apps.timelineai.desc":
+      "Beschreibe deine Ereignisse einmal und zeige sie als Zeitleiste, Roadmap, Gantt oder Kalender.",
+    "web.home.apps.edumatch.desc":
+      "Ein Lernassistent, der dort hilft, wo es hakt, und Nachhilfe bucht, wenn es sich lohnt.",
+    "web.home.apps.tasksai.desc":
+      "KI-native Aufgabenerledigung: Arbeit erfassen, sortieren und planen mit einem Copiloten, den du prüfst.",
+    "web.home.apps.resumatch.desc":
+      "Passe deinen Lebenslauf mit KI an eine Stellenanzeige an, ohne eine einzige Tatsache zu erfinden.",
+    "web.home.apps.appbuilder.desc":
+      "Beschreibe eine Geschäftsanwendung, verfeinere die Spezifikation mit KI und veröffentliche ein Release.",
+    "web.home.apps.showcase.desc":
+      "Eine öffentliche Galerie funktionierender Software-Demos und Fallstudien.",
+    "web.home.apps.labs.desc":
+      "Die Experimentierwerkstatt: probiere aus, was als Nächstes erkundet wird.",
     "web.home.newsletter.kicker": "Für Entwickler & Gründer",
     "web.home.newsletter.heading": "Freier Code. Ehrliche Notizen.",
     "web.home.newsletter.body":
@@ -688,6 +844,45 @@ const webDictionaries: Dictionaries = {
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "All my open-source code, packages and experiments.",
+    "web.home.apps.kicker": "Apps",
+    "web.home.apps.heading1": "Everything I've",
+    "web.home.apps.heading2": "shipped, live.",
+    "web.home.apps.body":
+      "Every app I run today, at its own address. Some have outgrown asafarim.com and moved to a domain of their own.",
+    "web.home.apps.ownDomain": "Own domain",
+    "web.home.apps.platform": "On asafarim.com",
+    "web.home.apps.rffm.desc":
+      "River flow and flood modelling around the WetSpa model: set up scenarios, run models and read flood maps.",
+    "web.home.apps.testora.desc":
+      "End-to-end tests that run against ASafariM apps the way a real user would.",
+    "web.home.apps.os.desc":
+      "A base platform that apps plug into for sign-in, permissions, routing, events and monitoring.",
+    "web.home.apps.knowledge.desc":
+      "Write, learn and share technical knowledge.",
+    "web.home.apps.devtools.desc":
+      "Live demos, documentation and install instructions for every @asafarim npm package.",
+    "web.home.apps.breinhap.desc":
+      "Learning in small bites: a calm study companion for secondary-school students.",
+    "web.home.apps.igsPharma.desc":
+      "Belgian online pharmacy, with a back office for the pharmacy team.",
+    "web.home.apps.hub.desc":
+      "One sign-in for every ASafariM app: launch apps and manage your profile.",
+    "web.home.apps.vionto.desc":
+      "AI photo-to-story studio that turns your photos into narrated videos.",
+    "web.home.apps.timelineai.desc":
+      "Describe your events once and render them as a timeline, roadmap, Gantt or calendar.",
+    "web.home.apps.edumatch.desc":
+      "A learning assistant that helps students where they struggle and books a tutor when it's worth it.",
+    "web.home.apps.tasksai.desc":
+      "AI-native task execution: capture, triage and plan work with a copilot you review.",
+    "web.home.apps.resumatch.desc":
+      "Tailor your CV to a job posting with AI, without inventing a single fact.",
+    "web.home.apps.appbuilder.desc":
+      "Describe a business application, refine its spec with AI and publish a release.",
+    "web.home.apps.showcase.desc":
+      "A public gallery of working software demos and case studies.",
+    "web.home.apps.labs.desc":
+      "The experimental workbench: try out what's being explored next.",
     "web.home.newsletter.kicker": "For developers & founders",
     "web.home.newsletter.heading": "Free code. Honest notes.",
     "web.home.newsletter.body":
