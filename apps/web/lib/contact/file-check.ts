@@ -40,12 +40,16 @@ const startsWith = (bytes: Buffer, ...sig: number[]): boolean =>
 
 // ---------------------------------------------------------------- PDF
 
-/** Names that make a PDF do something on its own, or hide a payload inside it. */
+/**
+ * Names that make a PDF do something on its own, or hide a payload inside it. /OpenAction is
+ * not listed: most publisher and Word PDFs use it only to open at a page or zoom. What it
+ * could point to that is dangerous (/JavaScript, /JS, /Launch, /SubmitForm, /GoToR...) is
+ * rejected by its own name below, wherever it appears.
+ */
 const PDF_ACTIVE = [
   "JavaScript",
   "JS",
   "Launch",
-  "OpenAction",
   "AA",
   "EmbeddedFile",
   "EmbeddedFiles",

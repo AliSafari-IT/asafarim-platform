@@ -44,7 +44,6 @@ describe("checkFileContent: PDF", () => {
   it.each([
     "/JavaScript",
     "/JS (app.alert(1))",
-    "/OpenAction 5 0 R",
     "/Launch",
     "/EmbeddedFile",
     "/AA << >>",
@@ -52,6 +51,15 @@ describe("checkFileContent: PDF", () => {
   ])("rejects active content %s", (body) =>
     expect(checkFileContent("a.pdf", pdf(body)).ok).toBe(false)
   );
+  it("accepts an /OpenAction that only opens at a page", () =>
+    expect(
+      checkFileContent("a.pdf", pdf("/OpenAction [3 0 R /XYZ null null 0]")).ok
+    ).toBe(true));
+  it("still rejects an /OpenAction that runs a script", () =>
+    expect(
+      checkFileContent("a.pdf", pdf("/OpenAction << /S /JavaScript /JS (x) >>"))
+        .ok
+    ).toBe(false));
   it("sees through #XX name escapes", () =>
     expect(checkFileContent("a.pdf", pdf("/J#61vaScript 1 0 R")).ok).toBe(
       false
