@@ -313,10 +313,10 @@
       "kind": "app",
       "folder": "apps/web",
       "description": "Public ASafariM Digital website (asafarim.com)",
-      "sha": "a2cdc5d7",
-      "date": "2026-11-29",
+      "sha": "cf14c3bf",
+      "date": "2026-12-19",
       "since": "2026-07-04",
-      "commits": 94,
+      "commits": 95,
       "dependents": 0
     },
     {
