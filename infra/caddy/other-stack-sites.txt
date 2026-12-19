@@ -10,3 +10,6 @@ www.asafarim.site
 igs-pharma.be
 www.igs-pharma.be
 platform.igs-pharma.be
+# rffm.cloud, the RFFM stack's own site file (sites.local/rffm.caddy; repo AliSafari-IT/rffm-frontend-ui).
+rffm.cloud
+www.rffm.cloud
