@@ -85,6 +85,17 @@ describe("checkFileContent: PDF", () => {
     expect(
       checkFileContent("a.pdf", objStm("5 0 << /S /JavaScript /JS (x) >>")).ok
     ).toBe(false));
+  it.each([
+    "/Type % a comment\n /ObjStm /N 1 /First 4 /Filter /FlateDecode",
+    "/N 1 /First 4 /Filter /FlateDecode",
+  ])("finds it when the stream is marked %j", (dict) => {
+    const bytes = objStm("5 0 << /S /JavaScript /JS (x) >>")
+      .toString("latin1")
+      .replace("/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode", dict);
+    expect(checkFileContent("a.pdf", Buffer.from(bytes, "latin1")).ok).toBe(
+      false
+    );
+  });
   it("accepts a compressed object stream holding only a page destination", () =>
     expect(checkFileContent("a.pdf", objStm("5 0 [3 0 R /Fit]")).ok).toBe(
       true

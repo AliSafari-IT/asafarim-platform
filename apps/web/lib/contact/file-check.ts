@@ -97,7 +97,9 @@ function objectStreamTexts(raw: string): string[] | { reason: string } {
       : raw.indexOf("endstream", start);
     if (end < start || end > raw.length) return { reason: "malformed stream" };
     header.lastIndex = end;
-    if (!/\/Type\s*\/ObjStm\b/.test(dict)) continue;
+    // Not "/Type /ObjStm" as a pair: a comment may sit between the names, and a lenient
+    // reader parses an object stream without /Type at all. It cannot without /First.
+    if (!/\/(ObjStm|First)(?![A-Za-z0-9])/.test(dict)) continue;
 
     const data = Buffer.from(raw.slice(start, end), "latin1");
     const filters = [...dict.matchAll(/\/(\w+Decode)\b/g)].map((f) => f[1]);
