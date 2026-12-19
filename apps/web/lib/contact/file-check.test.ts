@@ -105,6 +105,7 @@ describe("checkFileContent: PDF", () => {
   it.each([
     "/Filter 9 0 R",
     "/Filter [/FlateDecode /ASCIIHexDecode]",
+    "/Filter /Fl",
     "/Filter /FlateDecode /DecodeParms << /Predictor 12 >>",
     "/F (x.bin)",
   ])("refuses an object stream with %s", (dict) =>
@@ -112,6 +113,24 @@ describe("checkFileContent: PDF", () => {
       checkFileContent("a.pdf", objStm("5 0 << /S /JavaScript >>", dict, true))
         .ok
     ).toBe(false)
+  );
+  it.each(["/Filter [/FlateDecode 9 0 R]", "/Filter [/FlateDecode /AHx]"])(
+    "refuses a hex-in-flate chain written as %s",
+    (dict) => {
+      // one inflate yields only hex digits: the action shows up after the second filter
+      const hex = Buffer.from("5 0 << /S /JavaScript /JS (x) >>").toString(
+        "hex"
+      );
+      const data = deflateSync(Buffer.from(`${hex}>`));
+      const bytes = Buffer.concat([
+        Buffer.from(
+          `%PDF-1.5\n2 0 obj\n<< /Type /ObjStm /N 1 /First 4 ${dict} /Length ${data.length} >>\nstream\n`
+        ),
+        data,
+        Buffer.from(`\nendstream\nendobj\ntrailer\n<<>>\n%%EOF\n`),
+      ]);
+      expect(checkFileContent("a.pdf", bytes).ok).toBe(false);
+    }
   );
   it("still reads /Filter [/FlateDecode]", () =>
     expect(

@@ -116,7 +116,10 @@ function objectStreamTexts(raw: string): string[] | { reason: string } {
       filterKeys.length !== 1 ||
       filterKeys[0] !== "/Filter" ||
       decodeNames.length !== 1 ||
-      !/\/Filter\s*(?:\[\s*)?\/FlateDecode(?:\s*\])?(?![A-Za-z0-9])/.test(dict)
+      // exactly "/FlateDecode" or "[/FlateDecode]": nothing may follow inside the array
+      !/\/Filter\s*(?:\/FlateDecode(?![A-Za-z0-9#])|\[\s*\/FlateDecode\s*\])/.test(
+        dict
+      )
     )
       return { reason: "compressed objects it cannot check" };
     try {
