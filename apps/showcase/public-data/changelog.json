@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-19",
+    "title": "Web: list every live app on the home page",
+    "sha": "e80f1f6e",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/e80f1f6e"
+  },
+  {
     "date": "2026-12-13",
     "title": "Igs: deploy the same release to QA after every staging deploy",
     "sha": "9246b54c",
@@ -112,11 +118,5 @@
     "title": "Resumatch: applied, responses and cover letters in the Tailor activity chart (0.6.4)",
     "sha": "be432de0",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/be432de0"
-  },
-  {
-    "date": "2026-11-24",
-    "title": "Resumatch: send an application to up to 3 recipients (0.6.4)",
-    "sha": "9c40774f",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/9c40774f"
   }
 ]
