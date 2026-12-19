@@ -22,6 +22,13 @@ import { createScanner } from "../../../lib/contact/scanner";
 
 export const runtime = "nodejs";
 
+/**
+ * Raw bytes attached to one notification. Base64 and its line breaks grow them by about 37%,
+ * so 15 MiB comes to about 21.5 MB, leaving room under a 25 MB limit (Gmail's) for the rest
+ * of the message. Larger files go as a download link only.
+ */
+const MAX_EMAIL_ATTACH_BYTES = 15 * 1024 * 1024;
+
 /** Strip tags to a plain-text approximation for previews + the email fallback. */
 function htmlToText(html: string): string {
   return html
@@ -256,23 +263,50 @@ export async function POST(request: Request) {
     include: { attachments: true },
   });
 
-  // 3. Notify the site owner. The text is escaped and plain; the files stay in the inbox
-  // unless CONTACT_EMAIL_ATTACH=true (they have been scanned, but a mailbox is the one place
-  // a scanner miss would land on a person).
+  // 3. Notify the site owner. The text is escaped and plain. The scanned files are attached
+  // while they fit the e-mail budget (CONTACT_EMAIL_ATTACH=false turns that off); every file
+  // also gets a download link that needs an admin sign-in, so a large one is never lost.
   let emailSent = false;
   try {
     const { transporter, from, bcc } = await createTransport();
-    const attach = process.env.CONTACT_EMAIL_ATTACH === "true";
+    const attachAllowed = process.env.CONTACT_EMAIL_ATTACH !== "false";
+    const baseUrl = (
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.NEXT_PUBLIC_WEB_URL ||
+      "https://asafarim.com"
+    ).replace(/\/+$/, "");
+    let budget = MAX_EMAIL_ATTACH_BYTES;
+    const plan = stored.map((s) => {
+      const attached = attachAllowed && s.sizeBytes <= budget;
+      if (attached) budget -= s.sizeBytes;
+      // Matched by storage key: the database does not promise the creation order.
+      const id = created.attachments.find(
+        (a) => a.storageKey === s.storageKey
+      )?.id;
+      return {
+        file: s,
+        attached,
+        url: id ? `${baseUrl}/api/contact/attachments/${id}` : undefined,
+      };
+    });
     const { text, html } = buildNotification({
       name,
       email,
       bodyText,
-      files: stored.map((s) => ({
-        fileName: s.fileName,
-        sizeBytes: s.sizeBytes,
+      files: plan.map((p) => ({
+        fileName: p.file.fileName,
+        sizeBytes: p.file.sizeBytes,
+        attached: p.attached,
+        url: p.url,
       })),
-      attached: attach,
     });
+    const attachments = plan
+      .filter((p) => p.attached)
+      .map((p) => ({
+        filename: p.file.fileName,
+        content: p.file.buffer,
+        contentType: p.file.contentType,
+      }));
     await transporter.sendMail({
       from,
       to: site.contact.email,
@@ -281,17 +315,21 @@ export async function POST(request: Request) {
       subject: subject ? `Contact: ${subject}` : `Contact message from ${name}`,
       text,
       html,
-      attachments: attach
-        ? stored.map((s) => ({
-            filename: s.fileName,
-            content: s.buffer,
-            contentType: s.contentType,
-          }))
-        : undefined,
+      attachments: attachments.length ? attachments : undefined,
     });
     emailSent = true;
-  } catch {
+  } catch (err) {
     // Delivery is best-effort — the message is already safely in the inbox.
+    console.warn(
+      JSON.stringify({
+        app: "web",
+        level: "warn",
+        msg: "contact.email.failed",
+        userId,
+        messageId: created.id,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
   }
 
   if (emailSent) {

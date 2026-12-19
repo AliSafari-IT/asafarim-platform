@@ -7,6 +7,8 @@
  * Pure functions on a Buffer, so they are unit-tested without a server.
  */
 
+import { inflateSync } from "node:zlib";
+
 export type FileCheck = { ok: true } | { ok: false; reason: string };
 
 const ok: FileCheck = { ok: true };
@@ -40,12 +42,20 @@ const startsWith = (bytes: Buffer, ...sig: number[]): boolean =>
 
 // ---------------------------------------------------------------- PDF
 
-/** Names that make a PDF do something on its own, or hide a payload inside it. */
+/**
+ * Names that make a PDF do something on its own, or hide a payload inside it. /OpenAction is
+ * not listed: most publisher and Word PDFs use it only to open at a page or zoom. What it
+ * could point to that is dangerous (/JavaScript, /JS, /Launch, /SubmitForm, /GoToR, media
+ * actions...) is rejected by its own name below, in the plain file and inside its
+ * compressed object streams alike.
+ */
 const PDF_ACTIVE = [
   "JavaScript",
   "JS",
   "Launch",
-  "OpenAction",
+  "Movie",
+  "Sound",
+  "Rendition",
   "AA",
   "EmbeddedFile",
   "EmbeddedFiles",
@@ -64,16 +74,79 @@ const decodeNameEscapes = (text: string): string =>
     String.fromCharCode(parseInt(hex, 16))
   );
 
+/** Inflated bytes allowed across all object streams of one PDF (a zip-bomb bound). */
+const PDF_OBJSTM_MAX_BYTES = 64 * 1024 * 1024;
+
+/**
+ * The decoded text of every compressed object stream (/Type /ObjStm). Since PDF 1.5 the
+ * dictionaries of a file, its actions included, can sit inside these, out of sight of a
+ * scan of the raw bytes. A stream that cannot be decoded is a reason to refuse the file:
+ * what cannot be read cannot be called clean.
+ */
+function objectStreamTexts(raw: string): string[] | { reason: string } {
+  const texts: string[] = [];
+  let budget = PDF_OBJSTM_MAX_BYTES;
+  const header = /\d+\s+\d+\s+obj\b([\s\S]*?)\bstream(\r\n|\n|\r)/g;
+  let m: RegExpExecArray | null;
+  while ((m = header.exec(raw))) {
+    const dict = decodeNameEscapes(m[1] ?? "");
+    const start = m.index + m[0].length;
+    const length = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dict)?.[1];
+    const end = length
+      ? start + Number(length)
+      : raw.indexOf("endstream", start);
+    if (end < start || end > raw.length) return { reason: "malformed stream" };
+    header.lastIndex = end;
+    // Not "/Type /ObjStm" as a pair: a comment may sit between the names, and a lenient
+    // reader parses an object stream without /Type at all. It cannot without /First.
+    if (!/\/(ObjStm|First)(?![A-Za-z0-9])/.test(dict)) continue;
+
+    const data = Buffer.from(raw.slice(start, end), "latin1");
+    // Only two forms are read: no filter at all, or one direct /FlateDecode. Anything else
+    // (an indirect "/Filter 9 0 R", a filter chain, parameters, external data) is refused,
+    // since the scan could not see what a reader would decode.
+    const filterKeys =
+      dict.match(/\/(Filter|DecodeParms|DP|F)(?![A-Za-z0-9])/g) ?? [];
+    if (filterKeys.length === 0) {
+      texts.push(data.toString("latin1"));
+      continue;
+    }
+    const decodeNames = dict.match(/\/\w+Decode(?![A-Za-z0-9])/g) ?? [];
+    if (
+      filterKeys.length !== 1 ||
+      filterKeys[0] !== "/Filter" ||
+      decodeNames.length !== 1 ||
+      // exactly "/FlateDecode" or "[/FlateDecode]": nothing may follow inside the array
+      !/\/Filter\s*(?:\/FlateDecode(?![A-Za-z0-9#])|\[\s*\/FlateDecode\s*\])/.test(
+        dict
+      )
+    )
+      return { reason: "compressed objects it cannot check" };
+    try {
+      const out = inflateSync(data, { maxOutputLength: budget });
+      budget -= out.length;
+      texts.push(out.toString("latin1"));
+    } catch {
+      return { reason: "compressed objects it cannot check" };
+    }
+  }
+  return texts;
+}
+
 export function checkPdf(bytes: Buffer): FileCheck {
   const head = bytes.subarray(0, 1024).toString("latin1");
   if (!head.includes("%PDF-")) return fail("not a PDF");
   if (!bytes.subarray(-2048).toString("latin1").includes("%%EOF"))
     return fail("truncated PDF");
-  const text = decodeNameEscapes(bytes.toString("latin1"));
-  for (const name of PDF_ACTIVE) {
-    // a name token ends at whitespace or a delimiter
-    if (new RegExp(`/${name}(?![A-Za-z0-9])`).test(text))
-      return fail(`PDF contains active content (/${name})`);
+  const raw = bytes.toString("latin1");
+  const streams = objectStreamTexts(raw);
+  if (!Array.isArray(streams)) return fail(`PDF has ${streams.reason}`);
+  for (const text of [raw, ...streams].map(decodeNameEscapes)) {
+    for (const name of PDF_ACTIVE) {
+      // a name token ends at whitespace or a delimiter
+      if (new RegExp(`/${name}(?![A-Za-z0-9])`).test(text))
+        return fail(`PDF contains active content (/${name})`);
+    }
   }
   return ok;
 }

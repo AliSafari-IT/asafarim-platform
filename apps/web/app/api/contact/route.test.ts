@@ -90,10 +90,22 @@ describe("POST /api/contact", () => {
     expect((await send([{ name: "a.pdf", bytes: PDF }])).status).toBe(403);
     expect(state.stored + state.created).toBe(0);
   });
-  it("accepts a clean PDF, stores it, and does not attach it to the e-mail", async () => {
+  it("accepts a clean PDF, stores it, and attaches it to the e-mail", async () => {
     expect((await send([{ name: "a.pdf", bytes: PDF }])).status).toBe(200);
     expect(state.stored).toBe(1);
-    expect(state.mails[0]!.attachments).toBeUndefined();
+    expect(state.mails[0]!.attachments).toEqual([
+      expect.objectContaining({ filename: "a.pdf" }),
+    ]);
+  });
+  it("sends only the link when CONTACT_EMAIL_ATTACH=false", async () => {
+    process.env.CONTACT_EMAIL_ATTACH = "false";
+    try {
+      expect((await send([{ name: "a.pdf", bytes: PDF }])).status).toBe(200);
+      expect(state.mails[0]!.attachments).toBeUndefined();
+      expect(state.mails[0]!.html).toContain("not attached");
+    } finally {
+      delete process.env.CONTACT_EMAIL_ATTACH;
+    }
   });
   it("rejects an infected file and stores and sends nothing", async () => {
     state.verdict = { outcome: "infected", scanner: "t", signature: "Eicar" };
