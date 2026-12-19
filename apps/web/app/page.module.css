@@ -909,6 +909,67 @@
   color: var(--muted);
 }
 
+/* ── Apps ──────────────────────────────────────────────────────── */
+.appsGroup + .appsGroup {
+  margin-top: 3rem;
+}
+.appsGroupHead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.appsGroupLabel {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+}
+.appsGroupRule {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.appsGrid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .appsGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .appsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.appsGrid > li {
+  display: flex;
+}
+.appCard {
+  flex: 1;
+  padding: 1.6rem;
+}
+.appHost {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  color: var(--grape);
+  overflow-wrap: anywhere;
+}
+.appName {
+  margin: 1rem 0 0.5rem;
+  font-family: var(--font-syne), "Syne", sans-serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
 /* ── Contact CTA ───────────────────────────────────────────────── */
 .cta {
   position: relative;

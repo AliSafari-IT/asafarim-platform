@@ -8,6 +8,12 @@ import {
 } from "@asafarim/shared-i18n/server";
 import webDictionaries from "../lib/i18n-dictionaries";
 import { hasListedTools } from "../lib/tools/catalogue";
+import {
+  HOME_APPS,
+  OWN_DOMAIN_APPS,
+  PLATFORM_APPS,
+  appHost,
+} from "../content/apps";
 import { HomeEffects } from "./_home/HomeEffects";
 import { AiBackdrop } from "./_home/AiBackdrop";
 import { NewsletterSignup } from "./_home/NewsletterSignup";
@@ -245,7 +251,7 @@ export default async function HomePage() {
           { n: 100, s: "+", label: t("web.home.stats.githubRepos"), cls: "" },
           { n: 100, s: "%", label: t("web.home.stats.freeOpen"), cls: styles.accentSky },
           { n: openSourcePackageNr, s: "+", label: t("web.home.stats.openSourcePackages"), cls: styles.accent },
-          { n: 4, s: "", label: t("web.home.stats.livePlatforms"), cls: styles.accentBlush },
+          { n: HOME_APPS.length, s: "", label: t("web.home.stats.livePlatforms"), cls: styles.accentBlush },
         ].map((stat) => (
           <div key={stat.label} data-reveal>
             <div
@@ -351,6 +357,56 @@ export default async function HomePage() {
             <Github size={16} /> {t("web.home.openSource.cta")}
           </a>
         </div>
+      </section>
+
+      {/* ── Apps ─────────────────────────────────────────────── */}
+      <section id="apps" className={styles.section}>
+        <div className={styles.aboutGrid} style={{ marginBottom: "3rem" }} data-reveal>
+          <div>
+            <span className={styles.kicker}>{t("web.home.apps.kicker")}</span>
+            <h2 className={`${styles.display} ${styles.h2}`}>
+              {t("web.home.apps.heading1")}
+              <br />
+              <span className={styles.strokeGrape}>{t("web.home.apps.heading2")}</span>
+            </h2>
+          </div>
+          <p className={styles.prose} style={{ alignSelf: "end" }}>
+            <span>{t("web.home.apps.body")}</span>
+          </p>
+        </div>
+
+        {[
+          { label: t("web.home.apps.ownDomain"), apps: OWN_DOMAIN_APPS },
+          { label: t("web.home.apps.platform"), apps: PLATFORM_APPS },
+        ].map((group) => (
+          <div key={group.label} className={styles.appsGroup}>
+            <div className={styles.appsGroupHead} data-reveal>
+              <h3 className={styles.appsGroupLabel}>{group.label}</h3>
+              <span className={styles.appsGroupRule} />
+            </div>
+            <ul className={styles.appsGrid}>
+              {group.apps.map((app) => (
+                <li key={app.key}>
+                  <a
+                    href={app.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${styles.siteCard} ${styles.appCard} ${styles.tilt}`}
+                    data-reveal
+                    data-tilt
+                  >
+                    <div className={styles.siteTop}>
+                      <span className={styles.appHost}>{appHost(app.href)}</span>
+                      <ArrowUpRight size={18} className={styles.siteArrow} />
+                    </div>
+                    <h4 className={styles.appName}>{app.name}</h4>
+                    <p className={styles.siteDesc}>{t(`web.home.apps.${app.key}.desc`)}</p>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
 
       {/* ── Work with me ─────────────────────────────────────── */}
