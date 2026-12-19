@@ -102,15 +102,21 @@ function objectStreamTexts(raw: string): string[] | { reason: string } {
     if (!/\/(ObjStm|First)(?![A-Za-z0-9])/.test(dict)) continue;
 
     const data = Buffer.from(raw.slice(start, end), "latin1");
-    const filters = [...dict.matchAll(/\/(\w+Decode)\b/g)].map((f) => f[1]);
-    if (filters.length === 0) {
+    // Only two forms are read: no filter at all, or one direct /FlateDecode. Anything else
+    // (an indirect "/Filter 9 0 R", a filter chain, parameters, external data) is refused,
+    // since the scan could not see what a reader would decode.
+    const filterKeys =
+      dict.match(/\/(Filter|DecodeParms|DP|F)(?![A-Za-z0-9])/g) ?? [];
+    if (filterKeys.length === 0) {
       texts.push(data.toString("latin1"));
       continue;
     }
+    const decodeNames = dict.match(/\/\w+Decode(?![A-Za-z0-9])/g) ?? [];
     if (
-      filters.length !== 1 ||
-      filters[0] !== "FlateDecode" ||
-      /\/DecodeParms\b/.test(dict)
+      filterKeys.length !== 1 ||
+      filterKeys[0] !== "/Filter" ||
+      decodeNames.length !== 1 ||
+      !/\/Filter\s*(?:\[\s*)?\/FlateDecode(?:\s*\])?(?![A-Za-z0-9])/.test(dict)
     )
       return { reason: "compressed objects it cannot check" };
     try {

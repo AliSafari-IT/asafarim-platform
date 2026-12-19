@@ -68,10 +68,12 @@ describe("checkFileContent: PDF", () => {
         checkFileContent("a.pdf", pdf(`/OpenAction << /S ${name} >>`)).ok
       ).toBe(false)
   );
-  const objStm = (inner: string, dict = "/Filter /FlateDecode") => {
-    const data = dict.includes("Flate")
-      ? deflateSync(Buffer.from(inner))
-      : Buffer.from(inner);
+  const objStm = (
+    inner: string,
+    dict = "/Filter /FlateDecode",
+    deflate = dict.includes("Flate")
+  ) => {
+    const data = deflate ? deflateSync(Buffer.from(inner)) : Buffer.from(inner);
     return Buffer.concat([
       Buffer.from(
         `%PDF-1.5\n1 0 obj\n<< /Type /Catalog /OpenAction 5 0 R >>\nendobj\n` +
@@ -100,6 +102,24 @@ describe("checkFileContent: PDF", () => {
     expect(checkFileContent("a.pdf", objStm("5 0 [3 0 R /Fit]")).ok).toBe(
       true
     ));
+  it.each([
+    "/Filter 9 0 R",
+    "/Filter [/FlateDecode /ASCIIHexDecode]",
+    "/Filter /FlateDecode /DecodeParms << /Predictor 12 >>",
+    "/F (x.bin)",
+  ])("refuses an object stream with %s", (dict) =>
+    expect(
+      checkFileContent("a.pdf", objStm("5 0 << /S /JavaScript >>", dict, true))
+        .ok
+    ).toBe(false)
+  );
+  it("still reads /Filter [/FlateDecode]", () =>
+    expect(
+      checkFileContent(
+        "a.pdf",
+        objStm("5 0 [3 0 R /Fit]", "/Filter [/FlateDecode]")
+      ).ok
+    ).toBe(true));
   it("refuses an object stream it cannot decode", () =>
     expect(
       checkFileContent(
