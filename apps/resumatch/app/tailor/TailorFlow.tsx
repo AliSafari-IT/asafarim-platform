@@ -1081,10 +1081,12 @@ export function TailorFlow({ confirmedVersionId, seed = null, editSeed = null, w
           });
           review.claimReview = claimReview;
           review.sourceLabels = Object.fromEntries(sourceLabels);
-          // Partly backed requirements (some of a listed stack) are related
-          // experience, not "not found in your profile".
-          review.gaps = ((body.requirements ?? []) as { id: string; text: string; priority: string; status: string; partial?: boolean }[])
-            .filter((r) => r.status !== "supported" && !(r.status === "unknown" && r.partial))
+          // The AI fit assessment's gaps when there is one; else the
+          // keyword coverage, where partly backed requirements (some of a
+          // listed stack) are related experience, not "not found".
+          type GapSource = { id: string; text: string; priority: string; status: string; partial?: boolean };
+          const fitGaps = Array.isArray(body.requirementGaps) ? (body.requirementGaps as GapSource[]) : null;
+          review.gaps = (fitGaps ?? ((body.requirements ?? []) as GapSource[]).filter((r) => r.status !== "supported" && !(r.status === "unknown" && r.partial)))
             .map((r) => ({ requirementId: r.id, text: r.text, priority: r.priority, status: r.status, decision: "open" as const }));
         }
 

@@ -329,6 +329,10 @@ export async function POST(request: Request) {
     /** #930: requirement coverage, the claim check, and a label for every
      *  source id a claim may cite (the candidate's own data, not model text). */
     requirements: selection.coverage,
+    /** #1031: the review step's "not found in your profile" list from the
+     *  AI fit assessment (answers applied), or null when only the keyword
+     *  check is shown; the review step then uses `requirements`. */
+    requirementGaps: fitGate?.reviewGaps ?? null,
     claimCheck,
     sources: selection.sources.map((source) => ({ id: source.id, kind: source.kind, label: source.label })),
     coverLetter: coverLetterResult
