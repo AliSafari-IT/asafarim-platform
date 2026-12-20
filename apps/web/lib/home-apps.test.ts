@@ -48,4 +48,11 @@ describe("home page apps", () => {
     ];
     for (const key of keys) expect(dict[key], `${locale}: ${key}`).toBeTruthy();
   });
+
+  it.each(LOCALES)("agree with the Around the web card in %s: asafarim.be is DevTools", (locale) => {
+    const devtools = HOME_APPS.find((a) => a.href === "https://asafarim.be");
+    expect(devtools?.name).toBe("ASafariM DevTools");
+    const desc = webDictionaries[locale]?.["web.home.sites.asafarimBe.desc"] ?? "";
+    expect(desc).toContain("ASafariM DevTools");
+  });
 });
