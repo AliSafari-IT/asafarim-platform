@@ -1,5 +1,5 @@
 import { openAiChatMeta, withBilledUsage } from "../../../../costs/providerMeta";
-import { parseFitModelOutput } from "../../contract";
+import { parseFitModelOutputLenient } from "../../salvage";
 import { FitProviderError, type FitProvider, type FitProviderCall, type FitProviderOutput } from "../provider";
 
 /**
@@ -14,7 +14,9 @@ const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
 /** Same gpt-4o-mini constants and caveat as the other OpenAI adapters. */
 const INPUT_USD_PER_TOKEN = 0.15 / 1_000_000;
 const OUTPUT_USD_PER_TOKEN = 0.6 / 1_000_000;
-export const MAX_FIT_OUTPUT_TOKENS = 6000;
+/** Up to 30 requirements, each with citations and an explanation: 6000
+ *  cut long postings off mid-reply, and a cut reply is unusable. */
+export const MAX_FIT_OUTPUT_TOKENS = 12000;
 
 interface ChatCompletionsResponse {
   choices?: { message?: { content?: string }; finish_reason?: string }[];
@@ -62,23 +64,26 @@ export class OpenAiFitProvider implements FitProvider {
       const choice = json.choices?.[0];
       const content = choice?.message?.content;
       if (!content) throw new FitProviderError("OpenAI job fit call returned no content", true);
-      if (choice?.finish_reason === "length") throw new FitProviderError("OpenAI job fit reply was cut at the output cap", false, "invalid_output");
+      if (choice?.finish_reason === "length") throw new FitProviderError("OpenAI job fit reply was cut at the output cap", false, "invalid_output", "cut_at_output_cap");
       let data: unknown;
       try {
         data = JSON.parse(content);
       } catch {
-        throw new FitProviderError("OpenAI job fit call returned malformed JSON", false, "invalid_output");
+        throw new FitProviderError("OpenAI job fit call returned malformed JSON", false, "invalid_output", "malformed_json");
       }
-      let output;
+      // Item by item (salvage.ts): one over-long quote or extra field no
+      // longer throws the whole reply away.
+      let parsed;
       try {
-        output = parseFitModelOutput(data);
+        parsed = parseFitModelOutputLenient(data);
       } catch {
-        throw new FitProviderError("OpenAI job fit call returned an unexpected shape", false, "invalid_output");
+        throw new FitProviderError("OpenAI job fit call returned no usable requirement", false, "invalid_output", "no_usable_requirement");
       }
       const inputTokens = json.usage?.prompt_tokens ?? 0;
       const outputTokens = json.usage?.completion_tokens ?? 0;
       return {
-        output,
+        output: parsed.output,
+        salvage: parsed.salvage,
         inputTokens,
         outputTokens,
         costUsd: inputTokens * INPUT_USD_PER_TOKEN + outputTokens * OUTPUT_USD_PER_TOKEN,

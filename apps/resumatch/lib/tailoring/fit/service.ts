@@ -375,7 +375,17 @@ async function runAnalysis(
           });
           // A reply with no requirement left after validation is no analysis.
           if (output.output.requirements.length > 0 && analysis.requirements.length === 0) {
-            throw new FitProviderError("no requirement quote matched the posting", false, "invalid_output");
+            throw new FitProviderError("no requirement quote matched the posting", false, "invalid_output", "no_quote_matched_posting");
+          }
+          if (output.salvage) {
+            log.warn("tailoring.fit.output_salvaged", {
+              workspaceId: context.workspaceId,
+              provider: name,
+              dropped: output.salvage.dropped,
+              repaired: output.salvage.repaired,
+              paths: output.salvage.paths,
+              requirementsKept: analysis.requirements.length,
+            });
           }
           return { analysis, name, modelVersion, latencyMs, inputTokens: output.inputTokens, outputTokens: output.outputTokens };
         },
@@ -390,7 +400,12 @@ async function runAnalysis(
         promptVersion: prompt.version,
         attribution,
       });
-      logError("tailoring.fit.provider_call_failed", err, { workspaceId: context.workspaceId, attempt, provider: name });
+      logError("tailoring.fit.provider_call_failed", err, {
+        workspaceId: context.workspaceId,
+        attempt,
+        provider: name,
+        detail: err instanceof FitProviderError ? err.detail : null,
+      });
     },
     isRetryable: (err) => (err instanceof FitProviderError ? err.retryable : false),
   });
@@ -405,7 +420,11 @@ async function runAnalysis(
           : err instanceof FitProviderError
             ? err.code
             : "provider";
-    logError("tailoring.fit.degraded", err, { workspaceId: context.workspaceId, reason });
+    logError("tailoring.fit.degraded", err, {
+      workspaceId: context.workspaceId,
+      reason,
+      detail: err instanceof FitProviderError ? err.detail : null,
+    });
     return { ok: false, reason };
   }
 
