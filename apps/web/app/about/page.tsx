@@ -25,8 +25,8 @@ const PRINCIPLE_GLYPHS = [GaugeGlyph, UptimeGlyph, StackGlyph, ReuseGlyph];
 
 /** Which chapter of the story a timeline entry belongs to. */
 function phaseOf(time: string, title: string): { label: string; cls: string } {
-  if (time === "Education") return { label: "Study", cls: s.phaseSky };
-  if (/Research|internship/i.test(title)) return { label: "Research", cls: s.phaseSky };
+  if (time === "Education" || /Thomas More/.test(title)) return { label: "Study", cls: s.phaseSky };
+  if (/Research/.test(title)) return { label: "Research", cls: s.phaseSky };
   if (/ASafariM/.test(title)) return { label: "Build", cls: s.phaseBlush };
   return { label: "Engineer", cls: s.phaseGrape };
 }

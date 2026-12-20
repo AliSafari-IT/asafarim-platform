@@ -194,7 +194,7 @@ export function Pipeline({ className }: { className?: string }) {
         <g key={stop.label} transform={`translate(${stop.x} ${stop.y})`}>
           <circle r="22" className={`${s.stopRing} ${stop.cls}`} style={{ animationDelay: `${i * 0.6}s` }} />
           <circle r="13" className={`${s.stop} ${stop.cls}`} />
-          <text y={44} className={s.stopLabel}>
+          <text y={stop.y < 160 ? -34 : 46} className={s.stopLabel}>
             {stop.label}
           </text>
         </g>

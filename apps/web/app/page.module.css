@@ -1182,3 +1182,9 @@
     transition: none;
   }
 }
+
+/* Card links read as cards, not underlined text. */
+.appCard:hover,
+.appCard:hover * {
+  text-decoration: none;
+}
