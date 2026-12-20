@@ -81,7 +81,17 @@ describe("job fit reply salvage", () => {
     expect(output.requirements[0]).toEqual({ key: "r1", quote: "Fluent in Dutch", priority: "unclear", category: "other", essential: false, anyOf: null });
     expect(output.moreRequirementsOmitted).toBe(false);
     expect(output.assessments[0]!.explanation.length).toBeLessThanOrEqual(MAX_EXPLANATION_CHARS);
-    expect(output.assessments[0]!.judgment).toBe("direct");
+    // A guessed category lifts the source-kind check, so no conclusion survives on it.
+    expect(output.assessments[0]).toMatchObject({ judgment: "unknown", citations: [], equivalence: null });
+  });
+
+  it("keeps the judgment of a requirement whose category was valid", () => {
+    const reply = {
+      requirements: [req("r1", "Fluent in Dutch", { category: "language", extra: 1 })],
+      moreRequirementsOmitted: false,
+      assessments: [assess("r1", { judgment: "direct", citations: [{ sourceId: "languages", quote: "Dutch (native)" }] })],
+    };
+    expect(parseFitModelOutputLenient(reply).output.assessments[0]!.judgment).toBe("direct");
   });
 
   it("drops what cannot be read instead of guessing a judgment", () => {

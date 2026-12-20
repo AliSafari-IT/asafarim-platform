@@ -49,4 +49,9 @@ describe("review-step gaps from the AI fit assessment", () => {
     ]);
     expect(gaps.map((g) => g.id)).toEqual(["dutch"]);
   });
+
+  it("does not let a protected trait meet a group and hide its alternative", () => {
+    const gaps = reviewGapsFrom([row("trait", { groupId: "g1", protectedTrait: true, judgment: "direct" }), row("degree", { groupId: "g1" })]);
+    expect(gaps.map((g) => g.id)).toEqual(["degree"]);
+  });
 });

@@ -151,7 +151,7 @@ function words(text: string): string[] {
  * and evidence selection (#930) see them as the same term. Only names
  * with one meaning in a job posting: never a common word.
  */
-const EQUIVALENT_TERMS: Record<string, string> = {
+const EQUIVALENT_TERMS: ReadonlyMap<string, string> = new Map(Object.entries({
   "node.js": "node",
   nodejs: "node",
   "react.js": "react",
@@ -175,10 +175,12 @@ const EQUIVALENT_TERMS: Record<string, string> = {
   // ".NET" reaches here as "net": the word split drops a leading dot.
   dotnet: "net",
   "asp.net": "net",
-};
+}));
 
 function stem(raw: string): string {
-  const folded = EQUIVALENT_TERMS[raw] ?? raw;
+  // A Map, not an object lookup: "constructor" must stay a word, never
+  // Object.prototype.constructor.
+  const folded = EQUIVALENT_TERMS.get(raw) ?? raw;
   const singular = folded.length >= 4 && folded.endsWith("s") && !folded.endsWith("ss") ? folded.slice(0, -1) : folded;
   return singular.length >= 7 ? singular.slice(0, 6) : singular;
 }

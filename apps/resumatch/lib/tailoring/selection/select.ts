@@ -268,7 +268,10 @@ export function roleSpans(profile: CandidateProfileContent, now: Date): RoleSpan
   const current = now.getUTCFullYear() * 12 + now.getUTCMonth();
   return profile.experience.map((role) => {
     const start = monthIndex(role.startedOn, "start");
-    const end = role.isCurrent ? current : monthIndex(role.endedOn, "end");
+    // A planned end date counts only up to now: future months are not
+    // experience yet. A role that has not started yet stays out.
+    const stated = role.isCurrent ? current : monthIndex(role.endedOn, "end");
+    const end = stated === null ? null : Math.min(stated, current);
     return start !== null && end !== null && end >= start ? [start, end] : null;
   });
 }

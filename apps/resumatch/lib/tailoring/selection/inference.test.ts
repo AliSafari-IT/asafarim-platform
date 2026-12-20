@@ -33,6 +33,11 @@ describe("equivalent technology spellings", () => {
     expect(textStems("RESTful")).toEqual(textStems("REST"));
   });
 
+  it("leaves words that name a built-in object property alone", () => {
+    expect([...textStems("constructor")]).toEqual(["constr"]);
+    expect([...textStems("toString valueOf")].every((s) => typeof s === "string")).toBe(true);
+  });
+
   it("supports a requirement written with the other spelling", () => {
     const sel = select(profile([{ title: "Backend developer", startedOn: "2022-01", isCurrent: true, summary: "Built REST services on Node and Postgres." }]));
     expect(byText(sel, "You build RESTful").status).toBe("supported");
@@ -54,6 +59,20 @@ describe("years of experience from dated roles", () => {
     expect(spans[0]![1] - spans[0]![0] + 1).toBe(14); // Dec 2019 to Jan 2021
     expect(spans[1]![1] - spans[1]![0] + 1).toBe(24); // Jan 2025 to Dec 2026
     expect(spans[2]).toBeNull(); // no end and not current: unknown
+  });
+
+  it("counts a planned end date only up to now, and a role that has not started not at all", () => {
+    const [planned, future] = roleSpans(
+      profile([
+        { title: "A", startedOn: "2026-01", endedOn: "2029-12" },
+        { title: "B", startedOn: "2027-03", endedOn: "2028-12" },
+      ]),
+      NOW,
+    );
+    expect(planned![1] - planned![0] + 1).toBe(12); // Jan to Dec 2026
+    expect(future).toBeNull();
+    const sel = select(profile([{ title: "Platform engineer", startedOn: "2026-01", endedOn: "2029-12", summary: "Ran Kubernetes clusters." }]));
+    expect(byText(sel, "At least 3 years of experience with Kubernetes").status).toBe("unknown");
   });
 
   it("supports '2 years of software development' from two dated developer roles that never say 'years'", () => {

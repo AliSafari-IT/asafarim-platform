@@ -18,6 +18,19 @@ describe("log redaction", () => {
     expect(result).toEqual({ action: "connector.sync", durationMs: 1200, ok: true });
   });
 
+  it("keeps the job fit diagnostics readable (#1031)", () => {
+    const fields = {
+      provider: "openai",
+      reasonCode: "invalid_output",
+      fitRejection: "no_usable_requirement",
+      fitSalvageDropped: 2,
+      fitSalvageRepaired: 1,
+      fitSchemaPaths: "requirements.#.quote,assessments.#.citations",
+      fitRequirementsKept: 9,
+    };
+    expect(redact(fields)).toEqual(fields);
+  });
+
   it("replaces unknown fields with a type marker rather than their value", () => {
     const result = redact({ candidateNote: "prefers remote in Hasselt", scores: [1, 2, 3] });
     expect(result.candidateNote).toBe("[redacted:string]");

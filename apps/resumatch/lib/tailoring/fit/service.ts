@@ -381,10 +381,10 @@ async function runAnalysis(
             log.warn("tailoring.fit.output_salvaged", {
               workspaceId: context.workspaceId,
               provider: name,
-              dropped: output.salvage.dropped,
-              repaired: output.salvage.repaired,
-              paths: output.salvage.paths,
-              requirementsKept: analysis.requirements.length,
+              fitSalvageDropped: output.salvage.dropped,
+              fitSalvageRepaired: output.salvage.repaired,
+              fitSchemaPaths: output.salvage.paths.join(","),
+              fitRequirementsKept: analysis.requirements.length,
             });
           }
           return { analysis, name, modelVersion, latencyMs, inputTokens: output.inputTokens, outputTokens: output.outputTokens };
@@ -404,7 +404,7 @@ async function runAnalysis(
         workspaceId: context.workspaceId,
         attempt,
         provider: name,
-        detail: err instanceof FitProviderError ? err.detail : null,
+        fitRejection: err instanceof FitProviderError ? err.detail : null,
       });
     },
     isRetryable: (err) => (err instanceof FitProviderError ? err.retryable : false),
@@ -422,8 +422,8 @@ async function runAnalysis(
             : "provider";
     logError("tailoring.fit.degraded", err, {
       workspaceId: context.workspaceId,
-      reason,
-      detail: err instanceof FitProviderError ? err.detail : null,
+      reasonCode: reason,
+      fitRejection: err instanceof FitProviderError ? err.detail : null,
     });
     return { ok: false, reason };
   }

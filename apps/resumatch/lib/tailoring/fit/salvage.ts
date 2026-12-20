@@ -27,8 +27,11 @@ import {
  *
  * - A quote over the cap is cut: a prefix of a quote that is in the
  *   posting (or a source) is still in it, and validation checks that.
- * - An unknown priority becomes "unclear", an unknown category "other",
- *   a non-boolean "essential" false: the most cautious reading.
+ * - An unknown priority becomes "unclear", a non-boolean "essential"
+ *   false: the most cautious reading.
+ * - An unknown category becomes "other", and that requirement's
+ *   assessment becomes "unknown": "other" accepts any source kind, so a
+ *   credential or degree could otherwise be "met" from a skills line.
  * - An assessment with an unknown judgment is dropped: its requirement
  *   shows as not assessed (unknown), never as met.
  * - Extra citations past the cap, and malformed ones, are dropped.
@@ -76,6 +79,8 @@ export function salvageFitModelOutput(input: unknown, paths: string[] = []): { o
 
   const requirements: FitModelOutput["requirements"] = [];
   const keys = new Set<string>();
+  /** Requirements whose category was replaced: no conclusion on them. */
+  const guessedCategory = new Set<string>();
   for (const raw of input.requirements) {
     const key = isObject(raw) ? text(raw.key) : null;
     const quote = isObject(raw) ? text(raw.quote) : null;
@@ -92,7 +97,10 @@ export function salvageFitModelOutput(input: unknown, paths: string[] = []): { o
     const anyOf = text(raw.anyOf);
     if (quote.length > MAX_QUOTE_CHARS) repaired += 1;
     if (!priority) repaired += 1;
-    if (!category) repaired += 1;
+    if (!category) {
+      repaired += 1;
+      guessedCategory.add(key);
+    }
     if (typeof raw.essential !== "boolean") repaired += 1;
     if (raw.anyOf != null && (!anyOf || anyOf.length > 12)) repaired += 1;
     keys.add(key);
@@ -138,12 +146,14 @@ export function salvageFitModelOutput(input: unknown, paths: string[] = []): { o
       else repaired += 1;
     }
     assessed.add(key);
+    if (guessedCategory.has(key) && judgment !== "unknown") repaired += 1;
+    const concluded = !guessedCategory.has(key);
     assessments.push({
       key,
-      judgment,
-      citations,
+      judgment: concluded ? judgment : "unknown",
+      citations: concluded ? citations : [],
       explanation: explanation.length > MAX_EXPLANATION_CHARS ? `${cut(explanation, MAX_EXPLANATION_CHARS - 1)}…` : explanation,
-      equivalence,
+      equivalence: concluded ? equivalence : null,
     });
   }
 

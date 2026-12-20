@@ -146,7 +146,8 @@ const NOT_A_CV_GAP: ReadonlySet<FitCategory> = new Set<FitCategory>(["location",
  * of its group already meets, or a work condition.
  */
 export function reviewGapsFrom(rows: FitViewRow[]): FitReviewGap[] {
-  const metGroups = new Set(rows.filter((r) => r.groupId && !r.removed && r.judgment === "direct").map((r) => r.groupId!));
+  // A protected trait never meets a group, as in the rubric's scoring.
+  const metGroups = new Set(rows.filter((r) => r.groupId && !r.removed && !r.protectedTrait && r.judgment === "direct").map((r) => r.groupId!));
   return rows
     .filter(
       (r) =>
