@@ -22,7 +22,7 @@ import { applyOverlay, latestAnswers, latestCorrections } from "./overlay";
 import { scoreFit, type FitScore, type LowFitReason } from "./rubric";
 import { assessJobFit } from "../jobFit";
 import { validateFitOutput } from "./validate";
-import { buildFitView, type FitView } from "./view";
+import { buildFitView, reviewGapsFrom, type FitReviewGap, type FitView } from "./view";
 import { renderFitPrompt, type ExplanationLanguage } from "./ai/prompts";
 import { FitProviderError } from "./ai/provider";
 import { FIT_MODEL_VERSIONS, getFitProvider, JOB_FIT_PROMPT_VERSION } from "./ai/registry";
@@ -375,7 +375,17 @@ async function runAnalysis(
           });
           // A reply with no requirement left after validation is no analysis.
           if (output.output.requirements.length > 0 && analysis.requirements.length === 0) {
-            throw new FitProviderError("no requirement quote matched the posting", false, "invalid_output");
+            throw new FitProviderError("no requirement quote matched the posting", false, "invalid_output", "no_quote_matched_posting");
+          }
+          if (output.salvage) {
+            log.warn("tailoring.fit.output_salvaged", {
+              workspaceId: context.workspaceId,
+              provider: name,
+              fitSalvageDropped: output.salvage.dropped,
+              fitSalvageRepaired: output.salvage.repaired,
+              fitSchemaPaths: output.salvage.paths.join(","),
+              fitRequirementsKept: analysis.requirements.length,
+            });
           }
           return { analysis, name, modelVersion, latencyMs, inputTokens: output.inputTokens, outputTokens: output.outputTokens };
         },
@@ -390,7 +400,12 @@ async function runAnalysis(
         promptVersion: prompt.version,
         attribution,
       });
-      logError("tailoring.fit.provider_call_failed", err, { workspaceId: context.workspaceId, attempt, provider: name });
+      logError("tailoring.fit.provider_call_failed", err, {
+        workspaceId: context.workspaceId,
+        attempt,
+        provider: name,
+        fitRejection: err instanceof FitProviderError ? err.detail : null,
+      });
     },
     isRetryable: (err) => (err instanceof FitProviderError ? err.retryable : false),
   });
@@ -405,7 +420,11 @@ async function runAnalysis(
           : err instanceof FitProviderError
             ? err.code
             : "provider";
-    logError("tailoring.fit.degraded", err, { workspaceId: context.workspaceId, reason });
+    logError("tailoring.fit.degraded", err, {
+      workspaceId: context.workspaceId,
+      reasonCode: reason,
+      fitRejection: err instanceof FitProviderError ? err.detail : null,
+    });
     return { ok: false, reason };
   }
 
@@ -469,13 +488,17 @@ export async function knownRequirementIds(context: FitContext): Promise<Map<stri
 }
 
 /** For tailoring (#971): the gate, the requirements the CV must not claim
- *  (unmet or in conflict), and the assessment id for the run's context. */
+ *  (unmet or in conflict), and the assessment id for the run's context.
+ *  `reviewGaps`: the review step's gap list from the AI assessment, or
+ *  null when only the keyword check is shown (the review step then uses
+ *  the selection's own coverage). */
 export async function fitForTailoring(context: FitContext): Promise<{
   lowFit: boolean;
   source: "ai" | "keyword";
   assessmentId: string | null;
   gaps: string[];
   unmetRequirementIds: string[];
+  reviewGaps: FitReviewGap[] | null;
 }> {
   const state = await fitState(context);
   const view = state.gate.source === "ai" ? state.assessment! : state.keyword;
@@ -495,5 +518,6 @@ export async function fitForTailoring(context: FitContext): Promise<{
     assessmentId: state.gate.source === "ai" ? (state.assessment?.meta?.id ?? null) : null,
     gaps: [...gaps],
     unmetRequirementIds: denials.map((a) => a.requirementId),
+    reviewGaps: state.gate.source === "ai" ? reviewGapsFrom(view.rows) : null,
   };
 }

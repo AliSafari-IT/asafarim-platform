@@ -15,8 +15,14 @@ import type { FitCategory, FitJudgment, FitModelOutput, FitSource } from "./cont
  *   with something invalid;
  * - the `fixture` provider, so tests and local runs exercise the full path.
  *
- * It cannot see synonyms, other languages or transferable experience: a
- * requirement it cannot match by words is unknown, never unmet.
+ * It cannot see synonyms (beyond a short list of technology spellings,
+ * jobFit.ts), other languages or most transferable experience: a
+ * requirement it cannot match by words is unknown, never unmet. What it
+ * can see:
+ * - "partial" when part of a requirement is backed, such as some of the
+ *   technologies a "part of our stack" line lists;
+ * - years from the candidate's dated roles about the requirement, when no
+ *   source states "N years" (selection/select.ts).
  */
 
 const CATEGORY_RULES: [FitCategory, RegExp][] = [
@@ -53,12 +59,12 @@ function judgmentOf(c: RequirementCoverage): FitJudgment {
   if (c.status === "supported") return "direct";
   if (c.status === "unmet") return c.unmetBy === "profile" ? "unmet" : "unknown";
   if (c.status === "conflict") return c.unmetBy === "profile" ? "conflict" : "unknown";
-  return "unknown";
+  return c.partial ? "partial" : "unknown";
 }
 
 const EXPLANATION: Record<FitJudgment, string> = {
   direct: "The cited text uses the same words as this requirement.",
-  partial: "Related wording only.",
+  partial: "Your sources back part of this requirement, such as some of the technologies it lists.",
   unknown: "No source uses this requirement's words. The keyword check cannot see synonyms or other languages.",
   unmet: "Your profile says you do not have this.",
   conflict: "Your profile both mentions this and says you do not have it.",
@@ -104,6 +110,7 @@ export function keywordFitOutput(selection: TailoringSelection, sources: FitSour
       }
     }
     if (judgment === "direct" && citations.length === 0) judgment = "unknown";
+    if (judgment === "partial" && citations.length === 0) judgment = "unknown";
     assessments.push({ key, judgment, citations: citations.slice(0, 3), explanation: EXPLANATION[judgment], equivalence: null });
   });
   return { requirements, moreRequirementsOmitted: selection.requirements.length >= MAX_REQUIREMENTS, assessments };

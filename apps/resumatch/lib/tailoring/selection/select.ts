@@ -29,7 +29,9 @@ import { extractRequirements, termStems, yearMentions, type JobRequirement } fro
  *    or their own profile saying so, makes a requirement unmet.
  */
 
-export const SELECTION_VERSION = "evidence_selection@1";
+/** @2: years from dated roles, partial coverage, equivalent technology
+ *  spellings (jobFit.ts). */
+export const SELECTION_VERSION = "evidence_selection@2";
 /** Same budgets as the old prefix caps, so prompt size and cost stay bounded. */
 export const MAX_SELECTED_PROFILE_CHARS = 8000;
 export const MAX_SELECTED_JOB_CHARS = 6000;
@@ -52,6 +54,13 @@ export interface RequirementCoverage {
   /** Why it is unmet or in conflict: the candidate said so, or the
    *  profile itself does ("No Kubernetes experience"). */
   unmetBy: "candidate" | "profile" | null;
+  /** "unknown" with part of it backed: some of the technologies it lists
+   *  ("part of our stack: TypeScript, React, Vue…"), or enough of its
+   *  words. Related experience, never a claim that it is met. */
+  partial: boolean;
+  /** Supported on years the candidate's dated roles add up to, not on a
+   *  stated "N years": the years counted, else null. */
+  yearsFromRoles: number | null;
 }
 
 export interface SelectedSource {
@@ -103,6 +112,8 @@ export interface SelectionInput {
   extraGaps?: readonly string[];
   profileBudget?: number;
   jobBudget?: number;
+  /** "Now", for a current role's months. Tests pin it. */
+  now?: Date;
 }
 
 /** Negation in a sentence turns a mention into a denial: "No Kubernetes
@@ -241,12 +252,51 @@ function deniedAt(sentence: string, index: number): boolean {
   return NEGATION.test(clause);
 }
 
+/** A role's months as [first, last] month indexes (year * 12 + month),
+ *  inclusive, or null when its dates do not say. A year without a month
+ *  counts from December to January: fewer months, never more. */
+export type RoleSpan = [number, number] | null;
+
+function monthIndex(value: string | null, edge: "start" | "end"): number | null {
+  const m = value ? /^(\d{4})(?:-(\d{2}))?$/.exec(value) : null;
+  if (!m) return null;
+  const month = m[2] ? Number(m[2]) : edge === "start" ? 12 : 1;
+  return Number(m[1]) * 12 + (month - 1);
+}
+
+export function roleSpans(profile: CandidateProfileContent, now: Date): RoleSpan[] {
+  const current = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  return profile.experience.map((role) => {
+    const start = monthIndex(role.startedOn, "start");
+    // A planned end date counts only up to now: future months are not
+    // experience yet. A role that has not started yet stays out.
+    const stated = role.isCurrent ? current : monthIndex(role.endedOn, "end");
+    const end = stated === null ? null : Math.min(stated, current);
+    return start !== null && end !== null && end >= start ? [start, end] : null;
+  });
+}
+
+/** Months covered by the spans, overlaps counted once. */
+export function coveredMonths(spans: [number, number][]): number {
+  let total = 0;
+  let reach = -Infinity;
+  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
+    const from = Math.max(start, reach + 1);
+    if (end >= from) total += end - from + 1;
+    reach = Math.max(reach, end);
+  }
+  return total;
+}
+
 function assess(
   requirement: JobRequirement,
-  sources: { id: string; facts: SentenceFacts[] }[],
+  sources: { id: string; roleIndex: number | null; facts: SentenceFacts[] }[],
   candidateSaysUnmet: boolean,
+  spans: RoleSpan[] = [],
 ): RequirementCoverage {
   const supported = new Set<string>();
+  // Terms each role backs, through its own unit or role-linked evidence.
+  const termsByRole = new Map<number, Set<string>>();
   const denied = new Set<string>();
   const bySource: { id: string; hits: number }[] = [];
   // Terms whose positive mention sits near an "N years" of at least the
@@ -267,6 +317,11 @@ function assess(
             continue;
           }
           supported.add(term);
+          if (source.roleIndex !== null) {
+            const terms = termsByRole.get(source.roleIndex) ?? new Set<string>();
+            terms.add(term);
+            termsByRole.set(source.roleIndex, terms);
+          }
           if (source.id.startsWith("edu:")) educationTerms.add(term);
           hits += 1;
           if (requirement.minYears !== null && fact.years.some((y) => y.years >= requirement.minYears! && Math.abs(y.index - word.index) <= NEGATION_REACH)) {
@@ -302,12 +357,36 @@ function assess(
   // candidate can be asked.
   const needed = Math.ceil(requirement.terms.length / 2);
   const keys = requirement.keyTerms.length > 0 ? requirement.keyTerms : requirement.terms;
-  const yearsOk = requirement.minYears === null || keys.some((t) => yearsBacked.has(t));
+  const yearsStated = requirement.minYears === null || keys.some((t) => yearsBacked.has(t));
+  // No "N years" stated near the term: add up the dated roles that are
+  // about this requirement (two of its terms, or one of its named
+  // technologies), overlaps counted once. "At least 2 years of software
+  // development" is met by two dated developer roles that never say
+  // "years".
+  let yearsFromRoles: number | null = null;
+  if (!yearsStated && requirement.minYears !== null) {
+    const enough = Math.min(2, requirement.terms.length);
+    const relevant: [number, number][] = [];
+    for (const [roleIndex, terms] of termsByRole) {
+      const span = spans[roleIndex];
+      if (!span) continue;
+      if (terms.size >= enough || requirement.keyTerms.some((t) => terms.has(t))) relevant.push(span);
+    }
+    const years = Math.floor(coveredMonths(relevant) / 12);
+    if (years >= requirement.minYears) yearsFromRoles = years;
+  }
+  const yearsOk = yearsStated || yearsFromRoles !== null;
   // A degree is a fact about education: "master" in a summary ("mentored
   // master students") never supports one. An entry that names no level we
   // know ("Graduaat Programmeren") still counts by its own words.
   const backing = degree ? (degreeMet ? supported : educationTerms) : supported;
-  const isSupported = (degreeMet && yearsOk) || (backing.size >= needed && requirement.keyTerms.every((t) => backing.has(t)) && yearsOk);
+  const keysBacked = requirement.keyTerms.every((t) => backing.has(t));
+  const isSupported =
+    (degreeMet && yearsOk) ||
+    (backing.size >= needed && keysBacked && yearsOk) ||
+    // Years from dated roles that are about it: those roles carry the
+    // requirement's words, so half of its other words need not appear too.
+    (!degree && yearsFromRoles !== null && keysBacked);
   const deniedKey = [...denied].filter((t) => keys.includes(t));
   const profileDenies = deniedKey.some((t) => !supported.has(t));
   // Any key term both claimed and denied is a contradiction, even when
@@ -330,6 +409,12 @@ function assess(
   } else {
     status = "unknown";
   }
+  // Part of it backed: one of the technologies it names, or a third of
+  // its words (two at least). Shown as related experience, never as met.
+  const partial =
+    status === "unknown" &&
+    !degree &&
+    (requirement.keyTerms.some((t) => supported.has(t)) || supported.size >= Math.max(2, Math.ceil(requirement.terms.length / 3)));
   return {
     id: requirement.id,
     text: requirement.text,
@@ -338,6 +423,8 @@ function assess(
     sourceIds: bySource.sort((a, b) => b.hits - a.hits).slice(0, 3).map((s) => s.id),
     missingTerms: requirement.terms.filter((t) => !supported.has(t)),
     unmetBy,
+    partial,
+    yearsFromRoles: status === "supported" && !yearsStated ? yearsFromRoles : null,
   };
 }
 
@@ -392,8 +479,9 @@ export function selectTailoringInputs(input: SelectionInput): TailoringSelection
   ];
 
   const unmet = new Set(input.unmetRequirementIds ?? []);
-  const factsBySource = sources.map((source) => ({ id: source.id, facts: sentenceFacts(source.text) }));
-  const coverage = requirements.map((requirement) => assess(requirement, factsBySource, unmet.has(requirement.id)));
+  const factsBySource = sources.map((source) => ({ id: source.id, roleIndex: source.roleIndex, facts: sentenceFacts(source.text) }));
+  const spans = roleSpans(profile, input.now ?? new Date());
+  const coverage = requirements.map((requirement) => assess(requirement, factsBySource, unmet.has(requirement.id), spans));
 
   const gaps = coverage.filter((c) => c.status === "unmet" || c.status === "conflict").map((g) => g.text);
   const seenGaps = new Set(gaps.map((g) => g.toLowerCase()));

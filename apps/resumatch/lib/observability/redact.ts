@@ -31,6 +31,13 @@ export const ALLOWED_KEYS = new Set([
   "durationMs",
   "environment",
   "errorName",
+  // Job fit diagnostics (#1031): counts, a fixed rejection code and schema
+  // paths ("requirements.#.quote"), never reply or CV text.
+  "fitRejection",
+  "fitRequirementsKept",
+  "fitSalvageDropped",
+  "fitSalvageRepaired",
+  "fitSchemaPaths",
   "fromStatus",
   "jobId",
   "latencyMs",
@@ -40,6 +47,8 @@ export const ALLOWED_KEYS = new Set([
   "outputLanguage",
   "path",
   "previousBudgetUsd",
+  // An AI provider name ("openai", "fixture"): configuration, not data.
+  "provider",
   "reasonCode",
   "service",
   "sourceKey",
