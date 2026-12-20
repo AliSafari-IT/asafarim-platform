@@ -170,10 +170,10 @@
       "kind": "app",
       "folder": "apps/resumatch",
       "description": "ResuMatch - AI-powered CV tailoring: paste a job URL, tailor your resume to it (resumatch.asafarim.com)",
-      "sha": "b2c5d887",
-      "date": "2026-12-13",
+      "sha": "05a93698",
+      "date": "2026-12-20",
       "since": "2026-09-18",
-      "commits": 189,
+      "commits": 190,
       "dependents": 0
     },
     {
