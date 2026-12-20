@@ -203,10 +203,10 @@
       "kind": "package",
       "folder": "packages/shared-i18n",
       "description": "",
-      "sha": "1aaa5fee",
-      "date": "2026-10-26",
+      "sha": "7ef00dad",
+      "date": "2026-12-20",
       "since": "2026-07-15",
-      "commits": 9,
+      "commits": 10,
       "dependents": 10
     },
     {
@@ -291,10 +291,10 @@
       "kind": "package",
       "folder": "packages/ui",
       "description": "ASafariM Platform design system: tokens, brand, and creative building blocks",
-      "sha": "a2cdc5d7",
-      "date": "2026-11-29",
+      "sha": "7ef00dad",
+      "date": "2026-12-20",
       "since": "2026-07-04",
-      "commits": 79,
+      "commits": 80,
       "dependents": 13
     },
     {
@@ -324,10 +324,10 @@
       "kind": "app",
       "folder": "apps/edumatch",
       "description": "",
-      "sha": "a2cdc5d7",
-      "date": "2026-11-29",
+      "sha": "7ef00dad",
+      "date": "2026-12-20",
       "since": "2026-08-05",
-      "commits": 132,
+      "commits": 133,
       "dependents": 0
     },
     {
@@ -357,10 +357,10 @@
       "kind": "app",
       "folder": "apps/vionto",
       "description": "",
-      "sha": "a2cdc5d7",
-      "date": "2026-11-29",
+      "sha": "7ef00dad",
+      "date": "2026-12-20",
       "since": "2026-07-15",
-      "commits": 148,
+      "commits": 149,
       "dependents": 0
     }
   ],
