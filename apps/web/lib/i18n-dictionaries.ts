@@ -47,6 +47,7 @@ const webDictionaries: Dictionaries = {
       "LLM-powered apps & retrieval pipelines — the work behind Vionto and immostory.ai.",
     "web.home.workCard.ai.tag": "LLMs & RAG",
     "web.nav.tools": "Tools",
+    "web.nav.work": "Work",
     "web.home.workCard.ai.toolsText": "Free, reviewable AI tools that turn messy input into usable work — no sign-in needed.",
     "web.home.workCard.ai.toolsLink": "Try the free AI tools",
     "web.tools.meta.title": "AI Workbench — free, reviewable AI tools",
@@ -132,6 +133,7 @@ const webDictionaries: Dictionaries = {
       "Every app I run today, at its own address. Some have outgrown asafarim.com and moved to a domain of their own.",
     "web.home.apps.ownDomain": "Own domain",
     "web.home.apps.platform": "On asafarim.com",
+    "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
       "River flow and flood modelling around the WetSpa model: set up scenarios, run models and read flood maps.",
     "web.home.apps.testora.desc":
@@ -227,6 +229,7 @@ const webDictionaries: Dictionaries = {
       "LLM-gestuurde apps & retrieval pipelines — het werk achter Vionto en immostory.ai.",
     "web.home.workCard.ai.tag": "LLMs & RAG",
     "web.nav.tools": "Tools",
+    "web.nav.work": "Werk",
     "web.home.workCard.ai.toolsText": "Gratis AI-tools die rommelige input omzetten in bruikbaar werk dat je zelf nakijkt — zonder in te loggen.",
     "web.home.workCard.ai.toolsLink": "Probeer de gratis AI-tools",
     "web.tools.meta.title": "AI Workbench — gratis AI-tools die je zelf nakijkt",
@@ -312,6 +315,7 @@ const webDictionaries: Dictionaries = {
       "Elke app die ik vandaag draai, op zijn eigen adres. Sommige zijn asafarim.com ontgroeid en hebben nu een eigen domein.",
     "web.home.apps.ownDomain": "Eigen domein",
     "web.home.apps.platform": "Op asafarim.com",
+    "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
       "Rivierafvoer- en overstromingsmodellering rond het WetSpa-model: scenario's opzetten, modellen draaien en overstromingskaarten lezen.",
     "web.home.apps.testora.desc":
@@ -407,6 +411,7 @@ const webDictionaries: Dictionaries = {
       "Apps alimentées par LLM & pipelines de retrieval — le travail derrière Vionto et immostory.ai.",
     "web.home.workCard.ai.tag": "LLMs & RAG",
     "web.nav.tools": "Outils",
+    "web.nav.work": "Réalisations",
     "web.home.workCard.ai.toolsText": "Des outils d'IA gratuits et vérifiables qui transforment des notes brouillonnes en travail exploitable — sans connexion.",
     "web.home.workCard.ai.toolsLink": "Essayer les outils d'IA gratuits",
     "web.tools.meta.title": "AI Workbench — outils d'IA gratuits et vérifiables",
@@ -492,6 +497,7 @@ const webDictionaries: Dictionaries = {
       "Chaque app que je fais tourner aujourd'hui, à sa propre adresse. Certaines ont quitté asafarim.com pour un domaine à elles.",
     "web.home.apps.ownDomain": "Domaine propre",
     "web.home.apps.platform": "Sur asafarim.com",
+    "web.home.apps.live": "En ligne",
     "web.home.apps.rffm.desc":
       "Modélisation des débits de rivière et des inondations autour du modèle WetSpa : scénarios, simulations et cartes d'inondation.",
     "web.home.apps.testora.desc":
@@ -586,6 +592,7 @@ const webDictionaries: Dictionaries = {
       "LLM-gestützte Apps & Retrieval-Pipelines — die Arbeit hinter Vionto und immostory.ai.",
     "web.home.workCard.ai.tag": "LLMs & RAG",
     "web.nav.tools": "Tools",
+    "web.nav.work": "Arbeiten",
     "web.home.workCard.ai.toolsText": "Kostenlose, überprüfbare KI-Tools, die ungeordnete Eingaben in brauchbare Arbeit verwandeln — ohne Anmeldung.",
     "web.home.workCard.ai.toolsLink": "Kostenlose KI-Tools ausprobieren",
     "web.tools.meta.title": "AI Workbench — kostenlose, überprüfbare KI-Tools",
@@ -671,6 +678,7 @@ const webDictionaries: Dictionaries = {
       "Jede App, die ich heute betreibe, unter ihrer eigenen Adresse. Einige sind asafarim.com entwachsen und haben jetzt eine eigene Domain.",
     "web.home.apps.ownDomain": "Eigene Domain",
     "web.home.apps.platform": "Auf asafarim.com",
+    "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
       "Abfluss- und Hochwassermodellierung rund um das WetSpa-Modell: Szenarien anlegen, Modelle rechnen und Überflutungskarten lesen.",
     "web.home.apps.testora.desc":
@@ -766,6 +774,7 @@ const webDictionaries: Dictionaries = {
       "LLM-powered apps & retrieval pipelines — the work behind Vionto and immostory.ai.",
     "web.home.workCard.ai.tag": "LLMs & RAG",
     "web.nav.tools": "Tools",
+    "web.nav.work": "Work",
     "web.home.workCard.ai.toolsText": "Gratis KI-Tools, déi ongeuerdnenten Input an notzbar Aarbecht verwandelen, déi Dir selwer iwwerpréift — ouni Umeldung.",
     "web.home.workCard.ai.toolsLink": "Déi gratis KI-Tools ausprobéieren",
     "web.tools.meta.title": "AI Workbench — gratis KI-Tools, déi Dir iwwerpréift",
@@ -851,6 +860,7 @@ const webDictionaries: Dictionaries = {
       "Every app I run today, at its own address. Some have outgrown asafarim.com and moved to a domain of their own.",
     "web.home.apps.ownDomain": "Own domain",
     "web.home.apps.platform": "On asafarim.com",
+    "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
       "River flow and flood modelling around the WetSpa model: set up scenarios, run models and read flood maps.",
     "web.home.apps.testora.desc":

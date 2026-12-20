@@ -1,0 +1,642 @@
+/*
+ * About and Work pages. They sit inside the home page's `.home` wrapper (for
+ * its tokens, type and shared classes) and add their own layouts here.
+ */
+
+/* ── Hero ──────────────────────────────────────────────────────── */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.5rem, 4vw, 3.5rem) 0 clamp(1.5rem, 3vw, 2.5rem);
+}
+.heroGrid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: clamp(2rem, 4vw, 3rem);
+  align-items: center;
+  padding-inline: var(--gutter);
+}
+@media (min-width: 960px) {
+  .heroGrid {
+    grid-template-columns: 1.05fr 1fr;
+  }
+}
+.heroTitle {
+  margin: 1rem 0 0;
+  font-size: clamp(2.6rem, 7vw, 5.6rem);
+  line-height: 0.95;
+}
+.heroArt {
+  max-width: 34rem;
+  width: 100%;
+  justify-self: center;
+}
+
+/* ── Facts strip ───────────────────────────────────────────────── */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-block: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .facts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.6rem var(--gutter);
+  border-right: 1px solid var(--line);
+}
+.fact:last-child {
+  border-right: 0;
+}
+.factBig {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1;
+  color: var(--grape);
+}
+.factSmall {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ── Phase colours (journey tags, case tags) ───────────────────── */
+.phaseSky { --phase: var(--sky); }
+.phaseGrape { --phase: var(--grape); }
+.phaseBlush { --phase: var(--blush); }
+
+/* ── Journey ───────────────────────────────────────────────────── */
+.journey {
+  position: relative;
+  list-style: none;
+  margin: 3rem 0 0;
+  padding: 0 0 0 2.25rem;
+}
+/* the river the milestones sit on, with a pulse flowing down it */
+.journey::before {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--sky), var(--grape), var(--blush));
+  opacity: 0.35;
+}
+.journey::after {
+  content: "";
+  position: absolute;
+  left: 0.3rem;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--grape);
+  box-shadow: 0 0 0 6px var(--grape-soft), 0 0 18px var(--grape);
+  animation: travel 9s ease-in-out infinite;
+}
+@keyframes travel {
+  0% { top: 0; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { top: calc(100% - 14px); opacity: 0; }
+}
+.milestone {
+  position: relative;
+  padding-bottom: 1.25rem;
+}
+.milestoneDot {
+  position: absolute;
+  left: -2.05rem;
+  top: 1.35rem;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 4px solid var(--phase);
+}
+.milestoneCard {
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  padding: 1.1rem 1.4rem;
+  transition: transform var(--dur-2, 240ms) var(--ease), border-color var(--dur-2, 240ms) var(--ease);
+}
+.milestoneCard:hover {
+  transform: translateX(6px);
+  border-color: var(--phase);
+}
+@media (min-width: 960px) {
+  .journey {
+    padding-left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4rem;
+  }
+  .journey::before,
+  .journey::after {
+    left: 50%;
+    margin-left: -2px;
+  }
+  .journey::after {
+    margin-left: -7px;
+  }
+  .milestone {
+    grid-column: 1;
+    text-align: right;
+  }
+  .milestone:nth-child(even) {
+    grid-column: 2;
+    text-align: left;
+    margin-top: 3.5rem;
+  }
+  .milestone:nth-child(odd) .milestoneDot {
+    left: auto;
+    right: -2.5rem;
+  }
+  .milestone:nth-child(even) .milestoneDot {
+    left: -2.5rem;
+  }
+  .milestone:nth-child(odd) .milestoneTop {
+    flex-direction: row-reverse;
+  }
+  .milestone:nth-child(odd) .milestoneCard:hover {
+    transform: translateX(-6px);
+  }
+}
+.milestoneTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.phase,
+.caseTag {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--phase);
+  background: color-mix(in srgb, var(--phase) 12%, transparent);
+}
+.milestoneTime {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.milestoneTitle {
+  margin: 0.6rem 0 0.2rem;
+  font-family: var(--font-grotesk), "Space Grotesk", sans-serif;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.milestoneMeta {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.fullCircle {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: 1.5rem 1.75rem;
+  border-radius: 1.5rem;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(115deg, var(--sky), var(--grape) 60%, var(--blush));
+  background-size: 200% 100%;
+  animation: sheen 8s ease-in-out infinite alternate;
+  transition: transform var(--dur-2, 240ms) var(--ease);
+}
+.fullCircle:hover {
+  transform: translateY(-3px);
+}
+@keyframes sheen {
+  to { background-position: 100% 0; }
+}
+.fullCircleKicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.fullCircleText {
+  flex: 1 1 18rem;
+  font-family: var(--font-grotesk), "Space Grotesk", sans-serif;
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+/* ── Principles ────────────────────────────────────────────────── */
+.principles {
+  margin-top: 2.5rem;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .principles { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+  .principles { grid-template-columns: repeat(4, 1fr); }
+}
+.principleTitle {
+  margin: 1rem 0 0.5rem;
+  font-family: var(--font-syne), "Syne", sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+/* ── Toolbox ───────────────────────────────────────────────────── */
+.toolbox {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 2rem;
+}
+.toolboxWire {
+  position: absolute;
+  left: 0.6rem;
+  top: 1rem;
+  bottom: 1rem;
+  width: 2px;
+  background: repeating-linear-gradient(var(--line-strong, var(--line)) 0 6px, transparent 6px 12px);
+}
+.toolboxPacket {
+  position: absolute;
+  left: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--blush);
+  box-shadow: 0 0 12px var(--blush);
+  animation: travel 3.5s ease-in-out infinite;
+}
+.toolLayer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--layer);
+  border-radius: 1rem;
+  background: var(--surface);
+  transition: transform var(--dur-2, 240ms) var(--ease);
+}
+.toolLayer:hover {
+  transform: translateX(6px);
+}
+.toolLayer::before {
+  content: "";
+  position: absolute;
+  left: -1.7rem;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--layer);
+}
+.layerGrape { --layer: var(--grape); }
+.layerSky { --layer: var(--sky); }
+.layerBlush { --layer: var(--blush); }
+.layerInk { --layer: var(--ink); }
+.toolLayerName {
+  min-width: 6.5rem;
+  font-family: var(--font-syne), "Syne", sans-serif;
+  font-weight: 700;
+}
+.toolChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.toolChip {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* ── Work: process ─────────────────────────────────────────────── */
+.process {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  counter-reset: step;
+}
+@media (min-width: 640px) {
+  .process { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+  .process { grid-template-columns: repeat(4, 1fr); }
+}
+.processStep {
+  position: relative;
+  padding: 1.5rem;
+  border-top: 3px solid var(--grape);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border-radius: 0 0 1.25rem 1.25rem;
+}
+.processStep:nth-child(2) { border-top-color: var(--sky); }
+.processStep:nth-child(3) { border-top-color: var(--blush); }
+.processStep:nth-child(4) { border-top-color: var(--ink); }
+.processNum {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.processName {
+  display: block;
+  margin-top: 0.3rem;
+  font-family: var(--font-syne), "Syne", sans-serif;
+  font-weight: 800;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+.processTitle {
+  margin: 0.4rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ── Work: capabilities ────────────────────────────────────────── */
+.capabilities {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+  .capabilities { grid-template-columns: repeat(2, 1fr); }
+}
+.capability {
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: 6rem;
+}
+.capHead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+.capTitle {
+  margin: 0;
+  font-family: var(--font-syne), "Syne", sans-serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+.capStack {
+  margin: 0.9rem 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.proofs {
+  margin-top: auto;
+  padding-top: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.proofLabel {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--blush);
+}
+.proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--grape);
+  background: var(--grape-soft);
+  transition: background var(--dur-2, 240ms) var(--ease), color var(--dur-2, 240ms) var(--ease);
+}
+a.proof:hover {
+  background: var(--grape);
+  color: #fff;
+}
+.proofQuiet {
+  font-weight: 500;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+/* ── Work: case notes ──────────────────────────────────────────── */
+.cases {
+  display: grid;
+  gap: 1rem;
+}
+.caseRow {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--surface);
+}
+@media (min-width: 960px) {
+  .caseRow {
+    grid-template-columns: 1fr 2.5rem 1.4fr 2.5rem 1fr;
+    align-items: start;
+  }
+}
+.caseCell p {
+  margin: 0.6rem 0 0;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.caseCell .caseResult {
+  color: var(--ink);
+  font-weight: 600;
+}
+.caseCell .proof {
+  margin-top: 0.8rem;
+}
+.caseArrow {
+  justify-self: center;
+  width: 2px;
+  height: 1.25rem;
+  background: var(--line-strong, var(--line));
+}
+@media (min-width: 960px) {
+  .caseArrow {
+    align-self: center;
+    width: 100%;
+    height: 2px;
+    position: relative;
+    background: linear-gradient(90deg, var(--line) 0 30%, var(--grape) 50%, var(--line) 70%);
+    background-size: 300% 100%;
+    animation: arrowFlow 2.4s linear infinite;
+  }
+  .caseArrow::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: -4px;
+    border-left: 8px solid var(--grape);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+  }
+}
+@keyframes arrowFlow {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* ── Work: project wall ────────────────────────────────────────── */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong, var(--line));
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-2, 240ms) var(--ease), color var(--dur-2, 240ms) var(--ease);
+}
+.filter:hover {
+  border-color: var(--grape);
+}
+.filter[aria-pressed="true"] {
+  background: var(--grape);
+  border-color: var(--grape);
+  color: #fff;
+}
+.filterCount {
+  font-size: 0.72rem;
+  opacity: 0.7;
+}
+.wall {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .wall { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+  .wall { grid-template-columns: repeat(3, 1fr); }
+}
+.wallItem {
+  display: flex;
+  animation: pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+.wallCard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--dur-2, 240ms) var(--ease), transform var(--dur-2, 240ms) var(--ease);
+}
+a.wallCard:hover {
+  border-color: var(--grape);
+  transform: translateY(-4px);
+}
+.wallTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.wallGroup {
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.status {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.status_live {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+}
+.status_beta {
+  color: var(--sky);
+  background: color-mix(in srgb, var(--sky) 14%, transparent);
+}
+.wallName {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-syne), "Syne", sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.wallDesc {
+  margin: 0;
+  flex: 1;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey::after,
+  .toolboxPacket {
+    display: none;
+  }
+  .fullCircle,
+  .caseArrow,
+  .wallItem {
+    animation: none;
+  }
+}

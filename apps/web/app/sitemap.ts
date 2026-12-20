@@ -3,7 +3,7 @@ import { getPlatformLinks } from "@asafarim/ui";
 import { getIndexableTools, hasListedTools } from "../lib/tools/catalogue";
 import { toolSitemapEntries } from "../lib/tools/sitemap";
 
-const routes = ["", "/about", "/services", "/projects", "/contact", "/privacy", "/terms"];
+const routes = ["", "/about", "/work", "/contact", "/privacy", "/terms"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const { web } = getPlatformLinks();

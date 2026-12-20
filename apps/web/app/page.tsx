@@ -37,6 +37,7 @@ import {
 } from "./_home/icons";
 import styles from "./page.module.css";
 import { studioFontVars } from "./_studio/fonts";
+import { AppOrbit } from "./_studio/illustrations";
 
 export const metadata: Metadata = {
   title: site.title,
@@ -349,9 +350,12 @@ export default async function HomePage() {
               <span className={styles.strokeGrape}>{t("web.home.apps.heading2")}</span>
             </h2>
           </div>
-          <p className={styles.prose} style={{ alignSelf: "end" }}>
-            <span>{t("web.home.apps.body")}</span>
-          </p>
+          <div className={styles.appsIntro}>
+            <AppOrbit inner={PLATFORM_APPS.length} outer={OWN_DOMAIN_APPS.length} />
+            <p className={styles.prose}>
+              <span>{t("web.home.apps.body")}</span>
+            </p>
+          </div>
         </div>
 
         {[
@@ -360,7 +364,9 @@ export default async function HomePage() {
         ].map((group) => (
           <div key={group.label} className={styles.appsGroup}>
             <div className={styles.appsGroupHead} data-reveal>
-              <h3 className={styles.appsGroupLabel}>{group.label}</h3>
+              <h3 className={styles.appsGroupLabel}>
+                {group.label} <span className={styles.appsGroupCount}>{group.apps.length}</span>
+              </h3>
               <span className={styles.appsGroupRule} />
             </div>
             <ul className={styles.appsGrid}>
@@ -375,7 +381,10 @@ export default async function HomePage() {
                     data-tilt
                   >
                     <div className={styles.siteTop}>
-                      <span className={styles.appHost}>{appHost(app.href)}</span>
+                      <span className={styles.appHost}>
+                        <span className={styles.liveDot} title={t("web.home.apps.live")} />
+                        {appHost(app.href)}
+                      </span>
                       <ArrowUpRight size={18} className={styles.siteArrow} />
                     </div>
                     <h4 className={styles.appName}>{app.name}</h4>
