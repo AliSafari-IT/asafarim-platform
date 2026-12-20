@@ -144,7 +144,41 @@ function words(text: string): string[] {
  * words share a six-letter prefix; short ones must match exactly, after a
  * plural "s" is dropped ("tests" → "test").
  */
-function stem(folded: string): string {
+/**
+ * Spellings of one technology that share no stem: "Node.js" and "Node",
+ * "K8s" and "Kubernetes", "RESTful" and "REST". Mapped before stemming, on
+ * both the posting's and the profile's side, so the keyword check (#971)
+ * and evidence selection (#930) see them as the same term. Only names
+ * with one meaning in a job posting: never a common word.
+ */
+const EQUIVALENT_TERMS: Record<string, string> = {
+  "node.js": "node",
+  nodejs: "node",
+  "react.js": "react",
+  reactjs: "react",
+  "vue.js": "vue",
+  vuejs: "vue",
+  "angular.js": "angular",
+  angularjs: "angular",
+  "express.js": "express",
+  expressjs: "express",
+  "nest.js": "nestjs",
+  "next.js": "nextjs",
+  "nuxt.js": "nuxt",
+  nuxtjs: "nuxt",
+  k8s: "kubernetes",
+  restful: "rest",
+  golang: "go",
+  psql: "postgres",
+  postgresql: "postgres",
+  csharp: "c#",
+  // ".NET" reaches here as "net": the word split drops a leading dot.
+  dotnet: "net",
+  "asp.net": "net",
+};
+
+function stem(raw: string): string {
+  const folded = EQUIVALENT_TERMS[raw] ?? raw;
   const singular = folded.length >= 4 && folded.endsWith("s") && !folded.endsWith("ss") ? folded.slice(0, -1) : folded;
   return singular.length >= 7 ? singular.slice(0, 6) : singular;
 }

@@ -1081,8 +1081,10 @@ export function TailorFlow({ confirmedVersionId, seed = null, editSeed = null, w
           });
           review.claimReview = claimReview;
           review.sourceLabels = Object.fromEntries(sourceLabels);
-          review.gaps = ((body.requirements ?? []) as { id: string; text: string; priority: string; status: string }[])
-            .filter((r) => r.status !== "supported")
+          // Partly backed requirements (some of a listed stack) are related
+          // experience, not "not found in your profile".
+          review.gaps = ((body.requirements ?? []) as { id: string; text: string; priority: string; status: string; partial?: boolean }[])
+            .filter((r) => r.status !== "supported" && !(r.status === "unknown" && r.partial))
             .map((r) => ({ requirementId: r.id, text: r.text, priority: r.priority, status: r.status, decision: "open" as const }));
         }
 
