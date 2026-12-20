@@ -257,19 +257,37 @@ jobs:
       # 30s connection timeout gave no room to ride it out. This preflight
       # retries TCP :22 reachability before handing off to ssh-action, and
       # `timeout: 60s` below widens the SSH handshake window.
-      - name: Wait for VPS reachable on :22 (retry)
+      #
+      # 2026-12-20 (run 50645140356): the original 6 x 10s loop (~90s) gave up
+      # while :22 was still unreachable; re-running the same job ~14 min later
+      # connected first try. Blips can outlast 90s, so retry with a growing
+      # backoff (10s, 20s, 30s, 45s, then 60s) inside a 10-minute budget
+      # before failing the deploy. The step's timeout-minutes is a hard stop
+      # in case nc itself ever hangs past its -w.
+      - name: Wait for VPS reachable on :22 (retry with backoff)
+        timeout-minutes: 15
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          BUDGET_SECONDS: 600
         run: |
-          host="${{ secrets.VPS_HOST }}"
-          for i in 1 2 3 4 5 6; do
-            if nc -z -w5 "$host" 22 2>/dev/null; then
-              echo "VPS reachable on :22 (attempt $i)"
+          start=$SECONDS
+          attempt=0
+          delays=(10 20 30 45)
+          while :; do
+            attempt=$((attempt + 1))
+            if nc -z -w5 "$VPS_HOST" 22 2>/dev/null; then
+              echo "VPS reachable on :22 (attempt $attempt, after $((SECONDS - start))s)"
               exit 0
             fi
-            echo "Attempt $i/6 failed, retrying in 10s..."
-            sleep 10
+            elapsed=$((SECONDS - start))
+            if [ "$elapsed" -ge "$BUDGET_SECONDS" ]; then
+              echo "::error::VPS unreachable on :22 after $attempt attempts over ${elapsed}s"
+              exit 1
+            fi
+            delay=${delays[$((attempt - 1))]:-60}
+            echo "::warning::Attempt $attempt failed (${elapsed}s elapsed), retrying in ${delay}s..."
+            sleep "$delay"
           done
-          echo "::error::VPS unreachable on :22 after 6 attempts"
-          exit 1
 
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.2
