@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import localFont from "next/font/local";
 import { site } from "../content/site";
 import {
   resolveLocaleFromCookie,
@@ -37,27 +36,8 @@ import {
   Terminal,
 } from "./_home/icons";
 import styles from "./page.module.css";
-
-// Self-hosted from @fontsource-variable/* rather than next/font/google, which
-// downloads from Google at build time — a failed fetch on a CI runner broke a
-// production deploy. One variable-weight Latin file per family covers every
-// weight used here; next/font/local keeps the same CSS-variable API,
-// preloading and fallback-metric tuning.
-const syne = localFont({
-  src: "../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
-  weight: "400 800",
-  variable: "--font-syne",
-});
-const grotesk = localFont({
-  src: "../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
-  weight: "300 700",
-  variable: "--font-grotesk",
-});
-const inter = localFont({
-  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
-  weight: "100 900",
-  variable: "--font-inter",
-});
+import { studioFontVars } from "./_studio/fonts";
+import { AppOrbit } from "./_studio/illustrations";
 
 export const metadata: Metadata = {
   title: site.title,
@@ -138,7 +118,7 @@ export default async function HomePage() {
   return (
     <div
       data-home-fullbleed
-      className={`${styles.home} ${syne.variable} ${grotesk.variable} ${inter.variable}`}
+      className={`${styles.home} ${studioFontVars}`}
     >
       <HomeEffects />
 
@@ -175,7 +155,7 @@ export default async function HomePage() {
               <a href="#hire" className={styles.btnPrimary}>
                 {t("web.home.hero.ctaPrimary")} <Handshake size={16} />
               </a>
-              <a href="/projects" className={styles.btnGhost}>
+              <a href="/work" className={styles.btnGhost}>
                 {t("web.home.hero.ctaSecondary")} <ArrowUpRight size={16} />
               </a>
             </div>
@@ -217,7 +197,7 @@ export default async function HomePage() {
                 </span>
                 <ArrowUpRight size={14} />
               </a>
-              <a href="/projects" className={styles.heroProject}>
+              <a href="/work#wall" className={styles.heroProject}>
                 <span>
                   <strong>Vionto</strong> — {t("web.home.heroCard.projectVionto")}
                 </span>
@@ -370,9 +350,12 @@ export default async function HomePage() {
               <span className={styles.strokeGrape}>{t("web.home.apps.heading2")}</span>
             </h2>
           </div>
-          <p className={styles.prose} style={{ alignSelf: "end" }}>
-            <span>{t("web.home.apps.body")}</span>
-          </p>
+          <div className={styles.appsIntro}>
+            <AppOrbit inner={PLATFORM_APPS.length} outer={OWN_DOMAIN_APPS.length} />
+            <p className={styles.prose}>
+              <span>{t("web.home.apps.body")}</span>
+            </p>
+          </div>
         </div>
 
         {[
@@ -381,7 +364,9 @@ export default async function HomePage() {
         ].map((group) => (
           <div key={group.label} className={styles.appsGroup}>
             <div className={styles.appsGroupHead} data-reveal>
-              <h3 className={styles.appsGroupLabel}>{group.label}</h3>
+              <h3 className={styles.appsGroupLabel}>
+                {group.label} <span className={styles.appsGroupCount}>{group.apps.length}</span>
+              </h3>
               <span className={styles.appsGroupRule} />
             </div>
             <ul className={styles.appsGrid}>
@@ -396,7 +381,10 @@ export default async function HomePage() {
                     data-tilt
                   >
                     <div className={styles.siteTop}>
-                      <span className={styles.appHost}>{appHost(app.href)}</span>
+                      <span className={styles.appHost}>
+                        <span className={styles.liveDot} title={t("web.home.apps.live")} />
+                        {appHost(app.href)}
+                      </span>
                       <ArrowUpRight size={18} className={styles.siteArrow} />
                     </div>
                     <h4 className={styles.appName}>{app.name}</h4>

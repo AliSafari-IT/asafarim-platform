@@ -2,8 +2,12 @@
  * Projects content for the public ASafariM Digital website.
  */
 import { getPlatformLinks } from "@asafarim/ui";
+import { HOME_APPS } from "./apps";
 
 const links = getPlatformLinks();
+
+/** Public address of an app that lives outside this monorepo (content/apps.ts). */
+const own = (key: string) => HOME_APPS.find((a) => a.key === key)?.href;
 
 export type Project = {
   name: string;
@@ -34,6 +38,14 @@ export const projectGroups: ProjectGroup[] = [
           "The monorepo backbone: auth, database schema, design system, and deployment plumbing shared by 13 apps, deployed as one Docker Compose stack behind Caddy.",
         tech: ["Next.js", "TypeScript", "Turborepo", "Prisma", "PostgreSQL", "Docker"],
         href: "https://github.com/AliSafari-IT/asafarim-platform",
+      },
+      {
+        name: "ASafariM OS",
+        status: "beta",
+        description:
+          "The next foundation: a base platform that apps plug into for sign-in, permissions, routing, events, lifecycle and monitoring, instead of building them each time.",
+        tech: ["Next.js", "React", "TypeScript"],
+        href: own("os"),
       },
       {
         name: "@asafarim/ui",
@@ -71,6 +83,37 @@ export const projectGroups: ProjectGroup[] = [
     intro:
       "Customer-facing applications built to solve real workflow problems — from AI video generation to job search, timeline building, and AI-native task execution.",
     projects: [
+      {
+        name: "RFFM",
+        status: "beta",
+        description:
+          "River Flow & Flood Modelling: set up scenarios on a map, run the WetSpa hydrological model, and read depth and extent maps and hydrographs at gauges.",
+        tech: ["React", "TypeScript", "MapLibre GL", "WetSpa"],
+        href: own("rffm"),
+      },
+      {
+        name: "Breinhap",
+        status: "beta",
+        description:
+          "Learning in small bites: a calm, AI-assisted study companion for secondary-school students, Android first.",
+        tech: ["React Native", "Expo", "TypeScript"],
+        href: own("breinhap"),
+      },
+      {
+        name: "IGS-Pharma",
+        status: "beta",
+        description:
+          "Belgian online pharmacy with a back office for the pharmacy team and a companion mobile app.",
+        tech: ["Next.js", "React Native", "TypeScript"],
+        href: own("igsPharma"),
+      },
+      {
+        name: "ASafariM Knowledge",
+        status: "beta",
+        description: "A place to write, learn and share technical knowledge.",
+        tech: ["Next.js", "React"],
+        href: own("knowledge"),
+      },
       {
         name: "Vionto",
         status: "beta",

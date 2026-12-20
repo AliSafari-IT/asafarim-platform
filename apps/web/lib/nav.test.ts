@@ -11,8 +11,7 @@ describe("primaryNavItems", () => {
     expect(primaryNavItems(en, { showTools: true }).map((i) => i.href)).toEqual([
       "/",
       "/about",
-      "/services",
-      "/projects",
+      "/work",
       "/tools",
       "/contact",
     ]);
@@ -20,6 +19,11 @@ describe("primaryNavItems", () => {
 
   it("omits the Tools entry while the catalogue is empty", () => {
     expect(primaryNavItems(en, { showTools: false }).some((i) => i.href === "/tools")).toBe(false);
+  });
+
+  it("localizes the Work label", () => {
+    const nl = getServerTranslator("nl-BE", webDictionaries);
+    expect(primaryNavItems(nl, { showTools: false }).find((i) => i.href === "/work")?.label).toBe("Werk");
   });
 
   it("localizes the Tools label", () => {

@@ -81,6 +81,11 @@ export const site = {
       title: "Building the ASafariM product ecosystem",
       meta: "10+ apps in production, 8 open-source packages",
     },
+    {
+      time: "2026 →",
+      title: "AI / Full-stack application developer — Probex Belgium, Genk",
+      meta: "Production AI apps: LLM features, retrieval pipelines and automation",
+    },
   ],
 
   platformMap: {
