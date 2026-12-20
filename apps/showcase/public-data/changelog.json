@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-20",
+    "title": "Web: new About page and one Work page for services + projects",
+    "sha": "ea5dcc09",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ea5dcc09"
+  },
+  {
     "date": "2026-12-19",
     "title": "Web: list every live app on the home page",
     "sha": "e80f1f6e",
@@ -112,11 +118,5 @@
     "title": "Resumatch: select job-relevant evidence and ask bounded clarification questions (0.6.6)",
     "sha": "ab7b4929",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ab7b4929"
-  },
-  {
-    "date": "2026-11-24",
-    "title": "Resumatch: applied, responses and cover letters in the Tailor activity chart (0.6.4)",
-    "sha": "be432de0",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/be432de0"
   }
 ]
