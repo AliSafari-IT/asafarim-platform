@@ -1188,3 +1188,8 @@
 .appCard:hover * {
   text-decoration: none;
 }
+
+/* Dark theme: lighter host text on the app cards, for contrast. */
+:global(:root[data-theme="dark"]) .appHost {
+  color: #c4b5fd;
+}

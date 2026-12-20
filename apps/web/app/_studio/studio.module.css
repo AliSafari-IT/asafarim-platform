@@ -194,7 +194,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--phase);
+  color: var(--phase-text, var(--phase));
   background: color-mix(in srgb, var(--phase) 12%, transparent);
 }
 .milestoneTime {
@@ -446,7 +446,7 @@
   font-size: 0.82rem;
   font-weight: 600;
   text-decoration: none;
-  color: var(--grape);
+  color: var(--proof-text, var(--grape));
   background: var(--grape-soft);
   transition: background var(--dur-2, 240ms) var(--ease), color var(--dur-2, 240ms) var(--ease);
 }
@@ -661,3 +661,12 @@ a.wallCard:hover {
 .fullCircle:hover * {
   text-decoration: none;
 }
+
+/* Dark theme: lighter text for the small accent labels, so they keep enough
+   contrast on the dark surface. Fills and light-theme colours are unchanged. */
+:global(:root[data-theme="dark"]) .phaseSky { --phase-text: #7dd3fc; }
+:global(:root[data-theme="dark"]) .phaseGrape { --phase-text: #c4b5fd; }
+:global(:root[data-theme="dark"]) .phaseBlush { --phase-text: #f9a8d4; }
+:global(:root[data-theme="dark"]) .proof { --proof-text: #c4b5fd; }
+:global(:root[data-theme="dark"]) .status_live { color: #6ee7b7; }
+:global(:root[data-theme="dark"]) .status_beta { color: #7dd3fc; }
