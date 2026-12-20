@@ -191,10 +191,16 @@ function AppSwitcher() {
               <span className="text-[11px] text-[var(--color-text-muted)]">{app.meta}</span>
             </a>
           ))}
-          {(["web", "android"] as const).map((kind) => (
+          {(["web", "research", "android"] as const).map((kind) => (
             <div key={kind} className="mt-1 border-t border-[var(--color-border-strong)] pt-1">
               <p className={headingClass}>
-                {t(kind === "web" ? "shell.osSection" : "shell.androidApps")}
+                {t(
+                  kind === "web"
+                    ? "shell.osSection"
+                    : kind === "research"
+                      ? "shell.researchSection"
+                      : "shell.androidApps",
+                )}
               </p>
               {ECOSYSTEM_APPS.filter((app) => app.kind === kind).map((app) => (
                 <a

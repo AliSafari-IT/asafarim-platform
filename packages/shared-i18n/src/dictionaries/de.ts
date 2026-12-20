@@ -55,6 +55,8 @@ const de: Dict = {
   "shell.platformApps": "Plattform-Apps",
   "shell.osSection": "ASafariM OS",
   "shell.osTagline": "Anmeldung, Notizen und Docs",
+  "shell.researchSection": "Forschung",
+  "shell.rffmTagline": "Abfluss- und Hochwassermodellierung",
   "shell.androidApps": "Android-Apps",
   "shell.breinhapTagline": "Lernbegleiter",
   "shell.igsPharmaTagline": "Apotheken-App",
