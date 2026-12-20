@@ -509,7 +509,7 @@ export default async function HomePage() {
             },
             {
               href: "https://asafarim.be",
-              icon: <MapPin size={30} className={styles.accentBlush} />,
+              icon: <Package size={30} className={styles.accentBlush} />,
               name: t("web.home.sites.asafarimBe.name"),
               desc: t("web.home.sites.asafarimBe.desc"),
             },

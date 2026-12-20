@@ -122,7 +122,7 @@ const webDictionaries: Dictionaries = {
       "My main hub — projects, writing and everything I ship.",
     "web.home.sites.asafarimBe.name": "asafarim.be",
     "web.home.sites.asafarimBe.desc":
-      "My Belgian presence — work, availability and local projects.",
+      "ASafariM DevTools — live demos, docs and install guides for my @asafarim npm packages.",
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "All my open-source code, packages and experiments.",
@@ -304,7 +304,7 @@ const webDictionaries: Dictionaries = {
       "Mijn hoofdhub — projecten, artikelen en alles wat ik ship.",
     "web.home.sites.asafarimBe.name": "asafarim.be",
     "web.home.sites.asafarimBe.desc":
-      "Mijn Belgische aanwezigheid — werk, beschikbaarheid en lokale projecten.",
+      "ASafariM DevTools — live demo’s, documentatie en installatie-uitleg voor mijn @asafarim npm-pakketten.",
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "Al mijn open-source code, pakketten en experimenten.",
@@ -486,7 +486,7 @@ const webDictionaries: Dictionaries = {
       "Mon hub principal — projets, écrits et tout ce que je ship.",
     "web.home.sites.asafarimBe.name": "asafarim.be",
     "web.home.sites.asafarimBe.desc":
-      "Ma présence belge — travail, disponibilité et projets locaux.",
+      "ASafariM DevTools — démos en direct, documentation et guides d’installation de mes packages npm @asafarim.",
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "Tout mon code open source, packages et expérimentations.",
@@ -667,7 +667,7 @@ const webDictionaries: Dictionaries = {
       "Mein Haupt-Hub — Projekte, Texte und alles, was ich shippe.",
     "web.home.sites.asafarimBe.name": "asafarim.be",
     "web.home.sites.asafarimBe.desc":
-      "Meine belgische Präsenz — Arbeit, Verfügbarkeit und lokale Projekte.",
+      "ASafariM DevTools — Live-Demos, Dokumentation und Installationsanleitungen für meine @asafarim-npm-Pakete.",
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "All mein Open-Source-Code, Pakete und Experimente.",
@@ -849,7 +849,7 @@ const webDictionaries: Dictionaries = {
       "My main hub — projects, writing and everything I ship.",
     "web.home.sites.asafarimBe.name": "asafarim.be",
     "web.home.sites.asafarimBe.desc":
-      "My Belgian presence — work, availability and local projects.",
+      "ASafariM DevTools — live demos, docs and install guides for my @asafarim npm packages.",
     "web.home.sites.github.name": "AliSafari-IT",
     "web.home.sites.github.desc":
       "All my open-source code, packages and experiments.",
