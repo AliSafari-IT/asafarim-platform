@@ -55,6 +55,8 @@ const nl: Dict = {
   "shell.platformApps": "Platform-apps",
   "shell.osSection": "ASafariM OS",
   "shell.osTagline": "Aanmelden, notities en docs",
+  "shell.researchSection": "Onderzoek",
+  "shell.rffmTagline": "Rivier- en overstromingsmodellering",
   "shell.androidApps": "Android-apps",
   "shell.breinhapTagline": "Studiehulp",
   "shell.igsPharmaTagline": "Apotheek-app",

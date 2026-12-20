@@ -109,9 +109,15 @@ function AppMenu() {
               <span>{label}</span><span>↗</span>
             </a>
           ))}
-          {(["web", "android"] as const).map((kind) => (
+          {(["web", "research", "android"] as const).map((kind) => (
             <div className="edu-app-menu-group" key={kind}>
-              <p>{t(kind === "web" ? "shell.osSection" : "shell.androidApps")}</p>
+              <p>{t(
+                  kind === "web"
+                    ? "shell.osSection"
+                    : kind === "research"
+                      ? "shell.researchSection"
+                      : "shell.androidApps",
+                )}</p>
               {ECOSYSTEM_APPS.filter((app) => app.kind === kind).map((app) => (
                 <a href={app.href} key={app.key} onClick={() => setOpen(false)}>
                   <span>{app.name}</span>

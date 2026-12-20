@@ -60,19 +60,21 @@ export function toAppSwitcherLinks(
 
 /**
  * ASafariM products that live outside this monorepo: the ASafariM OS
- * (asafarim.site, its own repo) and the Android apps. They are not
+ * (asafarim.site, its own repo), research platforms with their own domain
+ * (RFFM at rffm.cloud) and the Android apps. They are not
  * platform apps — no registry entry, no access rules, no NEXT_PUBLIC_*_URL —
  * so they sit here as plain links that every app switcher appends below the
  * platform apps. The Android apps link to their landing pages, not to
  * Google Play, while they are still in Play testing.
  */
-export type EcosystemAppKind = "web" | "android";
+/** "web": ASafariM OS; "research": research platforms; "android": Android apps. */
+export type EcosystemAppKind = "web" | "research" | "android";
 
 /** Release state shown as a badge. "play-testing": not yet public on Google Play. */
 export type EcosystemAppStatus = "play-testing";
 
 export interface EcosystemApp {
-  key: "os" | "breinhap" | "igs-pharma";
+  key: "os" | "rffm" | "breinhap" | "igs-pharma";
   kind: EcosystemAppKind;
   name: string;
   href: string;
@@ -94,11 +96,19 @@ export const ECOSYSTEM_APPS: readonly EcosystemApp[] = [
     glyph: "OS",
   },
   {
+    key: "rffm",
+    kind: "research",
+    name: "RFFM",
+    href: "https://rffm.cloud",
+    host: "rffm.cloud",
+    glyph: "RF",
+  },
+  {
     key: "breinhap",
     kind: "android",
     name: "Breinhap",
-    href: "https://breinhap.asafarim.site",
-    host: "breinhap.asafarim.site",
+    href: "https://breinhap.com",
+    host: "breinhap.com",
     glyph: "BH",
     packageId: "com.asafarim.breinhap",
     status: "play-testing",

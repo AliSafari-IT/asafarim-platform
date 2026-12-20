@@ -38,6 +38,10 @@ export interface AppSwitcherLabels {
   osSection: string;
   /** One line under "ASafariM OS". */
   osTagline: string;
+  /** Heading of the research platforms section. */
+  researchSection: string;
+  /** One line under RFFM. */
+  rffmTagline: string;
   /** Heading of the Android apps section. */
   androidSection: string;
   /** One line under each Android app's name. */
@@ -52,6 +56,8 @@ const APP_SWITCHER_DEFAULTS: AppSwitcherLabels = {
   platformApps: "Platform apps",
   osSection: "ASafariM OS",
   osTagline: "Sign-in, notes and docs",
+  researchSection: "Research",
+  rffmTagline: "River flow and flood modelling",
   androidSection: "Android apps",
   breinhapTagline: "Study companion",
   igsPharmaTagline: "Pharmacy app",
@@ -68,6 +74,8 @@ export function appSwitcherLabelsFrom(t: (key: string) => string): AppSwitcherLa
     platformApps: t("shell.platformApps"),
     osSection: t("shell.osSection"),
     osTagline: t("shell.osTagline"),
+    researchSection: t("shell.researchSection"),
+    rffmTagline: t("shell.rffmTagline"),
     androidSection: t("shell.androidApps"),
     breinhapTagline: t("shell.breinhapTagline"),
     igsPharmaTagline: t("shell.igsPharmaTagline"),
@@ -88,6 +96,8 @@ function taglineFor(app: EcosystemApp, l: AppSwitcherLabels): string {
   switch (app.key) {
     case "os":
       return l.osTagline;
+    case "rffm":
+      return l.rffmTagline;
     case "breinhap":
       return l.breinhapTagline;
     case "igs-pharma":
@@ -162,8 +172,11 @@ export function AppSwitcher({
   showEcosystem = true,
 }: AppSwitcherProps) {
   const os = showEcosystem ? ECOSYSTEM_APPS.filter((app) => app.kind === "web") : [];
+  const research = showEcosystem ? ECOSYSTEM_APPS.filter((app) => app.kind === "research") : [];
   const android = showEcosystem ? ECOSYSTEM_APPS.filter((app) => app.kind === "android") : [];
-  if (links.length === 0 && os.length === 0 && android.length === 0) return null;
+  if (links.length === 0 && os.length === 0 && research.length === 0 && android.length === 0) {
+    return null;
+  }
   const l = { ...APP_SWITCHER_DEFAULTS, ...labels };
 
   return (
@@ -217,6 +230,18 @@ export function AppSwitcher({
             </p>
             <ul className="ui-app-switcher__list" aria-label={l.osSection}>
               {os.map((app) => (
+                <EcosystemItem key={app.key} app={app} l={l} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {research.length > 0 ? (
+          <section className="ui-app-switcher__section">
+            <p className="ui-app-switcher__heading" aria-hidden="true">
+              {l.researchSection}
+            </p>
+            <ul className="ui-app-switcher__list" aria-label={l.researchSection}>
+              {research.map((app) => (
                 <EcosystemItem key={app.key} app={app} l={l} />
               ))}
             </ul>
