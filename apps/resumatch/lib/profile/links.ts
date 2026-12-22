@@ -8,7 +8,7 @@ import type { LinkEntry, LinkKind } from "./contract";
  */
 
 /** Header order on a CV: the profiles recruiters look for first. */
-const HEADER_ORDER: LinkKind[] = ["linkedin", "github", "website", "portfolio", "npm", "other"];
+const HEADER_ORDER: LinkKind[] = ["linkedin", "github", "website", "portfolio", "npm", "orcid", "scholar", "other"];
 
 /**
  * What the candidate typed, as a URL the contract accepts. "github.com/me"

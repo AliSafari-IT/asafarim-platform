@@ -45,6 +45,11 @@ export async function ProfileCompleteness({ content }: { content: CandidateProfi
     { label: t("resumatch.insights.check.skills"), count: content.skills.length },
     { label: t("resumatch.insights.check.education"), count: content.education.length },
     { label: t("resumatch.insights.check.certifications"), count: content.certifications.length },
+    // Only for those who have them: most profiles never will, and an empty
+    // bar would read as something missing.
+    ...(["publications", "research"] as const)
+      .filter((key) => content[key].length > 0)
+      .map((key) => ({ label: t(`resumatch.insights.check.${key}`), count: content[key].length })),
     { label: t("resumatch.insights.check.languages"), count: content.languages.length },
   ];
   const maxCount = Math.max(1, ...sections.map((s) => s.count));

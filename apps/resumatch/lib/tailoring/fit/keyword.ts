@@ -43,13 +43,17 @@ export function guessCategory(text: string): FitCategory {
 /** The sentence of `source` that best shows one of `terms`, or null. */
 function quoteFrom(source: FitSource | undefined, terms: string[], negative: boolean): string | null {
   if (!source) return null;
+  // Publication titles name a subject (selection/select.ts): their "without"
+  // is no denial, so they can back a requirement and never speak against it.
+  const titlesOnly = source.id === "pubs";
+  if (titlesOnly && negative) return null;
   const sentences = splitSentences(source.text.normalize("NFC"));
   const wanted = new Set(terms);
   const negation = /(?:^|[^\p{L}])(?:no|not|never|without|geen|niet|zonder|sans|aucune?|kein(?:e|en|er)?|nicht|ohne)(?=$|[^\p{L}])/iu;
   for (const sentence of sentences) {
     const stems = termStems(sentence);
     if (![...wanted].some((t) => stems.has(t))) continue;
-    if (negative !== negation.test(sentence)) continue;
+    if (!titlesOnly && negative !== negation.test(sentence)) continue;
     return sentence.length > 280 ? sentence.slice(0, 280) : sentence;
   }
   return null;

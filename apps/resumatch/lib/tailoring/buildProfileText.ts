@@ -1,4 +1,4 @@
-import type { CandidateProfileContent } from "../profile/contract";
+import type { CandidateProfileContent, PublicationType, ResearchKind } from "../profile/contract";
 
 /**
  * Privacy-preserving prompt input, ported from the old matching product's
@@ -112,7 +112,63 @@ export function buildProfileUnits(profile: CandidateProfileContent): ProfileUnit
     const parts = profile.certifications.map((cert) => (cert.issuer ? `${cert.name} (${cert.issuer})` : cert.name));
     add("certs", "certifications", `Certifications: ${parts.join(", ")}.`);
   }
+
+  // One unit each, with the entries as body sentences: under a tight budget
+  // the least relevant ones are dropped first, so a long publication list
+  // can never crowd out the roles. Authors are left out on purpose: they
+  // are people's names, the candidate's included.
+  if (profile.publications.length > 0) {
+    const parts = profile.publications.map((entry) => {
+      const where = [entry.venue, entry.publishedOn, entry.peerReviewed ? "peer-reviewed" : null].filter(Boolean).join(", ");
+      return asSentence(`${PUBLICATION_TEXT[entry.type]}: ${entry.title}${where ? ` (${where})` : ""}`);
+    });
+    add("pubs", "publications", "Research outputs", parts.join(" "));
+  }
+  if (profile.research.length > 0) {
+    const parts = profile.research.map((entry) => {
+      const span = [entry.startedOn, entry.endedOn].filter(Boolean).join(" to ");
+      const where = [entry.organization, span].filter(Boolean).join(", ");
+      const head = `${RESEARCH_TEXT[entry.kind]}: ${entry.title}${where ? ` (${where})` : ""}`;
+      // The description keeps its own sentences, so a "no" in one never
+      // reaches a skill named in the next.
+      const description = entry.description?.replace(/\s+/g, " ").trim();
+      return description ? `${asSentence(head)} ${description.replace(/[^.!?]$/, "$&.")}` : asSentence(head);
+    });
+    add("research", "research", "Research activities", parts.join(" "));
+  }
   return units;
+}
+
+const PUBLICATION_TEXT: Record<PublicationType, string> = {
+  journal_article: "Journal article",
+  conference_paper: "Conference paper",
+  book: "Published book",
+  book_chapter: "Published book chapter",
+  thesis: "Thesis",
+  preprint: "Preprint paper",
+  report: "Report",
+  poster: "Conference poster",
+  dataset: "Dataset",
+  software: "Research software",
+  other: "Other output",
+};
+
+const RESEARCH_TEXT: Record<ResearchKind, string> = {
+  project: "Project",
+  grant: "Grant or funding",
+  teaching: "Teaching",
+  supervision: "Supervision",
+  talk: "Talk",
+  award: "Award",
+  peer_review: "Peer reviewing",
+  membership: "Membership",
+  other: "Other activity",
+};
+
+/** One entry as exactly one sentence: inner full stops ("J. Hydrol. 12")
+ *  would otherwise let evidence selection keep half a reference. */
+function asSentence(text: string): string {
+  return `${text.replace(/\s+/g, " ").replace(/[.!?]+(?=\s|\)|$)/g, "").trim()}.`;
 }
 
 /** The runtime safety net: throws when an excluded contact field would
@@ -136,6 +192,8 @@ function includedFieldsOf(profile: CandidateProfileContent, units: ProfileUnit[]
     if (unit.field === "languages") profile.languages.forEach((_, i) => fields.push(`languages[${i}]`));
     else if (unit.field === "skills") profile.skills.forEach((_, i) => fields.push(`skills[${i}]`));
     else if (unit.field === "certifications") profile.certifications.forEach((_, i) => fields.push(`certifications[${i}]`));
+    else if (unit.field === "publications") profile.publications.forEach((_, i) => fields.push(`publications[${i}]`));
+    else if (unit.field === "research") profile.research.forEach((_, i) => fields.push(`research[${i}]`));
     else fields.push(unit.field);
   }
   return fields;

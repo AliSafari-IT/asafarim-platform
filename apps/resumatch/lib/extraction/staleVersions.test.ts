@@ -50,7 +50,7 @@ describe("classifyExtractorVersion", () => {
 
   it("flags an AI version after the prompt is bumped, and not after a rules bump", () => {
     const stamp = aiVersion("openai", EXTRACT_MODEL_VERSIONS.openai);
-    expect(classifyExtractorVersion(AI_NAME, stamp, bumped({ promptVersion: "extract_profile@2" })).reasons).toEqual([
+    expect(classifyExtractorVersion(AI_NAME, stamp, bumped({ promptVersion: "extract_profile@999" })).reasons).toEqual([
       "EXTRACT_PROMPT_VERSION",
     ]);
     expect(classifyExtractorVersion(AI_NAME, stamp, bumped({ rulesVersion: "2.0.0" })).stale).toBe(false);

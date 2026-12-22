@@ -434,6 +434,26 @@
 .rm-resume__languages {
   margin: 0;
 }
+.rm-resume__subheading {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.rm-resume__references li,
+.rm-resume__entry-text {
+  overflow-wrap: anywhere;
+}
+.rm-resume__references strong {
+  font-weight: 600;
+}
+.rm-resume__references a,
+.rm-resume__entry-text a {
+  color: var(--rm-accent);
+  text-decoration: none;
+}
+.rm-resume__entry-text {
+  margin: 0.3rem 0 0;
+}
 .rm-resume__contact-sep {
   display: inline-block;
   width: 0.3rem;
@@ -2371,6 +2391,9 @@
 .jm-entity-card--certifications {
   --category-tint: 236, 72, 153; /* rose */
 }
+.jm-entity-card--research {
+  --category-tint: 20, 184, 166; /* teal */
+}
 
 .jm-entity-card__icon {
   flex: none;
@@ -2636,7 +2659,30 @@
   margin-bottom: 0.2rem;
 }
 
+/* Publications and research activities: titles and author lists need the
+   card's full width; the label dims with its colour, not opacity, so an
+   error under a field stays readable. */
+.jm-entity-card--research .jm-entity-card__fields label {
+  opacity: 1;
+  color: var(--muted);
+}
+.rm-research__field {
+  min-width: 0;
+}
+.jm-entity-card__fields > .rm-research__wide {
+  grid-column: 1 / -1;
+}
+.jm-entity-card__fields > .rm-research__check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.jm-entity-card__fields > .rm-research__check input {
+  width: auto;
+}
+
 .jm-entity-card__fields input,
+.jm-entity-card__fields select,
 .jm-entity-card__fields textarea {
   box-sizing: border-box;
   width: 100%;
@@ -3202,7 +3248,8 @@
     justify-items: stretch;
     text-align: left;
   }
-  .rm-cv .rm-resume__section h2 {
+  .rm-cv .rm-resume__section h2,
+  .rm-cv .rm-resume__subheading {
     break-after: avoid;
     page-break-after: avoid;
   }
@@ -3415,8 +3462,10 @@
   [data-app="resumatch"] .rm-wb__section--skills { order: 3; }
   [data-app="resumatch"] .rm-wb__section--education { order: 4; }
   [data-app="resumatch"] .rm-wb__section--certifications { order: 5; }
-  [data-app="resumatch"] .rm-wb__section--languages { order: 6; }
-  [data-app="resumatch"] .rm-wb__section--preferences { order: 7; }
+  [data-app="resumatch"] .rm-wb__section--publications { order: 6; }
+  [data-app="resumatch"] .rm-wb__section--research { order: 7; }
+  [data-app="resumatch"] .rm-wb__section--languages { order: 8; }
+  [data-app="resumatch"] .rm-wb__section--preferences { order: 9; }
 }
 
 /* Phone: a pinned bar with links + actions would take a large share of the

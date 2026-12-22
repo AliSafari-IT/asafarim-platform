@@ -442,6 +442,11 @@ model TailoredResume {
   /// `content`, never seen by a model.
   showPhoto Boolean?
 
+  /// Whether this CV shows the publications and research activities in its
+  /// content. Null shows them; false hides them on this CV only, e.g. for a
+  /// job outside research. Rendering only: `content` keeps them.
+  showResearch Boolean?
+
   /// How this CV lays out its skills: "grouped" | "columns" | "paragraph"
   /// (lib/tailoring/skillsLayout.ts). Null is the automatic choice (grouped
   /// when the skills fit the categories, else columns). Rendering only.

@@ -16,6 +16,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSo
 import { Alert, Badge, Button, Card, useEdgeAutoScroll } from "@asafarim/ui";
 import { LINK_KINDS, LOW_CONFIDENCE_THRESHOLD, linkSchema } from "../../lib/profile/contract";
 import { normalizeLinkUrl } from "../../lib/profile/links";
+import { normalizeDoi } from "../../lib/profile/research";
 import { profileHasChanges } from "../../lib/profile/changes";
 import type {
   CandidateProfileContent,
@@ -27,6 +28,7 @@ import type {
   ProfileConfidence,
 } from "../../lib/profile/contract";
 import { AwardIcon, BriefcaseIcon, GlobeIcon, GraduationCapIcon, TrashIcon } from "./icons";
+import { PublicationsSection, ResearchSection } from "./ResearchSections";
 import { SortableEntityCard } from "./SortableEntityCard";
 import type { SummaryTone } from "../../lib/profile/ai/provider";
 import { categorizeSkill, groupSkillsByCategory, SKILL_CATEGORIES } from "../../lib/profile/skillCategories";
@@ -113,6 +115,16 @@ function submittableContent(content: CandidateProfileContent): CandidateProfileC
     experience: content.experience.filter((role) => role.title.trim().length > 0),
     education: content.education.filter((entry) => entry.qualification.trim().length > 0),
     certifications: content.certifications.filter((entry) => entry.name.trim().length > 0),
+    publications: content.publications
+      .filter((entry) => entry.title.trim().length > 0)
+      .map((entry) => ({
+        ...entry,
+        doi: normalizeDoi(entry.doi ?? "") || null,
+        url: normalizeLinkUrl(entry.url ?? "") || null,
+      })),
+    research: content.research
+      .filter((entry) => entry.title.trim().length > 0)
+      .map((entry) => ({ ...entry, url: normalizeLinkUrl(entry.url ?? "") || null })),
     links: content.links
       .map((link) => ({ ...link, url: normalizeLinkUrl(link.url), label: link.label?.trim() || null }))
       .filter((link) => link.url.length > 0),
@@ -272,7 +284,9 @@ export function ProfileWorkbench({
     content.skills.length > 0 ||
     content.experience.some((role) => role.title.trim().length > 0) ||
     content.education.some((entry) => entry.qualification.trim().length > 0) ||
-    content.certifications.some((entry) => entry.name.trim().length > 0);
+    content.certifications.some((entry) => entry.name.trim().length > 0) ||
+    content.publications.some((entry) => entry.title.trim().length > 0) ||
+    content.research.some((entry) => entry.title.trim().length > 0);
 
   const requestRewrite = useCallback(async () => {
     setRewriteState({ kind: "loading" });
@@ -397,6 +411,8 @@ export function ProfileWorkbench({
     { id: "skills", label: t("resumatch.wb.nav.skills"), count: content.skills.length },
     { id: "education", label: t("resumatch.wb.nav.education"), count: content.education.length },
     { id: "certifications", label: t("resumatch.wb.nav.certifications"), count: content.certifications.length },
+    { id: "publications", label: t("resumatch.wb.nav.publications"), count: content.publications.length },
+    { id: "research", label: t("resumatch.wb.nav.research"), count: content.research.length },
     { id: "links", label: t("resumatch.wb.nav.links"), count: content.links.length },
     { id: "languages", label: t("resumatch.wb.nav.languages"), count: content.languages.length },
     { id: "preferences", label: t("resumatch.wb.nav.preferences") },
@@ -1363,6 +1379,16 @@ export function ProfileWorkbench({
               </div>
             </Card>
           </div>
+          <PublicationsSection
+            entries={content.publications}
+            onChange={(publications) => update("publications", publications)}
+            badge={needsReview(confidence, "publications") ? t("resumatch.wb.checkThis") : null}
+          />
+          <ResearchSection
+            entries={content.research}
+            onChange={(research) => update("research", research)}
+            badge={needsReview(confidence, "research") ? t("resumatch.wb.checkThis") : null}
+          />
         </div>
       </div>
     </form>

@@ -26,7 +26,9 @@ import { SkillsParagraphEditor } from "./SkillsParagraphEditor";
  * is quick and only pauses the downloads; "editing" is the candidate
  * editing the paragraph by hand, in place in the CV (SkillsParagraphEditor),
  * so a download never holds text they are still changing. Outside the
- * provider (the cover letter preview) nothing is ever pending.
+ * provider (the cover letter preview) nothing is ever pending. Another
+ * setting that changes the CV (ResearchToggle) sets `held`, which counts as
+ * "saving", so it never overwrites what the picker set.
  */
 export type SkillsPending = "writing" | "saving" | "editing" | null;
 
@@ -47,6 +49,7 @@ export interface SkillsEditActions {
 interface SkillsPendingValue {
   pending: SkillsPending;
   setPending: (pending: SkillsPending) => void;
+  setHeld: (held: boolean) => void;
   edit: SkillsEdit | null;
   setEdit: Dispatch<SetStateAction<SkillsEdit | null>>;
   /** Set by the picker; the editor's Save and Cancel call through it. */
@@ -56,6 +59,7 @@ interface SkillsPendingValue {
 const SkillsPendingContext = createContext<SkillsPendingValue>({
   pending: null,
   setPending: () => {},
+  setHeld: () => {},
   edit: null,
   setEdit: () => {},
   editActions: { current: null },
@@ -63,11 +67,19 @@ const SkillsPendingContext = createContext<SkillsPendingValue>({
 
 export function SkillsPendingProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<SkillsPending>(null);
+  const [held, setHeld] = useState(false);
   const [edit, setEdit] = useState<SkillsEdit | null>(null);
   const editActions = useRef<SkillsEditActions | null>(null);
   const value = useMemo(
-    () => ({ pending: pending ?? (edit ? "editing" : null), setPending, edit, setEdit, editActions }),
-    [pending, edit],
+    () => ({
+      pending: pending ?? (edit ? "editing" : held ? "saving" : null),
+      setPending,
+      setHeld,
+      edit,
+      setEdit,
+      editActions,
+    }),
+    [pending, held, edit],
   );
   return <SkillsPendingContext.Provider value={value}>{children}</SkillsPendingContext.Provider>;
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CandidateProfileContent } from "../../profile/contract";
-import { certificationSchema, educationSchema, languageSchema, linkSchema } from "../../profile/contract";
+import { certificationSchema, educationSchema, languageSchema, linkSchema, publicationSchema, researchSchema } from "../../profile/contract";
 
 /**
  * The tailored-resume contract.
@@ -14,7 +14,8 @@ import { certificationSchema, educationSchema, languageSchema, linkSchema } from
  * - `tailoredResumeContentSchema` is what actually gets persisted, and
  *   `mergeTailoringSuggestions` below is the ONLY function that produces
  *   one. It builds `title`/`employer`/`startedOn`/`endedOn`/`isCurrent` on
- *   every experience entry, and all of `education`/`certifications`,
+ *   every experience entry, and all of `education`/`certifications`/
+ *   `publications`/`research`,
  *   directly from the source `CandidateProfileVersion` in code — never from
  *   provider output — so there is no path by which a model response could
  *   introduce a fact that was not already in the candidate's confirmed
@@ -136,6 +137,10 @@ export const tailoredResumeContentSchema = z
     education: z.array(educationSchema).max(30).default([]),
     /** Unchanged from the profile — never rewritten. */
     certifications: z.array(certificationSchema).max(40).default([]),
+    /** Unchanged from the profile — never rewritten. Whether this CV shows
+     *  them is TailoredResume.showResearch. Older CVs have none. */
+    publications: z.array(publicationSchema).max(150).default([]),
+    research: z.array(researchSchema).max(60).default([]),
     /** Unchanged from the profile — spoken languages and level. */
     languages: z.array(languageSchema).max(20).default([]),
   })
@@ -220,6 +225,8 @@ export function mergeTailoringSuggestions(
     experience,
     education: profile.education,
     certifications: profile.certifications,
+    publications: profile.publications,
+    research: profile.research,
     languages: profile.languages,
   });
 }

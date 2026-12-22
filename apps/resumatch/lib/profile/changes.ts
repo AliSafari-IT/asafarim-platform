@@ -1,5 +1,6 @@
 import type { CandidateProfileContent } from "./contract";
 import { normalizeLinkUrl } from "./links";
+import { normalizeDoi } from "./research";
 
 /**
  * "Did the candidate really change anything?" for the profile form.
@@ -104,6 +105,29 @@ export function canonicalProfile(content: CandidateProfileContent): unknown {
         issuer: text(entry.issuer),
         issuedOn: text(entry.issuedOn),
         expiresOn: text(entry.expiresOn),
+      })),
+    publications: (content.publications ?? [])
+      .filter((entry) => filled(entry.title))
+      .map((entry) => ({
+        type: entry.type,
+        title: text(entry.title),
+        authors: text(entry.authors),
+        venue: text(entry.venue),
+        publishedOn: text(entry.publishedOn),
+        doi: text(normalizeDoi(entry.doi ?? "")),
+        url: text(normalizeLinkUrl(entry.url ?? "")),
+        peerReviewed: Boolean(entry.peerReviewed),
+      })),
+    research: (content.research ?? [])
+      .filter((entry) => filled(entry.title))
+      .map((entry) => ({
+        kind: entry.kind,
+        title: text(entry.title),
+        organization: text(entry.organization),
+        startedOn: text(entry.startedOn),
+        endedOn: text(entry.endedOn),
+        description: text(entry.description),
+        url: text(normalizeLinkUrl(entry.url ?? "")),
       })),
     preferences: {
       locations: sortedSet(preferences.locations ?? []),

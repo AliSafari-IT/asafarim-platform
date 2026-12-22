@@ -24,8 +24,9 @@ import { capWithMarker, fence, fenced, hardRulesHeader, NO_TOOLS_RULE, promptCac
 const CV_FENCE = fence("CV_TEXT");
 
 /** Bounds worst-case prompt size/cost for an unusually long document —
- *  generous above a realistic multi-page CV. */
-export const MAX_CV_CHARS = 12000;
+ *  generous above a realistic multi-page CV, including an academic one,
+ *  whose publication list comes last and would be the part cut off. */
+export const MAX_CV_CHARS = 24000;
 
 /** Bump whenever this prompt's wording changes in a way that should be
  *  visible in a CandidateDocument's provenance. Owned here, not in
@@ -34,7 +35,7 @@ export const MAX_CV_CHARS = 12000;
  *  drift apart. The full bump rule (bump for any change that can alter
  *  stored output, including a fix) is in ../versions.ts; old rows stamped
  *  with an earlier value show up in the stale-version report (#523). */
-export const EXTRACT_PROMPT_VERSION = "extract_profile@1";
+export const EXTRACT_PROMPT_VERSION = "extract_profile@2";
 
 const SYSTEM_PROMPT = `You read a candidate's CV and extract it into structured profile data.
 
@@ -59,6 +60,16 @@ ${NO_TOOLS_RULE}
   reworded, condensed achievements grounded ONLY in that role's own bullet
   points already in the text. Never add a metric, outcome, or technology
   the role's own bullets do not already state.
+- "publications" are research outputs: articles, conference papers, books,
+  theses, reports, posters, datasets and research software. Copy "title",
+  "authors" and "venue" exactly as written, without translating, completing
+  or reformatting them. Give a "doi" or "url" only when the text shows it.
+  Set "peerReviewed" to true only when the text itself says so (for example
+  a heading "Peer-reviewed articles"), never because of the venue.
+- "research" is for other research activities: projects, grants, teaching,
+  supervision, talks, awards, peer reviewing and memberships of learned
+  societies. An activity already described under a role in "experience" is
+  not repeated here. "description" follows the same rules as a role summary.
 - If the text gives too little to fill a field, leave it null / an empty
   array — never fabricate a plausible-looking value to fill the gap.
 
@@ -71,7 +82,9 @@ no prose before or after, no markdown fences:
   "skills": [{ "name": string, "rawLabel": string|null, "yearsExperience": number|null }],
   "experience": [{ "title": string, "employer": string|null, "startedOn": string|null, "endedOn": string|null, "isCurrent": boolean, "summary": string|null }],
   "education": [{ "qualification": string, "institution": string|null, "completedOn": string|null }],
-  "certifications": [{ "name": string, "issuer": string|null, "issuedOn": string|null, "expiresOn": string|null }]
+  "certifications": [{ "name": string, "issuer": string|null, "issuedOn": string|null, "expiresOn": string|null }],
+  "publications": [{ "type": "journal_article"|"conference_paper"|"book"|"book_chapter"|"thesis"|"preprint"|"report"|"poster"|"dataset"|"software"|"other", "title": string, "authors": string|null, "venue": string|null, "publishedOn": string|null, "doi": string|null, "url": string|null, "peerReviewed": boolean }],
+  "research": [{ "kind": "project"|"grant"|"teaching"|"supervision"|"talk"|"award"|"peer_review"|"membership"|"other", "title": string, "organization": string|null, "startedOn": string|null, "endedOn": string|null, "description": string|null, "url": string|null }]
 }
 Omit no top-level key — use null / [] for anything the text does not state.`;
 
@@ -84,7 +97,7 @@ export interface RenderedExtractPrompt {
 }
 
 /**
- * Render the versioned `extract_profile` prompt (current: @1 — see
+ * Render the versioned `extract_profile` prompt (current: @2 — see
  * registry.ts's EXTRACT_PROMPT_VERSION).
  *
  * `text` should already be the normalized document text (see

@@ -132,6 +132,8 @@ describe("ClassicTemplate in another language", () => {
     ],
     education: [{ qualification: "MSc Informatica", institution: "KU Leuven", completedOn: "2019" }],
     certifications: [],
+    publications: [],
+    research: [],
     location: null,
     links: [],
     languages: [],
@@ -195,6 +197,8 @@ describe("ClassicTemplate skills layouts", () => {
     experience: [],
     education: [],
     certifications: [],
+    publications: [],
+    research: [],
     location: null,
     links: [],
     languages: [],
@@ -256,6 +260,8 @@ describe("language-aware checks", () => {
       experience: [{ title: "t", employer: null, startedOn: null, endedOn: null, isCurrent: false, bullets }],
       education: [],
       certifications: [],
+      publications: [],
+      research: [],
     }) as unknown as TailoredResumeContent;
 
   it("flags a weak French opener, accents and all", () => {

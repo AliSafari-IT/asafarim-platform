@@ -69,6 +69,9 @@ const SECTION_HEADINGS: Record<string, RegExp> = {
   education: /^(education|opleiding|opleidingen|studies|formation|dipl[oô]mes?)\s*:?\s*$/i,
   languages: /^(languages?|talen|talenkennis|langues)\s*:?\s*$/i,
   certifications: /^(certifications?|certificaten|certificats|licenses?)\s*:?\s*$/i,
+  // Whole-line only, never a prefix: "Publications Manager" is a job title.
+  publications:
+    /^((selected |peer[- ]reviewed |scientific |academic )?publications?|publications scientifiques|(wetenschappelijke )?publicaties|(ausgewählte |wissenschaftliche )?(publikationen|veröffentlichungen)|journal (articles|papers)|(peer[- ]reviewed )?(journal )?articles|conference (papers|proceedings)|publications (and|&) (presentations|conference papers))\s*:?\s*$/i,
 };
 
 /**
@@ -421,6 +424,8 @@ const PLAUSIBLE_SECTION_LINES: Record<string, number> = {
   // the global share check below.
   experience: Number.POSITIVE_INFINITY,
   references: Number.POSITIVE_INFINITY,
+  // An academic CV can list a hundred references over several pages.
+  publications: Number.POSITIVE_INFINITY,
 };
 
 export function looksReliablyOrdered(
@@ -455,7 +460,7 @@ export function looksReliablyOrdered(
   // ordinary CV, not a broken one — and treating that as unreadable would
   // throw away the section the candidate most needs.
   const nonExperience = Object.entries(sections)
-    .filter(([section]) => section !== "experience")
+    .filter(([section]) => section !== "experience" && section !== "publications")
     .map(([, lines]) => lines.length);
 
   if (nonExperience.length > 0 && Math.max(...nonExperience) / bodyLines > 0.5) return false;
@@ -954,6 +959,47 @@ function extractCertifications(
   return entries;
 }
 
+const DOI_IN_TEXT = /(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[^\s,;]+)/i;
+const LIST_MARKER = /^(?:[-*•·▪]|\[\d{1,3}\]|\d{1,3}[.)])\s+/;
+
+/**
+ * References under a publications heading. Only what a line plainly shows:
+ * "Authors (2021). Title. Venue." is taken apart; any other reference is
+ * kept whole as the title for the candidate to split. The type is always
+ * "other", because the rules cannot tell a journal from proceedings.
+ */
+function extractPublications(sections: Record<string, string[]>): CandidateProfileContent["publications"] {
+  const lines = sections.publications ?? [];
+  // With list markers, lines without one continue the reference above them.
+  const marked = lines.some((line) => LIST_MARKER.test(line));
+  const references: string[] = [];
+  for (const line of lines) {
+    if (marked && !LIST_MARKER.test(line) && references.length > 0) references[references.length - 1] += ` ${line}`;
+    else references.push(line.replace(LIST_MARKER, ""));
+  }
+
+  const entries: CandidateProfileContent["publications"] = [];
+  for (const reference of references) {
+    const doi = DOI_IN_TEXT.exec(reference)?.[1]?.replace(/[.)\]]+$/, "") ?? null;
+    const text = reference.replace(DOI_IN_TEXT, "").replace(/\s+/g, " ").trim();
+    if (text.length < 10) continue;
+    const apa = /^(.{3,1000}?)\s*\(((?:19|20)\d{2})[a-z]?\)[.,:]?\s+(.+?[.?!])(?:\s+(.+))?$/.exec(text);
+    const structured = apa && apa[3]!.length <= 400 ? apa : null;
+    entries.push({
+      type: "other",
+      title: (structured ? structured[3]!.replace(/\.$/, "") : text).slice(0, 400).trim(),
+      authors: structured ? structured[1]!.trim() : null,
+      venue: structured?.[4]?.replace(/[\s.]+$/, "").slice(0, 300).trim() || null,
+      publishedOn: structured ? structured[2]! : null,
+      doi: doi && doi.length <= 200 ? doi : null,
+      url: null,
+      peerReviewed: false,
+    });
+    if (entries.length >= 150) break;
+  }
+  return entries;
+}
+
 /**
  * Confidence, stated honestly.
  *
@@ -1038,6 +1084,9 @@ export function extractProfileFromText(text: string): ExtractedProfile {
   draft.certifications = extractCertifications(sections);
   if (draft.certifications.length > 0) confidence.certifications = CONFIDENCE.guess;
 
+  draft.publications = extractPublications(sections);
+  if (draft.publications.length > 0) confidence.publications = CONFIDENCE.guess;
+
   // A last check on the outcome rather than on the shape. Some layouts set
   // each section's label *beside* its content block rather than above it, so
   // the label's baseline lands after the text it introduces. The headings are
@@ -1053,7 +1102,8 @@ export function extractProfileFromText(text: string): ExtractedProfile {
     draft.skills.length === 0 &&
     draft.experience.length === 0 &&
     draft.education.length === 0 &&
-    draft.certifications.length === 0;
+    draft.certifications.length === 0 &&
+    draft.publications.length === 0;
 
   if (gotNothing && bodyLines >= 20 && Object.keys(sections).length > 0) {
     return { content: parseProfileContent(draft), confidence, layoutReliable: false };

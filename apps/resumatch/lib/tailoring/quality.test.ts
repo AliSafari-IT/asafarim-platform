@@ -14,6 +14,8 @@ function content(overrides: Partial<TailoredResumeContent> = {}): TailoredResume
     experience: [],
     education: [],
     certifications: [],
+    publications: [],
+    research: [],
     location: null,
     links: [],
     languages: [],

@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
  * here. Each field is optional; only the ones sent change.
  * - `showPhoto`: true/false records the candidate's choice for this CV,
  *   null goes back to following the profile's default.
+ * - `showResearch`: false hides this CV's publications and research
+ *   activities; true or null shows them.
  * - `skillsLayout`: "grouped" | "columns" | "paragraph", or null for the
  *   automatic choice (lib/tailoring/skillsLayout.ts). "paragraph" is only
  *   accepted once the CV has a checked paragraph; it is written by
@@ -39,8 +41,8 @@ export async function PATCH(
       { status: 400 }
     );
   }
-  const body = parsed as { showPhoto?: unknown; skillsLayout?: unknown };
-  const data: { showPhoto?: boolean | null; skillsLayout?: SkillsLayout | null } = {};
+  const body = parsed as { showPhoto?: unknown; showResearch?: unknown; skillsLayout?: unknown };
+  const data: { showPhoto?: boolean | null; showResearch?: boolean | null; skillsLayout?: SkillsLayout | null } = {};
   if ("showPhoto" in body) {
     const { showPhoto } = body;
     if (showPhoto !== null && typeof showPhoto !== "boolean") {
@@ -50,6 +52,16 @@ export async function PATCH(
       );
     }
     data.showPhoto = showPhoto;
+  }
+  if ("showResearch" in body) {
+    const { showResearch } = body;
+    if (showResearch !== null && typeof showResearch !== "boolean") {
+      return NextResponse.json(
+        { error: "showResearch must be true, false or null." },
+        { status: 400 }
+      );
+    }
+    data.showResearch = showResearch;
   }
   if ("skillsLayout" in body) {
     const { skillsLayout } = body;

@@ -100,9 +100,9 @@ function phonePattern(phone: string | null | undefined): RegExp | null {
 }
 
 /** Profile units that hold structured values (skills, languages,
- *  certifications, education, work authorisation): a word there that
+ *  certifications, education, publication titles, work authorisation): a word there that
  *  equals a name part ("Ruby", "Jordan") is the value, not the candidate. */
-const STRUCTURED_UNIT = /^(?:skills|languages|certs|work_auth|edu:\d+)$/;
+const STRUCTURED_UNIT = /^(?:skills|languages|certs|work_auth|pubs|edu:\d+)$/;
 
 export type ContactRedactor = (text: string, opts?: { names?: boolean }) => string;
 

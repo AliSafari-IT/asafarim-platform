@@ -193,7 +193,7 @@ describe("requirement selection and claim checks (#930)", () => {
     expect(selection.gapsText).toBe("- Experience with Kubernetes");
 
     const context = previewCreate.mock.calls[0]?.[0].data.context;
-    expect(context.selection).toMatchObject({ version: "evidence_selection@2", unmetRequirementIds: [k8s] });
+    expect(context.selection).toMatchObject({ version: "evidence_selection@3", unmetRequirementIds: [k8s] });
 
     const bullets = body.claimCheck.claims.filter((c: { field: string }) => c.field === "bullet");
     expect(bullets[0].flags).toEqual([]);

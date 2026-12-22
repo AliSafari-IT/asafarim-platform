@@ -15,6 +15,7 @@ import {
 } from "docx";
 import { photoAltText, type PhotoShape } from "../profile/photo";
 import { displayUrl, headerLinks, linkText, productLinks } from "../profile/links";
+import { citationParts, groupPublications, publicationHref } from "../profile/research";
 import type { TailoredResumeContent } from "./ai/schema";
 import type { SkillCategory } from "../profile/skillCategories";
 import { resolveSkillsDisplay, type SkillsDisplay } from "./skillsLayout";
@@ -217,6 +218,40 @@ export function buildTailoredResumeDocx(
     children.push(heading(labels.education));
     for (const entry of content.education) {
       children.push(entryHeading(entry.qualification, entry.institution, formatProfileDate(entry.completedOn, language)));
+    }
+  }
+
+  if (content.publications.length > 0) {
+    children.push(heading(labels.publications));
+    for (const { type, entries } of groupPublications(content.publications)) {
+      children.push(
+        new Paragraph({
+          heading: HeadingLevel.HEADING_3,
+          spacing: { before: 120, after: 60 },
+          children: [new TextRun({ text: labels.publicationTypes[type], bold: true })],
+        }),
+      );
+      for (const entry of entries) {
+        const { lead, title, tail } = citationParts(entry);
+        const href = publicationHref(entry);
+        const runs: (TextRun | ExternalHyperlink)[] = [
+          new TextRun({ text: lead }),
+          new TextRun({ text: title, bold: true }),
+          new TextRun({ text: `${tail}${entry.peerReviewed ? ` [${labels.peerReviewed}]` : ""}${href ? " " : ""}` }),
+        ];
+        if (href) runs.push(hyperlink(entry.doi ? `doi:${entry.doi}` : displayUrl(href), href));
+        children.push(new Paragraph({ bullet: { level: 0 }, children: runs }));
+      }
+    }
+  }
+
+  if (content.research.length > 0) {
+    children.push(heading(labels.research));
+    for (const entry of content.research) {
+      const sub = [labels.researchKinds[entry.kind], entry.organization].filter(Boolean).join(" · ");
+      children.push(entryHeading(entry.title, sub, formatSpan(entry.startedOn, entry.endedOn, false, language)));
+      if (entry.description) children.push(new Paragraph({ children: [new TextRun({ text: entry.description })] }));
+      if (entry.url) children.push(new Paragraph({ children: [hyperlink(displayUrl(entry.url), entry.url)] }));
     }
   }
 

@@ -198,3 +198,127 @@ export function groundExperienceSummaries(
 
   return { ...content, experience };
 }
+
+/** Letters and digits only, so line breaks, hyphenation and typographic
+ *  quotes in a PDF never make an honest copy look invented. */
+function squash(text: string): string {
+  return text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+const MONTH_LOCALES = ["en", "nl", "fr", "de"];
+
+/** How a CV may write each month: long and short names in four languages. */
+const MONTH_NAMES = Array.from({ length: 12 }, (_, month) => {
+  const names = MONTH_LOCALES.flatMap((locale) =>
+    (["long", "short"] as const).map((style) =>
+      new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC" })
+        .format(new Date(Date.UTC(2020, month, 1)))
+        .toLowerCase()
+        .replace(/\.$/, ""),
+    ),
+  );
+  return [...new Set(names)].join("|");
+});
+
+/** A date as far as the CV states it: a month it does not give is cut off,
+ *  and a year it does not give empties the field. */
+function groundedDate(value: string | null, sourceLower: string): string | null {
+  if (!value) return null;
+  const year = value.slice(0, 4);
+  if (!containsWholeNumber(sourceLower, year)) return null;
+  const month = Number(value.slice(5, 7));
+  if (!month) return year;
+  const names = MONTH_NAMES[month - 1];
+  const stated = new RegExp(
+    `(?<!\\d)0?${month}\\s?[/.-]\\s?${year}(?!\\d)|(?<!\\d)${year}\\s?[/.-]\\s?0?${month}(?!\\d)` +
+      `|(?<!\\p{L})(?:${names})(?!\\p{L})[^\\p{L}\\n]{0,8}${year}(?!\\d)|(?<!\\d)${year}[\\s,(]{1,3}(?:${names})(?!\\p{L})`,
+    "u",
+  );
+  return stated.test(sourceLower) ? value : year;
+}
+
+const PEER_REVIEW =
+  /peer[\s-]*review|refereed|collegiaal getoetst|(?:comit[ée]|évalué\w*) (?:de lecture|par (?:les|des) pairs)|begutachtet|referiert/i;
+
+/** A short line that introduces others: no digits, no closing punctuation. */
+function looksLikeHeading(line: string): boolean {
+  const text = line.trim();
+  return text.length >= 4 && text.length <= 60 && /^\p{Lu}/u.test(text) && !/\d|[.,;]$/.test(text);
+}
+
+/**
+ * Whether the CV calls this reference peer-reviewed: in the reference itself
+ * or in the heading right above its list. "Code review" elsewhere, or another
+ * list's heading, says nothing about it.
+ */
+function statedPeerReviewed(title: string, sourceText: string): boolean {
+  // A title may be broken over lines, so any separators may sit between its words.
+  const words = title.normalize("NFC").match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length === 0) return false;
+  const match = new RegExp(words.join("[^\\p{L}\\p{N}]+"), "iu").exec(sourceText.normalize("NFC"));
+  if (!match) return false;
+  const text = sourceText.normalize("NFC");
+  const above = text.slice(0, match.index).split("\n");
+  const sameLine = above.pop() ?? "";
+  // The rest of this reference: up to a blank line, a new list item, a new
+  // "(year)" reference or a heading.
+  const below: string[] = [];
+  for (const [index, line] of text.slice(match.index + match[0].length).split("\n").entries()) {
+    if (index > 0 && (!line.trim() || index > 3 || /^\s*(?:[-*•·▪]|\[?\d{1,3}[\].)])\s/.test(line))) break;
+    if (index > 0 && (looksLikeHeading(line) || /\((?:19|20)\d{2}[a-z]?\)/.test(line))) break;
+    below.push(line);
+  }
+  if (PEER_REVIEW.test(`${sameLine} ${below.join(" ")}`)) return true;
+  const heading = above.reverse().find(looksLikeHeading);
+  return heading !== undefined && PEER_REVIEW.test(heading);
+}
+
+/**
+ * Keep only publications and research activities whose title is in the CV.
+ * An invented reference is the worst thing this extraction could add to an
+ * academic CV, so a title that cannot be found drops the entry, and any
+ * other field that cannot be found is emptied. Nothing is rewritten.
+ */
+export function groundResearch(content: CandidateProfileContent, sourceText: string): CandidateProfileContent {
+  if (content.publications.length === 0 && content.research.length === 0) return content;
+  const source = squash(sourceText);
+  const sourceLower = sourceText.toLowerCase();
+  const isIn = (value: string) => {
+    const key = squash(value);
+    return key.length > 0 && source.includes(key);
+  };
+  const kept = (value: string | null) => (value && isIn(value) ? value : null);
+  const dated = (value: string | null) => groundedDate(value, sourceLower);
+
+  const publications = content.publications
+    .filter((entry) => isIn(entry.title))
+    .map((entry) => ({
+      ...entry,
+      authors: kept(entry.authors),
+      venue: kept(entry.venue),
+      publishedOn: dated(entry.publishedOn),
+      doi: kept(entry.doi),
+      url: kept(entry.url),
+      peerReviewed: entry.peerReviewed && statedPeerReviewed(entry.title, sourceText),
+    }));
+  const research = content.research
+    .filter((entry) => isIn(entry.title))
+    .map((entry) => ({
+      ...entry,
+      organization: kept(entry.organization),
+      startedOn: dated(entry.startedOn),
+      endedOn: dated(entry.endedOn),
+      url: kept(entry.url),
+      description:
+        entry.description && ungroundedProseTokenCount(entry.description, sourceLower, "prose") === 0
+          ? entry.description
+          : null,
+    }));
+
+  const dropped = content.publications.length - publications.length + (content.research.length - research.length);
+  if (dropped > 0) log.warn("extraction.ai.research_ungrounded", { count: dropped });
+  return { ...content, publications, research };
+}

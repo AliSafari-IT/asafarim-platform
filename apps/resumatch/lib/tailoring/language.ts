@@ -1,4 +1,5 @@
 import type { SkillCategory } from "../profile/skillCategories";
+import type { PublicationType, ResearchKind } from "../profile/contract";
 
 /**
  * Output language for tailored documents (#641, and #642 for cover
@@ -49,6 +50,11 @@ export interface TemplateLabels {
   education: string;
   certifications: string;
   languages: string;
+  publications: string;
+  research: string;
+  peerReviewed: string;
+  publicationTypes: Record<PublicationType, string>;
+  researchKinds: Record<ResearchKind, string>;
   products: string;
   /** Alt text for the CV photo: "Photo of <name>", or "Photo" with no name. */
   photo: string;
@@ -66,6 +72,33 @@ const LABELS: Record<OutputLanguage, TemplateLabels> = {
     education: "Education",
     certifications: "Certifications",
     languages: "Languages",
+    publications: "Publications",
+    research: "Research & academic activities",
+    peerReviewed: "peer-reviewed",
+    publicationTypes: {
+      journal_article: "Journal articles",
+      conference_paper: "Conference papers",
+      book: "Books",
+      book_chapter: "Book chapters",
+      thesis: "Theses",
+      preprint: "Preprints",
+      report: "Reports",
+      poster: "Posters",
+      dataset: "Datasets",
+      software: "Research software",
+      other: "Other publications",
+    },
+    researchKinds: {
+      project: "Project",
+      grant: "Grant",
+      teaching: "Teaching",
+      supervision: "Supervision",
+      talk: "Talk",
+      award: "Award",
+      peer_review: "Peer review",
+      membership: "Membership",
+      other: "Activity",
+    },
     products: "Projects & products",
     photo: "Photo",
     photoOf: "Photo of",
@@ -93,6 +126,33 @@ const LABELS: Record<OutputLanguage, TemplateLabels> = {
     education: "Opleiding",
     certifications: "Certificaten",
     languages: "Talen",
+    publications: "Publicaties",
+    research: "Onderzoek & academische activiteiten",
+    peerReviewed: "peerreviewed",
+    publicationTypes: {
+      journal_article: "Tijdschriftartikelen",
+      conference_paper: "Conferentiepapers",
+      book: "Boeken",
+      book_chapter: "Boekhoofdstukken",
+      thesis: "Proefschriften & scripties",
+      preprint: "Preprints",
+      report: "Rapporten",
+      poster: "Posters",
+      dataset: "Datasets",
+      software: "Onderzoekssoftware",
+      other: "Andere publicaties",
+    },
+    researchKinds: {
+      project: "Project",
+      grant: "Beurs",
+      teaching: "Onderwijs",
+      supervision: "Begeleiding",
+      talk: "Lezing",
+      award: "Prijs",
+      peer_review: "Peerreview",
+      membership: "Lidmaatschap",
+      other: "Activiteit",
+    },
     products: "Projecten & producten",
     photo: "Foto",
     photoOf: "Foto van",
@@ -120,6 +180,33 @@ const LABELS: Record<OutputLanguage, TemplateLabels> = {
     education: "Formation",
     certifications: "Certifications",
     languages: "Langues",
+    publications: "Publications",
+    research: "Recherche & activités académiques",
+    peerReviewed: "évalué par les pairs",
+    publicationTypes: {
+      journal_article: "Articles de revue",
+      conference_paper: "Communications de conférence",
+      book: "Livres",
+      book_chapter: "Chapitres de livre",
+      thesis: "Thèses & mémoires",
+      preprint: "Prépublications",
+      report: "Rapports",
+      poster: "Posters",
+      dataset: "Jeux de données",
+      software: "Logiciels de recherche",
+      other: "Autres publications",
+    },
+    researchKinds: {
+      project: "Projet",
+      grant: "Financement",
+      teaching: "Enseignement",
+      supervision: "Encadrement",
+      talk: "Conférence",
+      award: "Prix",
+      peer_review: "Évaluation par les pairs",
+      membership: "Affiliation",
+      other: "Activité",
+    },
     products: "Projets & produits",
     photo: "Photo",
     photoOf: "Photo de",
@@ -147,6 +234,33 @@ const LABELS: Record<OutputLanguage, TemplateLabels> = {
     education: "Ausbildung",
     certifications: "Zertifikate",
     languages: "Sprachen",
+    publications: "Publikationen",
+    research: "Forschung & akademische Tätigkeiten",
+    peerReviewed: "peer-reviewed",
+    publicationTypes: {
+      journal_article: "Zeitschriftenartikel",
+      conference_paper: "Konferenzbeiträge",
+      book: "Bücher",
+      book_chapter: "Buchkapitel",
+      thesis: "Abschlussarbeiten & Dissertationen",
+      preprint: "Preprints",
+      report: "Berichte",
+      poster: "Poster",
+      dataset: "Datensätze",
+      software: "Forschungssoftware",
+      other: "Weitere Publikationen",
+    },
+    researchKinds: {
+      project: "Projekt",
+      grant: "Förderung",
+      teaching: "Lehre",
+      supervision: "Betreuung",
+      talk: "Vortrag",
+      award: "Auszeichnung",
+      peer_review: "Peer-Review",
+      membership: "Mitgliedschaft",
+      other: "Tätigkeit",
+    },
     products: "Projekte & Produkte",
     photo: "Foto",
     photoOf: "Foto von",

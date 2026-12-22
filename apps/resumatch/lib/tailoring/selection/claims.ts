@@ -126,7 +126,7 @@ export interface ClaimCheck {
 /** Ids a bullet may cite besides its own role without being flagged
  *  `other_role`. Citing them never backs a role fact, though: see
  *  NAME_SOURCES. */
-const GENERAL_SOURCES = new Set(["headline", "summary", "skills", "languages", "certs", "work_auth"]);
+const GENERAL_SOURCES = new Set(["headline", "summary", "skills", "languages", "certs", "work_auth", "pubs", "research"]);
 
 /** The lists whose names (a technology, a language, a certificate) a
  *  bullet may mention without its role repeating them. The headline and

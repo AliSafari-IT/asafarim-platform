@@ -35,6 +35,8 @@ export class ExtractionFixtureProvider implements ExtractionProvider {
       experience: content.experience,
       education: content.education,
       certifications: content.certifications,
+      publications: content.publications,
+      research: content.research,
     };
 
     return {

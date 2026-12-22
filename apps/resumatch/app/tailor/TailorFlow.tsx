@@ -1466,6 +1466,10 @@ export function TailorFlow({ confirmedVersionId, seed = null, editSeed = null, w
             ? "languages"
             : id === "certs"
               ? "certifications"
+              : id === "pubs"
+                ? "publications"
+                : id === "research"
+                  ? "research"
               : id === "headline" || id === "summary" || id === "work_auth"
                 ? "about"
                 : null;

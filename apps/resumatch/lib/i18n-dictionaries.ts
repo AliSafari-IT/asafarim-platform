@@ -12,6 +12,7 @@ import { photoDictionaries } from "./i18n/photo";
 import { previewDictionaries } from "./i18n/preview";
 import { profileDictionaries } from "./i18n/profile";
 import { profileImportDictionaries } from "./i18n/profileImport";
+import { researchDictionaries } from "./i18n/research";
 import { requirementsDictionaries } from "./i18n/requirements";
 import { fitDictionaries } from "./i18n/fit";
 import { claimReviewDictionaries } from "./i18n/claimReview";
@@ -50,6 +51,7 @@ export const resumatchDictionaryAreas: Record<string, Dictionaries> = {
   preview: previewDictionaries,
   profile: profileDictionaries,
   profileImport: profileImportDictionaries,
+  research: researchDictionaries,
   photo: photoDictionaries,
   tracking: trackingDictionaries,
   timeline: timelineDictionaries,
