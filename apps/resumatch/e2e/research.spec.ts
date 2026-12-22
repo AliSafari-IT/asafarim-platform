@@ -10,10 +10,9 @@ const CV_ID = "e2e-research-cv";
 
 const axePath = process.env.AXE_CORE_PATH;
 
-/** WCAG check of both sections, when axe-core is available (AXE_CORE_PATH). */
+/** WCAG check of both sections. Needs axe-core (AXE_CORE_PATH). */
 async function axeViolations(page: Page): Promise<string[]> {
-  if (!axePath) return [];
-  await page.addScriptTag({ path: axePath });
+  await page.addScriptTag({ path: axePath! });
   return page.evaluate(async () => {
     const axe = (window as unknown as { axe: { run: (ctx: unknown) => Promise<{ violations: { id: string; nodes: { html: string }[] }[] }> } }).axe;
     const { violations } = await axe.run({ include: [["#rm-sec-publications"], ["#rm-sec-research"]] });
@@ -47,13 +46,6 @@ test("add a publication and a research activity on the profile", async ({ page }
   await research.getByLabel("Title").fill("PhD fellowship");
   await research.getByLabel("Organisation or funder").fill("Example Fund");
 
-  for (const theme of ["light", "dark"]) {
-    await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-    // Card colours fade between themes; measure the settled ones.
-    await page.waitForTimeout(400);
-    expect(await axeViolations(page), theme).toEqual([]);
-  }
-
   await page.getByRole("button", { name: "Save and confirm" }).click();
   await expect(page.getByText("Saved and confirmed. This is now the version")).toBeVisible();
   const profile = await e2eDb().candidateProfile.findFirstOrThrow({
@@ -64,6 +56,21 @@ test("add a publication and a research activity on the profile", async ({ page }
     publications: [{ type: "journal_article", authors: "Example, J., & Roe, R.", doi: "10.1000/xyz123", peerReviewed: true }],
     research: [{ kind: "grant", title: "PhD fellowship", organization: "Example Fund" }],
   });
+});
+
+test("both sections pass the accessibility check in light and dark", async ({ page }) => {
+  test.skip(!axePath, "AXE_CORE_PATH is not set");
+  await page.goto("/profile");
+  await page.locator("#rm-sec-publications").getByRole("button", { name: "+ Add publication" }).click();
+  // Shows the error text too.
+  await page.locator("#rm-sec-publications").getByLabel("DOI", { exact: true }).fill("not a doi");
+  await page.locator("#rm-sec-research").getByRole("button", { name: "+ Add activity" }).click();
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+    // Card colours fade between themes; measure the settled ones.
+    await page.waitForTimeout(400);
+    expect(await axeViolations(page), theme).toEqual([]);
+  }
 });
 
 test("a CV shows them, and can hide them without changing its content", async ({ page }) => {
@@ -86,7 +93,18 @@ test("a CV shows them, and can hide them without changing its content", async ({
 
   await openCvAppearance(page);
   const toggle = page.getByTestId("cv-research-toggle").filter({ visible: true });
-  await toggle.uncheck();
+  // Downloads wait while the choice is being saved.
+  const download = page.getByTestId("cv-download-button").filter({ visible: true });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`**/api/tailor/${CV_ID}`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await toggle.click();
+  await expect(download).toBeDisabled();
+  release();
+  await expect(download).toBeEnabled();
   await expect(cv.getByText("Rainfall-runoff modelling")).toHaveCount(0);
   await page.reload();
   await expect(cv.getByText("Catchment observatory")).toHaveCount(0);

@@ -6,15 +6,24 @@ import type { PublicationEntry, PublicationType, ResearchEntry } from "./contrac
  * confirmed; nothing here adds or completes a fact.
  */
 
+const DOI_RESOLVER = /^(?:https?:\/\/)?(?:dx\.)?doi\.org\//i;
+
 /** What a candidate pastes for a DOI ("https://doi.org/10.1/x", "doi:10.1/x")
- *  as the bare DOI the contract stores. Anything else is only trimmed, so a
- *  wrong value still fails validation instead of being turned into another. */
+ *  as the bare DOI the contract stores. A link's escapes are decoded, since
+ *  publicationHref encodes them again; a bare DOI keeps its percent signs.
+ *  Closing punctuation goes: it nearly always comes from the sentence a DOI
+ *  was copied out of, and hardly any real DOI ends in it. */
 export function normalizeDoi(value: string): string {
-  return value
-    .trim()
-    .replace(/^(?:https?:\/\/)?(?:dx\.)?doi\.org\//i, "")
-    .replace(/^doi:\s*/i, "")
-    .replace(/[.,;]+$/, "");
+  const typed = value.trim();
+  let doi = typed.replace(DOI_RESOLVER, "").replace(/^doi:\s*/i, "");
+  if (DOI_RESOLVER.test(typed)) {
+    try {
+      doi = decodeURIComponent(doi);
+    } catch {
+      // Not valid escapes: keep it as typed.
+    }
+  }
+  return doi.replace(/[.,;]+$/, "");
 }
 
 /** Where a publication's link goes: its DOI when it has one, else its URL. */

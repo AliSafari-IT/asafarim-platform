@@ -11,6 +11,8 @@ import { buildProfileText } from "../tailoring/buildProfileText";
 import { selectTailoringInputs } from "../tailoring/selection/select";
 import { profileHasChanges } from "./changes";
 import { parseProfileContent } from "./contract";
+import { keywordFitOutput } from "../tailoring/fit/keyword";
+import type { FitSource } from "../tailoring/fit/contract";
 import { applyResearchVisibility, citationParts, groupPublications, normalizeDoi, publicationHref } from "./research";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -46,6 +48,9 @@ describe("publications and research", () => {
       expect(normalizeDoi(typed)).toBe("10.1000/xyz123");
     }
     expect(publicationHref({ doi: "10.1000/a#b", url: null })).toBe("https://doi.org/10.1000/a%23b");
+    expect(normalizeDoi("https://doi.org/10.1000/a%23b")).toBe("10.1000/a#b");
+    expect(normalizeDoi("10.1000/a%23b")).toBe("10.1000/a%23b");
+    expect(normalizeDoi("https://doi.org/10.1000/a%zz")).toBe("10.1000/a%zz");
     expect(() => parseProfileContent({ publications: [{ title: "X", url: "javascript:alert(1)" }] })).toThrow();
   });
 
@@ -117,6 +122,23 @@ describe("publications and research", () => {
     expect(coverage.find((c) => /5 years/.test(c.text))?.status).not.toBe("supported");
   });
 
+  it("lets a title with 'without' back a requirement in the keyword check", () => {
+    const titled = parseProfileContent({ publications: [{ title: "Python modelling without calibration data" }] });
+    const selection = selectTailoringInputs({ profile: titled, jobText: "Requirements:\n- Experience with Python", evidence: noEvidence });
+    const source: FitSource = { id: "pubs", kind: "profile", label: "Publications", text: buildProfileText(titled).text };
+    const { assessments } = keywordFitOutput(selection, [source]);
+    expect(assessments[0]).toMatchObject({ judgment: "direct", citations: [{ sourceId: "pubs" }] });
+  });
+
+  it("keeps the sentences of an activity's description apart", () => {
+    const described = parseProfileContent({
+      research: [{ kind: "project", title: "Observatory", description: "No Kubernetes experience. Built Python models" }],
+    });
+    expect(buildProfileText(described).text).toContain("Project: Observatory. No Kubernetes experience. Built Python models.");
+    const { coverage } = selectTailoringInputs({ profile: described, jobText: "Requirements:\n- Experience with Python", evidence: noEvidence });
+    expect(coverage[0]!.status).toBe("supported");
+  });
+
   it("drops irrelevant references, not roles, when the profile is over budget", () => {
     const long = parseProfileContent({
       experience: [{ title: "Hydrologist", employer: "Example Lab", summary: "Built Python models." }],
@@ -180,5 +202,25 @@ describe("reading publications from a CV", () => {
     expect(grounded.publications).toHaveLength(1);
     expect(grounded.publications[0]).toMatchObject({ doi: "10.1000/xyz123", venue: "J. Hydrol. 12(3)", peerReviewed: false });
     expect(grounded.research[0]).toMatchObject({ organization: null, startedOn: "2012" });
+  });
+
+  it("AI: keeps a month or a peer-review mark only where the CV states it", () => {
+    const titles = ["First study", "Second study", "Third study"];
+    const ground = (source: string, publishedOn = "2016-04") =>
+      groundResearch(
+        mergeAiExtraction(parseAiExtractionOutput({ publications: titles.map((title) => ({ title, publishedOn, peerReviewed: true })) })),
+        source,
+      ).publications;
+    const list = "1. Roe, J. (2016). First study.\n2. Roe, J. (2016). Second\nstudy. [peer-reviewed]\n3. Roe, J. (2016). Third study.";
+    expect(ground(`Code review and mentoring\nPublications\n${list}`).map((e) => e.peerReviewed)).toEqual([false, true, false]);
+    expect(ground(`Peer-reviewed articles\n${list}`).every((e) => e.peerReviewed)).toBe(true);
+    expect(ground(`Peer-reviewed articles\n1. Other\nPreprints\n${list}`).map((e) => e.peerReviewed)).toEqual([false, true, false]);
+
+    expect(ground(list)[0]!.publishedOn).toBe("2016");
+    for (const stated of ["April 2016", "avr. 2016", "04/2016", "2016-04", "(2016, April)"]) {
+      expect(ground(`${stated}\n${list}`)[0]!.publishedOn, stated).toBe("2016-04");
+    }
+    expect(ground(`14/2016\n${list}`)[0]!.publishedOn).toBe("2016");
+    expect(ground(list, "2017-04")[0]!.publishedOn).toBeNull();
   });
 });

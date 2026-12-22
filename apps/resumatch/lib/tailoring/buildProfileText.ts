@@ -129,7 +129,10 @@ export function buildProfileUnits(profile: CandidateProfileContent): ProfileUnit
       const span = [entry.startedOn, entry.endedOn].filter(Boolean).join(" to ");
       const where = [entry.organization, span].filter(Boolean).join(", ");
       const head = `${RESEARCH_TEXT[entry.kind]}: ${entry.title}${where ? ` (${where})` : ""}`;
-      return asSentence(entry.description ? `${head} – ${entry.description}` : head);
+      // The description keeps its own sentences, so a "no" in one never
+      // reaches a skill named in the next.
+      const description = entry.description?.replace(/\s+/g, " ").trim();
+      return description ? `${asSentence(head)} ${description.replace(/[^.!?]$/, "$&.")}` : asSentence(head);
     });
     add("research", "research", "Research activities", parts.join(" "));
   }

@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@asafarim/shared-i18n";
+import { useSkillsPending } from "../../../../components/tailoring/SkillsPending";
 
 /**
  * "Show publications and research on this CV". Saves the choice on this CV
  * only (PATCH /api/tailor/[id]); the profile and other CVs are unchanged.
+ * The downloads wait until the refreshed CV is on screen.
  */
 export function ResearchToggle({ id, initialShown }: { id: string; initialShown: boolean }) {
   const { t } = useTranslation();
@@ -14,6 +16,14 @@ export function ResearchToggle({ id, initialShown }: { id: string; initialShown:
   const [shown, setShown] = useState(initialShown);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const { setHeld } = useSkillsPending();
+  const pending = busy || refreshing;
+
+  useEffect(() => {
+    setHeld(pending);
+    return () => setHeld(false);
+  }, [pending, setHeld]);
 
   async function change(next: boolean) {
     setBusy(true);
@@ -26,7 +36,7 @@ export function ResearchToggle({ id, initialShown }: { id: string; initialShown:
         body: JSON.stringify({ showResearch: next }),
       });
       if (!response.ok) throw new Error(String(response.status));
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch {
       setShown(!next);
       setFailed(true);
@@ -41,7 +51,7 @@ export function ResearchToggle({ id, initialShown }: { id: string; initialShown:
         <input
           type="checkbox"
           checked={shown}
-          disabled={busy}
+          disabled={pending}
           onChange={(event) => void change(event.target.checked)}
           data-testid="cv-research-toggle"
         />
