@@ -198,3 +198,59 @@ export function groundExperienceSummaries(
 
   return { ...content, experience };
 }
+
+/** Letters and digits only, so line breaks, hyphenation and typographic
+ *  quotes in a PDF never make an honest copy look invented. */
+function squash(text: string): string {
+  return text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/**
+ * Keep only publications and research activities whose title is in the CV.
+ * An invented reference is the worst thing this extraction could add to an
+ * academic CV, so a title that cannot be found drops the entry, and any
+ * other field that cannot be found is emptied. Nothing is rewritten.
+ */
+export function groundResearch(content: CandidateProfileContent, sourceText: string): CandidateProfileContent {
+  if (content.publications.length === 0 && content.research.length === 0) return content;
+  const source = squash(sourceText);
+  const sourceLower = sourceText.toLowerCase();
+  const isIn = (value: string) => {
+    const key = squash(value);
+    return key.length > 0 && source.includes(key);
+  };
+  const kept = (value: string | null) => (value && isIn(value) ? value : null);
+  const dated = (value: string | null) => (value && containsWholeNumber(sourceLower, value.slice(0, 4)) ? value : null);
+
+  const publications = content.publications
+    .filter((entry) => isIn(entry.title))
+    .map((entry) => ({
+      ...entry,
+      authors: kept(entry.authors),
+      venue: kept(entry.venue),
+      publishedOn: dated(entry.publishedOn),
+      doi: kept(entry.doi),
+      url: kept(entry.url),
+      peerReviewed: entry.peerReviewed && /peer|review|collegiaal|comité de lecture|begutachtet/i.test(sourceText),
+    }));
+  const research = content.research
+    .filter((entry) => isIn(entry.title))
+    .map((entry) => ({
+      ...entry,
+      organization: kept(entry.organization),
+      startedOn: dated(entry.startedOn),
+      endedOn: dated(entry.endedOn),
+      url: kept(entry.url),
+      description:
+        entry.description && ungroundedProseTokenCount(entry.description, sourceLower, "prose") === 0
+          ? entry.description
+          : null,
+    }));
+
+  const dropped = content.publications.length - publications.length + (content.research.length - research.length);
+  if (dropped > 0) log.warn("extraction.ai.research_ungrounded", { count: dropped });
+  return { ...content, publications, research };
+}

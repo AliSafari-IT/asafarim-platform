@@ -44,6 +44,8 @@ function content(overrides: Partial<TailoredResumeContent> = {}): TailoredResume
     ],
     education: [{ qualification: "BSc Computer Science", institution: "State University", completedOn: "2016-06" }],
     certifications: [{ name: "AWS Certified", issuer: "AWS", issuedOn: null, expiresOn: null }],
+    publications: [],
+    research: [],
     location: null,
     links: [],
     languages: [],
@@ -58,6 +60,22 @@ describe("renderTailoredResumeDocx", () => {
     // DOCX files are zip archives — PK magic bytes.
     expect(buffer[0]).toBe(0x50);
     expect(buffer[1]).toBe(0x4b);
+  });
+
+  it("lists publications as clickable references and research activities", async () => {
+    const buffer = await renderTailoredResumeDocx(
+      content({
+        publications: [
+          { type: "conference_paper", title: "A paper", authors: "Doe, J.", venue: "Example Conf", publishedOn: "2019", doi: "10.1000/abc", url: null, peerReviewed: true },
+        ],
+        research: [{ kind: "teaching", title: "Hydrology lab", organization: "State University", startedOn: "2018", endedOn: null, description: null, url: null }],
+      }),
+    );
+    const xml = zipEntry(buffer, "word/document.xml")!;
+    for (const text of ["Conference papers", "Doe, J. (2019). ", "A paper.", "[peer-reviewed]", "doi:10.1000/abc", "Hydrology lab", "Teaching · State University"]) {
+      expect(xml).toContain(text);
+    }
+    expect(zipEntry(buffer, "word/_rels/document.xml.rels")).toContain("https://doi.org/10.1000/abc");
   });
 
   it("renders for minimal content with no experience/education/certifications", async () => {

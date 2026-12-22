@@ -105,6 +105,8 @@ describe("readProfileExport", () => {
       skills: { inExport: 62, imported: 62 },
       education: { inExport: 3, imported: 3 },
       certifications: { inExport: 0, imported: 0 },
+      publications: { inExport: 0, imported: 0 },
+      research: { inExport: 0, imported: 0 },
       languages: { inExport: 3, imported: 3 },
       links: { inExport: 8, imported: 8 },
     });

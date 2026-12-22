@@ -17,6 +17,8 @@ import { renderJobMetaPrompt } from "../tailoring/jobMetaAi/prompts";
  * text and no cache key. jobMeta's values are job_meta@2, which adds the
  * "no tools" rule (its user prompt hash is unchanged). jobFetch's values
  * are fetch_job@2 (#521), which adds the plain-fetch evidence rule.
+ * extract's are extract_profile@2: publications, research activities and a
+ * larger text cap (extractLong is longer than that cap).
  *
  * If this fails, a prompt's wording changed. That's allowed, but bump that
  * domain's prompt version (the bump rule is in lib/extraction/versions.ts)
@@ -30,7 +32,7 @@ const cases: Record<
   { system: string; user: string; cacheKey: string }
 > = {
   extract: renderExtractPrompt("Jane Doe\nEngineer at Acme"),
-  extractLong: renderExtractPrompt(long),
+  extractLong: renderExtractPrompt("y".repeat(30000)),
   extractEmpty: renderExtractPrompt(""),
   categorize: renderCategorizePrompt(["TypeScript", "Nursing"]),
   categorizeEmpty: renderCategorizePrompt([]),
@@ -72,19 +74,19 @@ const cases: Record<
 /** [sha256(system), sha256(user), cacheKey] */
 const golden: Record<string, [string, string, string]> = {
   extract: [
-    "b1eaa9e95e19a671cebd088772acce11a752e3cd1735989abe4362c562927da4",
+    "62b3494f65d088f0ba59cf4b281ba4a5542b886c26d2356aa22f3ff76019ab21",
     "9f29a449d2c128b85111b85f138e23ae5c7bad06bba36957b664d15c9404b8aa",
-    "58f8d65bb810e98c3c4301d9f462244d4b8f1a615063f8f318b259d68343ccb0",
+    "e19e9a9e14464da18ac5dd7f344901b41e85faa00c81cb69ff47c25c182fe03c",
   ],
   extractLong: [
-    "b1eaa9e95e19a671cebd088772acce11a752e3cd1735989abe4362c562927da4",
-    "5758d8464877ebf7d0a3fdb2d171b8107df4d5e816cb9a63d2d921c96aa44ea5",
-    "256a9c2cd15533b7ba029e41a45b7e0a97161ffca76f131187eef84d9078f50a",
+    "62b3494f65d088f0ba59cf4b281ba4a5542b886c26d2356aa22f3ff76019ab21",
+    "ce03b21838c2ebd0b72d62ca81b1bfeef767d394d3a684aabf0339d6b557bd43",
+    "f7600b41dd75a5717d636678abc1fa9c25a1621102c717ae07aed8adb26a5e92",
   ],
   extractEmpty: [
-    "b1eaa9e95e19a671cebd088772acce11a752e3cd1735989abe4362c562927da4",
+    "62b3494f65d088f0ba59cf4b281ba4a5542b886c26d2356aa22f3ff76019ab21",
     "23f5c24adb1feb551d94e7d92058fbb6929ed9a86300869d8d6fd6ab9b027cfd",
-    "bf46c741d6a57df8b22feac140f062ce92d6f6757cd70ded01ceed16135d41f6",
+    "3b79554499106bd590dbae8f43e0de1afab1c2b2480b8e7f9823b5a00340dc5c",
   ],
   categorize: [
     "5764cafeac26669802e69549914b2c8b229d9db781fc58d2665630e40d43aa34",

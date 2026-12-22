@@ -54,7 +54,7 @@ export type ImportErrorCode =
   | "INVALID_PROFILE_CONTENT";
 
 /** The profile lists the preview counts, in the order it shows them. */
-export const IMPORT_SECTIONS = ["experience", "skills", "education", "certifications", "languages", "links"] as const;
+export const IMPORT_SECTIONS = ["experience", "skills", "education", "certifications", "publications", "research", "languages", "links"] as const;
 export type ImportSection = (typeof IMPORT_SECTIONS)[number];
 
 /** Archive parts that are never imported, in the order the preview lists them. */

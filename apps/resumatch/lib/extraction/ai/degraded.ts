@@ -16,7 +16,7 @@ import { renderExtractPrompt } from "./prompts";
 import { ExtractionProviderError } from "./provider";
 import { EXTRACT_MODEL_VERSIONS, getExtractionProvider } from "./registry";
 import { mergeAiExtraction, parseAiExtractionOutput } from "./schema";
-import { groundExperienceSummaries, groundHeadlineAndSummary } from "./grounding";
+import { groundExperienceSummaries, groundHeadlineAndSummary, groundResearch } from "./grounding";
 import { getDedupedResult, storeDedupedResult, type DedupKeyParts } from "../../shared/aiDedupCache";
 
 /**
@@ -161,7 +161,8 @@ export async function extractProfileWithFallback(
       // see grounding.ts's doc comment for why this check exists
       // alongside the prompt's own no-fabrication rules (issue #420).
       // groundHeadlineAndSummary applies the same guard to the top-level
-      // headline/summary prose (issue #522).
+      // headline/summary prose (issue #522), and groundResearch drops any
+      // publication or research activity whose title is not in the CV.
       const content = await settleProviderCall(
         {
           workspaceId,
@@ -177,7 +178,10 @@ export async function extractProfileWithFallback(
         },
         () =>
           groundHeadlineAndSummary(
-            groundExperienceSummaries(mergeAiExtraction(parseAiExtractionOutput(output.data)), text),
+            groundResearch(
+              groundExperienceSummaries(mergeAiExtraction(parseAiExtractionOutput(output.data)), text),
+              text,
+            ),
             text,
           ),
       );

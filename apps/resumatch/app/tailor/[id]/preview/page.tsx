@@ -14,7 +14,9 @@ import { LanguageBadge } from "../../../components/app/LanguageBadge";
 import { getCurrentWorkspace } from "../../../../lib/workspace";
 import { cvShowsPhoto, photoSrc } from "../../../../lib/profile/photo";
 import { getProfilePhoto } from "../../../../lib/profile/photoStore";
+import { applyResearchVisibility } from "../../../../lib/profile/research";
 import { PhotoToggle } from "./PhotoToggle";
+import { ResearchToggle } from "./ResearchToggle";
 import { SkillsLayoutPicker } from "./SkillsLayoutPicker";
 import { reviewHandEditedParagraph } from "../../../../lib/tailoring/ai/skillsParagraph/advice";
 import { candidateProfileSchema } from "../../../../lib/profile/contract";
@@ -73,6 +75,7 @@ export default async function TailoredResumePreviewPage({
       degraded: true,
       outputLanguage: true,
       showPhoto: true,
+      showResearch: true,
       skillsLayout: true,
       skillsParagraph: true,
       skillsParagraphEditedAt: true,
@@ -99,6 +102,8 @@ export default async function TailoredResumePreviewPage({
   const showPhoto = cvShowsPhoto(profilePhoto, row.showPhoto);
 
   const content = parseTailoredResumeContent(row.content);
+  const hasResearch = content.publications.length + content.research.length > 0;
+  const showResearch = row.showResearch !== false;
 
   // #973: this CV's own job fit assessment, as recorded by its run and
   // scored as of the CV's save time; never a provider call, never a
@@ -148,6 +153,7 @@ export default async function TailoredResumePreviewPage({
   const appearanceSummary = [
     t(photoSummary),
     skillsDisplay ? t(`resumatch.preview.skillsLayout.${effectiveSkillsLayout(skillsInput)}`) : null,
+    hasResearch ? t(showResearch ? "resumatch.research.toggle.shown" : "resumatch.research.toggle.hidden") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -251,6 +257,7 @@ export default async function TailoredResumePreviewPage({
 
         <CvAppearance summary={appearanceSummary} forceOpen={skillsAdvice.length > 0 && effectiveSkillsLayout(skillsInput) === "paragraph"}>
           <PhotoToggle id={id} hasPhoto={profilePhoto !== null} initialShown={showPhoto} />
+          {hasResearch ? <ResearchToggle id={id} initialShown={showResearch} /> : null}
           {skillsDisplay ? (
             <SkillsLayoutPicker
               id={id}
@@ -268,7 +275,7 @@ export default async function TailoredResumePreviewPage({
       </div>
 
       <ClassicTemplate
-        content={content}
+        content={applyResearchVisibility(content, row.showResearch)}
         language={row.outputLanguage}
         photo={profilePhoto && showPhoto ? { src: photoSrc(profilePhoto.contentHash), shape: profilePhoto.shape } : null}
         skills={skillsDisplay}

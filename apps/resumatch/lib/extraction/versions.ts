@@ -39,4 +39,4 @@ export const EXTRACTOR_VERSION = "1.0.0";
 /** The rule-based profile extractor (text → draft profile). The AI path
  *  stamps `${PROFILE_EXTRACTOR_NAME}-ai`. */
 export const PROFILE_EXTRACTOR_NAME = "resumatch-rules";
-export const PROFILE_EXTRACTOR_VERSION = "1.0.0";
+export const PROFILE_EXTRACTOR_VERSION = "1.1.0";

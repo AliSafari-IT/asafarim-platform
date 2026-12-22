@@ -16,7 +16,8 @@ import { withoutFileHeaders } from "./jobFiles";
  *
  * The signal is the posting's own key terms: its most frequent non-generic
  * words, compared against everything the profile says about the candidate's
- * work (headline, summary, skills, experience, education, certifications).
+ * work (headline, summary, skills, experience, education, certifications,
+ * publications, research activities).
  * Rough on purpose. It is there to catch "nurse" against a software
  * developer's profile, not to rank close candidates.
  */
@@ -237,6 +238,8 @@ function profileEvidenceText(profile: CandidateProfileContent): string {
     ...profile.experience.flatMap((e) => [e.title, e.summary]),
     ...profile.education.map((e) => e.qualification),
     ...profile.certifications.map((c) => c.name),
+    ...profile.publications.map((p) => p.title),
+    ...profile.research.flatMap((r) => [r.title, r.description]),
   ]
     .filter((part): part is string => Boolean(part))
     .join("\n");

@@ -38,6 +38,10 @@ export interface CvFingerprintInput {
   profileVersionContent: unknown;
   /** The photo as shown on this CV, or null when it shows none. */
   photo: { contentHash: string; shape: string } | null;
+  /** Set only when this CV hides its publications and research activities,
+   *  so the hash of every other CV, and of PDFs made before the choice
+   *  existed, stays what it was. */
+  researchHidden?: true;
 }
 
 export function cvFingerprint(input: CvFingerprintInput): string {

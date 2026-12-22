@@ -29,9 +29,10 @@ import { extractRequirements, termStems, yearMentions, type JobRequirement } fro
  *    or their own profile saying so, makes a requirement unmet.
  */
 
-/** @2: years from dated roles, partial coverage, equivalent technology
+/** @3: publications and research activities are sources.
+ *  @2: years from dated roles, partial coverage, equivalent technology
  *  spellings (jobFit.ts). */
-export const SELECTION_VERSION = "evidence_selection@2";
+export const SELECTION_VERSION = "evidence_selection@3";
 /** Same budgets as the old prefix caps, so prompt size and cost stay bounded. */
 export const MAX_SELECTED_PROFILE_CHARS = 8000;
 export const MAX_SELECTED_JOB_CHARS = 6000;
@@ -307,12 +308,16 @@ function assess(
   const educationTerms = new Set<string>();
   for (const source of sources) {
     let hits = 0;
+    // A publication title names its subject; it is not a statement about the
+    // candidate. "Calibration without field data" denies nothing, and "30
+    // years of rainfall" is not experience.
+    const titlesOnly = source.id === "pubs";
     for (const fact of source.facts) {
       for (const term of requirement.terms) {
         if (!fact.stems.has(term)) continue;
         for (const word of fact.words) {
           if (!word.stems.has(term)) continue;
-          if (deniedAt(fact.text, word.index)) {
+          if (!titlesOnly && deniedAt(fact.text, word.index)) {
             denied.add(term);
             continue;
           }
@@ -324,7 +329,7 @@ function assess(
           }
           if (source.id.startsWith("edu:")) educationTerms.add(term);
           hits += 1;
-          if (requirement.minYears !== null && fact.years.some((y) => y.years >= requirement.minYears! && Math.abs(y.index - word.index) <= NEGATION_REACH)) {
+          if (!titlesOnly && requirement.minYears !== null && fact.years.some((y) => y.years >= requirement.minYears! && Math.abs(y.index - word.index) <= NEGATION_REACH)) {
             yearsBacked.add(term);
           }
         }

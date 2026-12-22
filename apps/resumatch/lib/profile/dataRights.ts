@@ -84,6 +84,8 @@ export interface DataExport {
     templateKey: string;
     degraded: boolean;
     showPhoto: boolean | null;
+    /** False hides publications and research activities on this CV. */
+    showResearch: boolean | null;
     /** The chosen skills layout (null = automatic). */
     skillsLayout: string | null;
     /** The written skills paragraph, kept even when another layout is active. */
@@ -409,6 +411,7 @@ export async function exportWorkspaceData(workspaceId: string): Promise<DataExpo
       templateKey: resume.templateKey,
       degraded: resume.degraded,
       showPhoto: resume.showPhoto,
+      showResearch: resume.showResearch,
       skillsLayout: resume.skillsLayout,
       skillsParagraph: resume.skillsParagraph,
       skillsParagraphEditedAt: resume.skillsParagraphEditedAt?.toISOString() ?? null,

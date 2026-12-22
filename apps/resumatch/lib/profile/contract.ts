@@ -110,6 +110,70 @@ export const certificationSchema = z.object({
     .default(null),
 });
 
+/** What a publication is, which decides the group it prints under. */
+export const PUBLICATION_TYPES = [
+  "journal_article",
+  "conference_paper",
+  "book",
+  "book_chapter",
+  "thesis",
+  "preprint",
+  "report",
+  "poster",
+  "dataset",
+  "software",
+  "other",
+] as const;
+export const publicationTypeSchema = z.enum(PUBLICATION_TYPES);
+
+/** A bare DOI ("10.1000/xyz123"), without the doi.org address. */
+const DOI = /^10\.\d{4,9}\/\S+$/;
+
+/**
+ * A research output. A fact like education: copied into the CV in code,
+ * never written or completed by a model. `authors` carries names, the
+ * candidate's own included, so it stays out of prompt text
+ * (lib/tailoring/buildProfileText.ts).
+ */
+export const publicationSchema = z.object({
+  type: publicationTypeSchema.default("journal_article"),
+  title: trimmed(400),
+  /** As printed in the reference, e.g. "Doe, J., & Roe, R.". */
+  authors: trimmed(1000).nullable().default(null),
+  /** Journal, conference, publisher or repository, with volume and pages. */
+  venue: trimmed(300).nullable().default(null),
+  publishedOn: z.string().regex(YEAR_MONTH).nullable().default(null),
+  doi: z.string().trim().max(200).regex(DOI, "Must be a DOI such as 10.1000/xyz123.").nullable().default(null),
+  url: z.string().trim().max(300).refine(isHttpUrl, "Must be a full http(s) web address.").nullable().default(null),
+  /** Only when the candidate or their CV says so; never assumed from `type`. */
+  peerReviewed: z.boolean().default(false),
+});
+
+/** Research activities other than outputs. */
+export const RESEARCH_KINDS = [
+  "project",
+  "grant",
+  "teaching",
+  "supervision",
+  "talk",
+  "award",
+  "peer_review",
+  "membership",
+  "other",
+] as const;
+export const researchKindSchema = z.enum(RESEARCH_KINDS);
+
+export const researchSchema = z.object({
+  kind: researchKindSchema.default("project"),
+  title: trimmed(300),
+  /** University, funder, conference, society… */
+  organization: trimmed(200).nullable().default(null),
+  startedOn: z.string().regex(YEAR_MONTH).nullable().default(null),
+  endedOn: z.string().regex(YEAR_MONTH).nullable().default(null),
+  description: z.string().trim().max(1000).nullable().default(null),
+  url: z.string().trim().max(300).refine(isHttpUrl, "Must be a full http(s) web address.").nullable().default(null),
+});
+
 export const workAuthorizationSchema = z.enum([
   /** Free to work in the EEA without sponsorship. */
   "eea_unrestricted",
@@ -124,7 +188,7 @@ export const workAuthorizationSchema = z.enum([
  * candidate built or runs (rendered with its label, in its own CV section);
  * every other kind is a profile of the candidate and sits in the header.
  */
-export const LINK_KINDS = ["linkedin", "github", "website", "portfolio", "npm", "product", "other"] as const;
+export const LINK_KINDS = ["linkedin", "github", "website", "portfolio", "npm", "orcid", "scholar", "product", "other"] as const;
 export const linkKindSchema = z.enum(LINK_KINDS);
 
 /** http(s) only: a `javascript:` or `data:` URL must never reach an href
@@ -198,6 +262,10 @@ export const candidateProfileSchema = z
     experience: z.array(experienceSchema).max(60).default([]),
     education: z.array(educationSchema).max(30).default([]),
     certifications: z.array(certificationSchema).max(40).default([]),
+    /** Research outputs: articles, conference papers, theses, datasets… */
+    publications: z.array(publicationSchema).max(150).default([]),
+    /** Projects, grants, teaching, talks and other research activities. */
+    research: z.array(researchSchema).max(60).default([]),
 
     preferences: preferencesSchema.default(() => preferencesSchema.parse({})),
   })
@@ -209,6 +277,10 @@ export type SkillEntry = z.infer<typeof skillSchema>;
 export type ExperienceEntry = z.infer<typeof experienceSchema>;
 export type EducationEntry = z.infer<typeof educationSchema>;
 export type CertificationEntry = z.infer<typeof certificationSchema>;
+export type PublicationEntry = z.infer<typeof publicationSchema>;
+export type PublicationType = z.infer<typeof publicationTypeSchema>;
+export type ResearchEntry = z.infer<typeof researchSchema>;
+export type ResearchKind = z.infer<typeof researchKindSchema>;
 export type LinkEntry = z.infer<typeof linkSchema>;
 export type LinkKind = z.infer<typeof linkKindSchema>;
 

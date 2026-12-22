@@ -371,10 +371,17 @@ export async function extractDocument(
     // read fails the extraction (retryable) rather than dropping them.
     const previous = await getLatestVersion(workspaceId);
     const links = previous?.content.links ?? [];
+    // Publications and research activities are often typed in by hand and
+    // missing from the short CV uploaded next: when the new CV shows none,
+    // the ones already on the profile stay.
+    const content = { ...profile.content };
+    if (links.length > 0) content.links = links;
+    if (content.publications.length === 0) content.publications = previous?.content.publications ?? [];
+    if (content.research.length === 0) content.research = previous?.content.research ?? [];
 
     const version = await createVersion({
       workspaceId,
-      content: links.length > 0 ? { ...profile.content, links } : profile.content,
+      content,
       confidence: profile.confidence,
       origin: "EXTRACTED",
       // Both extractors are recorded: the text layer and the profile rules

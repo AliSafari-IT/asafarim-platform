@@ -200,7 +200,7 @@ export function validateFitOutput(input: ValidateInput): FitAnalysis {
       downgrade(flags.has("wrong_source_kind") ? "wrong_source_kind" : "unsupported_claim");
     } else if (judgment === "direct" && !equivalence && !sharesTerm(requirement.quote, citations) && !degreeMetBy(requirement.quote, citations, sourceById)) {
       downgrade("unexplained_match");
-    } else if (judgment === "unmet" && !citations.some((c) => c.sourceId.startsWith("answer:") || NEGATION.test(c.quote))) {
+    } else if (judgment === "unmet" && !citations.some((c) => c.sourceId.startsWith("answer:") || (c.sourceId !== "pubs" && NEGATION.test(c.quote)))) {
       downgrade("unmet_without_evidence");
     } else if (judgment === "conflict" && citations.length === 0) {
       downgrade("unsupported_claim");

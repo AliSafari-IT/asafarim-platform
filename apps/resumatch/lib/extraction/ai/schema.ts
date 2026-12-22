@@ -6,9 +6,12 @@ import {
   experienceSchema,
   languageSchema,
   parseProfileContent,
+  publicationSchema,
+  researchSchema,
   skillSchema,
   type CandidateProfileContent,
 } from "../../profile/contract";
+import { normalizeDoi } from "../../profile/research";
 
 /**
  * The AI-extraction output contract.
@@ -30,6 +33,41 @@ export const AI_EXTRACTION_CONTRACT_VERSION = "1.0.0";
 
 const trimmed = (max: number) => z.string().trim().min(1).max(max);
 
+/**
+ * A list whose malformed entries are left out instead of failing the whole
+ * reply. An academic CV can carry a hundred references; one the model
+ * mangled must not cost the candidate everything else that was read.
+ */
+function tolerantList<T extends z.ZodType>(item: T, max: number) {
+  return z
+    .array(z.unknown())
+    .default([])
+    .transform((entries) =>
+      entries
+        .flatMap((entry) => {
+          const parsed = item.safeParse(entry);
+          return parsed.success ? [parsed.data] : [];
+        })
+        .slice(0, max),
+    );
+}
+
+/** A malformed DOI, link or date is dropped; the entry itself is kept. */
+const extractedPublicationSchema = publicationSchema.extend({
+  type: publicationSchema.shape.type.catch("other"),
+  publishedOn: publicationSchema.shape.publishedOn.catch(null),
+  doi: z.preprocess((value) => (typeof value === "string" ? normalizeDoi(value) : value), publicationSchema.shape.doi).catch(null),
+  url: publicationSchema.shape.url.catch(null),
+  peerReviewed: publicationSchema.shape.peerReviewed.catch(false),
+});
+
+const extractedResearchSchema = researchSchema.extend({
+  kind: researchSchema.shape.kind.catch("other"),
+  startedOn: researchSchema.shape.startedOn.catch(null),
+  endedOn: researchSchema.shape.endedOn.catch(null),
+  url: researchSchema.shape.url.catch(null),
+});
+
 export const aiExtractionSchema = z
   .object({
     fullName: trimmed(160).nullable().default(null),
@@ -44,6 +82,8 @@ export const aiExtractionSchema = z
     experience: z.array(experienceSchema).max(60).default([]),
     education: z.array(educationSchema).max(30).default([]),
     certifications: z.array(certificationSchema).max(40).default([]),
+    publications: tolerantList(extractedPublicationSchema, 150),
+    research: tolerantList(extractedResearchSchema, 60),
   })
   .strict();
 
@@ -80,5 +120,7 @@ export function mergeAiExtraction(output: AiExtractionOutput): CandidateProfileC
     experience: output.experience,
     education: output.education,
     certifications: output.certifications,
+    publications: output.publications,
+    research: output.research,
   });
 }

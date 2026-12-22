@@ -4,6 +4,7 @@ import { parseTailoredResumeContent } from "../../../../../lib/tailoring/ai/sche
 import { renderTailoredResumeDocx } from "../../../../../lib/tailoring/docx";
 import { profileSkillCategories, resolveSkillsDisplay } from "../../../../../lib/tailoring/skillsLayout";
 import { getCurrentWorkspace } from "../../../../../lib/workspace";
+import { applyResearchVisibility } from "../../../../../lib/profile/research";
 import { cvShowsPhoto } from "../../../../../lib/profile/photo";
 import { getProfilePhoto, readProfilePhotoBytes } from "../../../../../lib/profile/photoStore";
 
@@ -28,6 +29,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       content: true,
       outputLanguage: true,
       showPhoto: true,
+      showResearch: true,
       skillsLayout: true,
       skillsParagraph: true,
       profileVersion: { select: { content: true } },
@@ -35,7 +37,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   });
   if (!row) return NextResponse.json({ error: "Not found." }, { status: 404 });
 
-  const content = parseTailoredResumeContent(row.content);
+  const content = applyResearchVisibility(parseTailoredResumeContent(row.content), row.showResearch);
   // The photo, when this CV shows it, comes from its own row and object —
   // never from `content`. A photo that can't be read is left out rather
   // than failing the download.

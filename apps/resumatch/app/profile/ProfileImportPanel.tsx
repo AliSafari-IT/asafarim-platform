@@ -22,7 +22,7 @@ interface ImportResponse {
   unchanged?: boolean;
 }
 
-const SECTIONS = ["experience", "skills", "education", "certifications", "languages", "links"] as const;
+const SECTIONS = ["experience", "skills", "education", "certifications", "publications", "research", "languages", "links"] as const;
 const FIELDS = ["fullName", "email", "phone", "headline", "summary", "baseLocation", "workAuthorization", "preferences"] as const;
 
 /**

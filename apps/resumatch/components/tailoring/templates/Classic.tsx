@@ -9,6 +9,7 @@ import {
 } from "../../../lib/tailoring/language";
 import { resolveSkillsDisplay, type SkillsDisplay } from "../../../lib/tailoring/skillsLayout";
 import { displayUrl, headerLinks, linkText, productLinks } from "../../../lib/profile/links";
+import { citationParts, groupPublications, publicationHref } from "../../../lib/profile/research";
 import { photoAltText, type CvPhoto } from "../../../lib/profile/photo";
 import { SkillsSection } from "../SkillsPending";
 
@@ -162,6 +163,61 @@ export function ClassicTemplate({
               </div>
             </div>
           ))}
+        </section>
+      ) : null}
+
+      {content.publications.length > 0 ? (
+        <section className="rm-resume__section" data-testid="cv-publications">
+          <h2>{labels.publications}</h2>
+          {groupPublications(content.publications).map(({ type, entries }) => (
+            <div className="rm-resume__entry" key={type}>
+              <h3 className="rm-resume__subheading">{labels.publicationTypes[type]}</h3>
+              <ul className="rm-resume__references">
+                {entries.map((entry, index) => {
+                  const { lead, title, tail } = citationParts(entry);
+                  const href = publicationHref(entry);
+                  return (
+                    <li key={index}>
+                      {lead}
+                      <strong>{title}</strong>
+                      {tail}
+                      {entry.peerReviewed ? ` [${labels.peerReviewed}]` : null}
+                      {href ? " " : null}
+                      {href ? <a href={href}>{entry.doi ? `doi:${entry.doi}` : displayUrl(href)}</a> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {content.research.length > 0 ? (
+        <section className="rm-resume__section" data-testid="cv-research">
+          <h2>{labels.research}</h2>
+          {content.research.map((entry, index) => {
+            const span = formatSpan(entry.startedOn, entry.endedOn, false, language);
+            return (
+              <div className="rm-resume__entry" key={index}>
+                <div className="rm-resume__entry-header">
+                  <div className="rm-resume__entry-heading">
+                    <strong>{entry.title}</strong>
+                    <span className="rm-resume__entry-sub">
+                      {[labels.researchKinds[entry.kind], entry.organization].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
+                  {span ? <span className="rm-resume__dates">{span}</span> : null}
+                </div>
+                {entry.description ? <p className="rm-resume__entry-text">{entry.description}</p> : null}
+                {entry.url ? (
+                  <p className="rm-resume__entry-text">
+                    <a href={entry.url}>{displayUrl(entry.url)}</a>
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
         </section>
       ) : null}
 
