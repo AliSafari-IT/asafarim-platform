@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-23",
+    "title": "Resumatch: publications and research activities in the profile and CV",
+    "sha": "d7f6ac6d",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d7f6ac6d"
+  },
+  {
     "date": "2026-12-20",
     "title": "Web: new About page and one Work page for services + projects",
     "sha": "ea5dcc09",
@@ -112,11 +118,5 @@
     "title": "Resumatch: editable writing preferences with request-level overrides (0.6.8)",
     "sha": "2503c77b",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/2503c77b"
-  },
-  {
-    "date": "2026-11-24",
-    "title": "Resumatch: select job-relevant evidence and ask bounded clarification questions (0.6.6)",
-    "sha": "ab7b4929",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ab7b4929"
   }
 ]
