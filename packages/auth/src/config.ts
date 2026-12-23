@@ -1,6 +1,6 @@
 import type { NextAuthConfig } from "next-auth";
 import { headers } from "next/headers";
-import { prisma, Prisma } from "@asafarim/db";
+import { getBooleanSetting, prisma, Prisma } from "@asafarim/db";
 import {
   googleProvider,
   credentialsProvider,
@@ -161,6 +161,14 @@ export async function recordSignInEvent(
   }
 }
 
+/** A sign-in would have created an account while the "registration.open" setting is off (#1034). */
+class RegistrationClosedError extends Error {
+  constructor() {
+    super("New account registration is currently closed.");
+    this.name = "RegistrationClosedError";
+  }
+}
+
 async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
   const accountUser = account
     ? await prisma.account.findUnique({
@@ -196,6 +204,11 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
   }
 
   if (!dbUser && user.email) {
+    // Checked only here, after every lookup, so existing users are never
+    // blocked. Same setting and fallback as Hub's /api/auth/register.
+    if (!(await getBooleanSetting("registration.open", true))) {
+      throw new RegistrationClosedError();
+    }
     dbUser = await prisma.user.create({
       data: {
         email: user.email,
@@ -541,6 +554,11 @@ export const authConfig: NextAuthConfig = {
           }
           return dbUser.isActive;
         } catch (error) {
+          // A string sends the browser there instead of signing in; Hub's
+          // sign-in page explains this error code.
+          if (error instanceof RegistrationClosedError) {
+            return "/sign-in?error=RegistrationClosed";
+          }
           console.error("[auth] signIn error in ensureAuthUser:", error);
           return false;
         }
