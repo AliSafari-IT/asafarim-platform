@@ -18,12 +18,9 @@ const nextConfig: NextConfig = {
       "../../node_modules/.prisma/client/*.node",
     ],
   },
-  // Public timeline images may come from user-supplied URLs (validated and
-  // proxied server-side — see lib/server/images.ts); keep remote patterns
-  // wide open only for our own storage domain plus the export renderer.
-  images: {
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
-  },
+  // No `images.remotePatterns`: timeline images are plain <img> tags. The
+  // optimizer (/_next/image) skips the sign-in check, so a remote host allowed
+  // here lets anyone make this server fetch images from it.
 };
 
 export default nextConfig;

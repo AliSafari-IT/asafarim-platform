@@ -45,7 +45,7 @@
     "dotenv": "^17.4.2",
     "ioredis": "^5.4.2",
     "mammoth": "^1.12.2",
-    "next": "^16.4.3",
+    "next": "^16.4.6",
     "nodemailer": "^10.0.13",
     "playwright-core": "1.61.1",
     "react": "^19.3.0",
