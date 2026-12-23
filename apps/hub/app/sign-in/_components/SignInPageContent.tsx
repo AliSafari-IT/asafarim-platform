@@ -41,6 +41,9 @@ function SignInPageContentInner() {
     if (urlError === "CredentialsSignin") {
       setError("Invalid username/email or password.");
       setSceneState("error");
+    } else if (urlError === "RegistrationClosed") {
+      setError("New account registration is currently closed.");
+      setSceneState("error");
     }
   }, [urlError]);
 
