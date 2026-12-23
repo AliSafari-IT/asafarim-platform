@@ -6,6 +6,7 @@ import {
   credentialsProvider,
   emailCodeProvider,
 } from "./providers";
+import { TERMS_VERSION } from "./legal";
 import { generateUniqueUsername } from "./username";
 import { parseUserAgent, getClientIpFromHeaders } from "./device-context";
 import "./types";
@@ -218,6 +219,9 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
         username: await generateUniqueUsername(
           user.name || user.email.split("@")[0] || "user"
         ),
+        // New accounts only. The notice under Hub's Google button says that
+        // continuing means agreeing to the terms (#1033).
+        termsAcceptances: { create: { termsVersion: TERMS_VERSION, method: "google" } },
       },
       include: { userRoles: { select: { role: { select: { name: true } } } } },
     });

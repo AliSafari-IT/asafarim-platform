@@ -16,6 +16,7 @@ import {
   type AuthCheckpointState,
 } from "../../_components/AuthCheckpointScene";
 import { CheckIcon, LockIcon } from "../../_components/AuthIcons";
+import { PrivacyLink, TermsLink } from "../../_components/LegalLinks";
 import styles from "./auth.module.css";
 
 function SignInPageContentInner() {
@@ -157,6 +158,10 @@ function SignInPageContentInner() {
                   disabled={globalDisabled}
                   label="Continue with Google"
                 />
+                <p className={styles.legalNote}>
+                  By continuing with Google, you agree to our <TermsLink />. Read
+                  how we use your data in our <PrivacyLink />.
+                </p>
 
                 <div className={styles.divider}>
                   <span className={styles.dividerLabel}>or</span>
