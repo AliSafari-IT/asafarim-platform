@@ -35,7 +35,7 @@ export const edumatchFR: FunctionalRequirementDefinition = {
  * Sign in to EduMatch via Hub SSO. Starts on the EduMatch home (public)
  * so we can capture its origin, then navigates to a protected page to trigger
  * the redirect. Logs in; if that fails (account missing) it registers on the
- * Hub. Leaves the browser authenticated and on `triggerPath`.
+ * Hub and logs in again. Leaves the browser authenticated and on `triggerPath`.
  */
 function edumatchAuth(
   emailEnv: string,
@@ -53,15 +53,19 @@ const password = process.env.${passEnv} || '';
 await t.expect(email.length).gt(0, '${emailEnv} is not set — add it to the secrets of the target this run uses (Targets page).');
 await t.expect(password.length).gt(0, '${passEnv} is not set — add it to the secrets of the target this run uses (Targets page).');
 
-await t.navigateTo(eduOrigin + '${triggerPath}');
-await t.wait(3000);
-let path = await t.eval(() => window.location.pathname);
-if (path.indexOf('/sign-in') !== -1) {
+const submitSignIn = async () => {
   await t.expect(Selector('#identifier').with({ timeout: 30000 }).exists).ok('Hub sign-in form should render');
   await t.typeText('#identifier', email, { replace: true });
   await t.typeText('#password', password, { replace: true });
   await t.click(Selector('button[type="submit"]').filterVisible());
   await t.wait(5000);
+};
+
+await t.navigateTo(eduOrigin + '${triggerPath}');
+await t.wait(3000);
+let path = await t.eval(() => window.location.pathname);
+if (path.indexOf('/sign-in') !== -1) {
+  await submitSignIn();
   path = await t.eval(() => window.location.pathname);
   if (path.indexOf('/sign-in') !== -1) {
     // Login didn't take — the account likely doesn't exist yet. Registering one
@@ -78,6 +82,10 @@ if (path.indexOf('/sign-in') !== -1) {
     await t.click('#accept-terms');
     await t.click(Selector('button[type="submit"]').filterVisible());
     await t.wait(5000);
+    // Registering doesn't sign in: Hub opens its sign-in page instead.
+    path = await t.eval(() => window.location.pathname);
+    await t.expect(path).contains('/sign-in', 'Hub should create the account and open its sign-in page (ended on ' + path + ')');
+    await submitSignIn();
   }
 }
 // Back to the target page, now authenticated.
