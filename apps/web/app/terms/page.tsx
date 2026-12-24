@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TERMS_VERSION } from "@asafarim/auth/legal";
 import { Alert, Card, PageHeader } from "@asafarim/ui";
 import { legalDisclaimer, termsSections } from "../../content/legal";
 
@@ -24,6 +25,9 @@ export default function TermsPage() {
             {section.body}
           </Card>
         ))}
+        <p className="u-muted" style={{ margin: 0 }}>
+          Version: {TERMS_VERSION}
+        </p>
       </div>
     </>
   );

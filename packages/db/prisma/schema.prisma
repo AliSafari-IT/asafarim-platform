@@ -51,6 +51,9 @@ model User {
   // Structured, multi-app-scoped addresses (see UserLocation below)
   locations UserLocation[]
 
+  // Which version of the terms this user accepted, and how
+  termsAcceptances TermsAcceptance[]
+
   // EduMatch — AI learning support and tutor marketplace
   eduStudentProfile             EduStudentProfile?
   eduTutorProfile               EduTutorProfile?
@@ -111,6 +114,21 @@ model User {
   @@index([email])
   @@index([username])
   @@index([isActive])
+}
+
+/// Proof that a user accepted the platform terms when creating their account
+/// (#1033). Accounts created before this existed have no row. Rows are only
+/// ever added, never changed; they go when the user is deleted.
+model TermsAcceptance {
+  id           String   @id @default(cuid())
+  userId       String
+  termsVersion String // TERMS_VERSION in @asafarim/auth/legal at that moment
+  method       String // password, google
+  acceptedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /// Structured address, reusable across apps (e.g. a future EduMatch tutor

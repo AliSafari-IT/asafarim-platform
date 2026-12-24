@@ -31,6 +31,9 @@ session, one cookie, every app — there is no per-app login.
   `requireUser()`, `requireRole()`.
 - **Registration** (`register.ts`) — `registerUser()` with Zod-validated
   input and `generateUniqueUsername()` / `slugifyUsername()`.
+- **Terms** (`legal.ts`) — `TERMS_VERSION`, saved in `TermsAcceptance` for
+  every account created through sign-up or Google. Update it whenever the
+  terms in `apps/web/content/legal.ts` change.
 - **Email login** (`email-code.ts`) — `requestEmailLoginCode()` for
   passwordless code-based login.
 - **Profile** (`profile.ts`) — `updateUserProfile()`,

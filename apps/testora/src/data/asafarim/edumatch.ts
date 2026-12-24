@@ -75,6 +75,7 @@ if (path.indexOf('/sign-in') !== -1) {
     await t.typeText('#email', email, { replace: true });
     await t.typeText('#password', password, { replace: true });
     await t.typeText('#confirm-password', password, { replace: true });
+    await t.click('#accept-terms');
     await t.click(Selector('button[type="submit"]').filterVisible());
     await t.wait(5000);
   }

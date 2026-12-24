@@ -47,6 +47,7 @@ export const privacySections: LegalSection[] = [
   },
 ];
 
+/** When you change these terms, also update TERMS_VERSION in packages/auth/src/legal.ts. */
 export const termsSections: LegalSection[] = [
   {
     title: "About these terms",

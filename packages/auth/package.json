@@ -12,7 +12,8 @@
     "./mailer": "./src/mailer.ts",
     "./roles": "./src/roles.ts",
     "./apps": "./src/apps.ts",
-    "./callback-url": "./src/callback-url.ts"
+    "./callback-url": "./src/callback-url.ts",
+    "./legal": "./src/legal.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

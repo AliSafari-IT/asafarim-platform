@@ -15,6 +15,7 @@ import {
   type AuthCheckpointState,
 } from "../_components/AuthCheckpointScene";
 import { CheckIcon, UserPlusIcon } from "../_components/AuthIcons";
+import { PrivacyLink, TermsLink } from "../_components/LegalLinks";
 import styles from "../sign-in/_components/auth.module.css";
 
 function SignUpPageContent() {
@@ -30,6 +31,7 @@ function SignUpPageContent() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showAddress, setShowAddress] = useState(false);
   const [address, setAddress] = useState<AddressFieldsValue>(EMPTY_ADDRESS);
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [sceneState, setSceneState] = useState<AuthCheckpointState>("idle");
@@ -56,6 +58,7 @@ function SignUpPageContent() {
           email,
           password,
           location: showAddress ? address : undefined,
+          acceptTerms,
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -212,6 +215,22 @@ function SignUpPageContent() {
                   idPrefix="signup-addr"
                 />
               ) : null}
+
+              <div className={styles.termsRow}>
+                <input
+                  id="accept-terms"
+                  type="checkbox"
+                  required
+                  checked={acceptTerms}
+                  onChange={(e) => setAcceptTerms(e.target.checked)}
+                />
+                <label htmlFor="accept-terms">
+                  I agree to the <TermsLink />
+                </label>
+              </div>
+              <p className={styles.legalNote}>
+                Read how we use your data in our <PrivacyLink />.
+              </p>
 
               <Button
                 type="submit"

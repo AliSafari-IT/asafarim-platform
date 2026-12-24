@@ -3,6 +3,7 @@ import { prisma } from "@asafarim/db";
 import { hashPassword } from "./providers";
 import { slugifyUsername } from "./username";
 import { ensureDefaultRole } from "./config";
+import { TERMS_VERSION } from "./legal";
 import { CreateLocationInputSchema, createUserLocation } from "./locations";
 
 export const RegisterInputSchema = z.object({
@@ -11,6 +12,7 @@ export const RegisterInputSchema = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(8).max(200),
   location: CreateLocationInputSchema.optional(),
+  acceptTerms: z.literal(true, { error: "Please agree to the Terms of Service to create an account." }),
 });
 
 export type RegisterInput = z.infer<typeof RegisterInputSchema>;
@@ -24,7 +26,8 @@ export type RegisterResult =
 
 /**
  * Self-registration: validates input, enforces email/username uniqueness,
- * hashes the password (never stored in plaintext), assigns the default role,
+ * hashes the password (never stored in plaintext), records which version of
+ * the terms was accepted, assigns the default role,
  * and optionally creates a first UserLocation if address fields were given.
  * Mirrors the OAuth auto-provision path in config.ts (same username
  * generation, same default-role assignment) so both routes into the
@@ -63,6 +66,9 @@ export async function registerUser(rawInput: unknown): Promise<RegisterResult> {
       username: normalizedUsername,
       email: normalizedEmail,
       password: hashedPassword,
+      // Same write as the user, so no account can exist without it. The
+      // version comes from the server, never from the request.
+      termsAcceptances: { create: { termsVersion: TERMS_VERSION, method: "password" } },
     },
     select: { id: true, email: true, name: true, username: true },
   });
