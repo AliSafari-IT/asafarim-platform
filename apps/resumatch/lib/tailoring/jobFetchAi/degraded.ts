@@ -13,6 +13,7 @@ import { JobFetchProviderError } from "./provider";
 import { FETCH_JOB_MODEL_VERSIONS, getJobFetchProvider } from "./registry";
 import { parseJobFetchOutput } from "./schema";
 import { getDedupedResult, storeDedupedResult, type DedupKeyParts } from "../../shared/aiDedupCache";
+import { resolveModelVersion } from "../../ai/modelVersion";
 
 /**
  * Tiered job fetch (issue #517). Every request tries the cheap,
@@ -125,7 +126,7 @@ export async function fetchJobWithFallback(
   const degradeToDeterministic = (): JobFetchOutcome => ({ ...withoutEvidence(deterministic), degraded: true });
   const evidence: PageEvidence | null = deterministic.evidence ?? null;
 
-  const modelVersion = FETCH_JOB_MODEL_VERSIONS[aiProvider];
+  const modelVersion = await resolveModelVersion(aiProvider, FETCH_JOB_MODEL_VERSIONS[aiProvider]);
   const prompt = renderJobFetchPrompt(url, evidence);
   // Issue #513: the same URL fetched again within a few minutes (a retry
   // after a transient error) reuses the last successful result: no quota
@@ -145,7 +146,7 @@ export async function fetchJobWithFallback(
   const route = async (name: ResuMatchAiProvider) => ({
     provider: await getJobFetchProvider(name),
     name,
-    modelVersion: FETCH_JOB_MODEL_VERSIONS[name],
+    modelVersion: name === aiProvider ? modelVersion : await resolveModelVersion(name, FETCH_JOB_MODEL_VERSIONS[name]),
   });
   const fallbackName = resolveFallbackProvider(aiProvider, opts.fallbackProvider);
 

@@ -18,6 +18,7 @@ import { EXTRACT_MODEL_VERSIONS, getExtractionProvider } from "./registry";
 import { mergeAiExtraction, parseAiExtractionOutput } from "./schema";
 import { groundExperienceSummaries, groundHeadlineAndSummary, groundResearch } from "./grounding";
 import { getDedupedResult, storeDedupedResult, type DedupKeyParts } from "../../shared/aiDedupCache";
+import { resolveModelVersion } from "../../ai/modelVersion";
 
 /**
  * Degraded-mode wiring for CV extraction. Mirrors
@@ -109,7 +110,7 @@ export async function extractProfileWithFallback(
   // takes the AI path below.
   if (aiProvider === "fixture") return deterministic(text);
 
-  const modelVersion = EXTRACT_MODEL_VERSIONS[aiProvider];
+  const modelVersion = await resolveModelVersion(aiProvider, EXTRACT_MODEL_VERSIONS[aiProvider]);
   const prompt = renderExtractPrompt(text);
   // Issue #513: the same CV text submitted again within a few minutes
   // (a re-upload after an unconfirmed save) reuses the last successful
@@ -131,7 +132,7 @@ export async function extractProfileWithFallback(
   const route = async (name: ResuMatchAiProvider) => ({
     provider: await getExtractionProvider(name),
     name,
-    modelVersion: EXTRACT_MODEL_VERSIONS[name],
+    modelVersion: name === aiProvider ? modelVersion : await resolveModelVersion(name, EXTRACT_MODEL_VERSIONS[name]),
   });
   const fallbackName = resolveFallbackProvider(aiProvider, opts.fallbackProvider);
 

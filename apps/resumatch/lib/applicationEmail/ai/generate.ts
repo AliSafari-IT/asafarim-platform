@@ -20,6 +20,7 @@ import { APPLICATION_EMAIL_MODEL_VERSIONS, getApplicationEmailProvider } from ".
 import type { ApplicationEmailSuggestion } from "./schema";
 import { renderContactParagraph, resolveContactPreferences, type ContactMode, type ContactPreferences } from "../../contactPreferences/contract";
 import { getContactPreferences } from "../../contactPreferences/store";
+import { resolveModelVersion } from "../../ai/modelVersion";
 
 /**
  * Write a subject and message for an application email, from the real job,
@@ -154,14 +155,14 @@ export async function generateApplicationEmail(
     prepare: async () => ({
       provider: await getApplicationEmailProvider(primary),
       name: primary,
-      modelVersion: APPLICATION_EMAIL_MODEL_VERSIONS[primary],
+      modelVersion: await resolveModelVersion(primary, APPLICATION_EMAIL_MODEL_VERSIONS[primary]),
     }),
     fallback: fallbackName
       ? {
           prepare: async () => ({
             provider: await getApplicationEmailProvider(fallbackName),
             name: fallbackName,
-            modelVersion: APPLICATION_EMAIL_MODEL_VERSIONS[fallbackName],
+            modelVersion: await resolveModelVersion(fallbackName, APPLICATION_EMAIL_MODEL_VERSIONS[fallbackName]),
           }),
           isEligible: (err: unknown) => err instanceof ApplicationEmailProviderError && err.retryable,
         }

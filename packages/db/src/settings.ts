@@ -491,7 +491,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     key: "resumatch.ai.openaiModel",
     label: "ResuMatch — OpenAI model",
     description:
-      'Chat model ResuMatch\'s tailoring pipeline uses when RESUMATCH_AI_PROVIDER is "openai". Falls back to OPENAI_MODEL, then a known-good default, while unset.',
+      'Chat model every ResuMatch AI step uses (CV tailoring, cover letter, job fit, job details, CV extraction, rewrites, skills, emails) when RESUMATCH_AI_PROVIDER is "openai". Falls back to each step\'s own default (OPENAI_MODEL or gpt-4o-mini) while unset.',
     group: "ai",
     scope: "resumatch",
     type: "select",
@@ -502,7 +502,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     key: "resumatch.ai.anthropicModel",
     label: "ResuMatch — Anthropic model",
     description:
-      'Chat model ResuMatch\'s tailoring pipeline uses when RESUMATCH_AI_PROVIDER is "anthropic". Falls back to ANTHROPIC_MODEL, then a known-good default, while unset.',
+      'Chat model ResuMatch\'s AI steps use when RESUMATCH_AI_PROVIDER (or the fallback provider) is "anthropic", for the steps that have an Anthropic adapter (CV tailoring, cover letter). Falls back to ANTHROPIC_MODEL, then a known-good default, while unset.',
     group: "ai",
     scope: "resumatch",
     type: "select",
