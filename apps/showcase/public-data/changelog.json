@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-24",
+    "title": "Hub: ask new users to accept the terms and keep proof (#1033)",
+    "sha": "08a26e5e",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/08a26e5e"
+  },
+  {
     "date": "2026-12-23",
     "title": "Resumatch: publications and research activities in the profile and CV",
     "sha": "d7f6ac6d",
@@ -112,11 +118,5 @@
     "title": "Resumatch: record review feedback and explicit feedback scope (0.6.10) (#932)",
     "sha": "2e937b84",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/2e937b84"
-  },
-  {
-    "date": "2026-11-24",
-    "title": "Resumatch: editable writing preferences with request-level overrides (0.6.8)",
-    "sha": "2503c77b",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/2503c77b"
   }
 ]
