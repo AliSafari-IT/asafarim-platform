@@ -126,10 +126,10 @@
       "kind": "package",
       "folder": "packages/db",
       "description": "Shared PostgreSQL/Prisma database package for the ASafariM Platform",
-      "sha": "08a26e5e",
-      "date": "2026-12-24",
+      "sha": "42e954e7",
+      "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 64,
+      "commits": 65,
       "dependents": 10
     },
     {
@@ -170,10 +170,10 @@
       "kind": "app",
       "folder": "apps/resumatch",
       "description": "ResuMatch - AI-powered CV tailoring: paste a job URL, tailor your resume to it (resumatch.asafarim.com)",
-      "sha": "4fc26a1b",
-      "date": "2026-12-23",
+      "sha": "42e954e7",
+      "date": "2026-12-25",
       "since": "2026-09-18",
-      "commits": 192,
+      "commits": 193,
       "dependents": 0
     },
     {

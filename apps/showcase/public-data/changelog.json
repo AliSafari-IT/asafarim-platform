@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-25",
+    "title": "Resumatch: every AI step runs on the admin-console model",
+    "sha": "42e954e7",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/42e954e7"
+  },
+  {
     "date": "2026-12-24",
     "title": "Deploy: warn on Discord when the virus scanner is unhealthy",
     "sha": "1d2b4978",
@@ -112,11 +118,5 @@
     "title": "Resumatch: edit the CV skills paragraph by hand (0.6.16)",
     "sha": "72d6db77",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/72d6db77"
-  },
-  {
-    "date": "2026-11-25",
-    "title": "Resumatch: service-wide AI budget, visible budget and specific fallback messages (0.6.10) (#756)",
-    "sha": "151811ed",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/151811ed"
   }
 ]
