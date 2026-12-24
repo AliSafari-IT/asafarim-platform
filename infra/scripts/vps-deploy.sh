@@ -201,6 +201,8 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/verify-caddy.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/edge.sh"
 # shellcheck source=lib/proxy.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/proxy.sh"
+# shellcheck source=lib/scanner-health.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/scanner-health.sh"
 
 # Remove only legacy Compose-built application tags from the old deployment
 # model. Docker refuses to delete an image still used by a container, so the
@@ -435,6 +437,10 @@ if [[ -n "${DISCORD_WEBHOOK}" && "${DISCORD_WEBHOOK}" == https://discord.com/api
 else
   echo "WEBHOOK_SECRET_DISCORD not configured — skipping notification."
 fi
+
+# Warn, but never fail the deploy: uploads are refused while the scanner is
+# down, and nothing else would tell us (#1039).
+warn_if_scanner_unhealthy
 
 echo "[deploy $(date -Is)] Done. Current state:"
 "${COMPOSE[@]}" ps
