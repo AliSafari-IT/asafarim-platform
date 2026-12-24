@@ -7,6 +7,7 @@ import type { CostAttribution } from "../../costs/ledger";
 import { renderJobMetaPrompt } from "./prompts";
 import { JobMetaProviderError } from "./provider";
 import { JOB_META_MODEL_VERSIONS, getJobMetaProvider } from "./registry";
+import { resolveModelVersion } from "../../ai/modelVersion";
 
 /**
  * Degrade wiring for the job-meta inference call. Mirrors
@@ -51,7 +52,7 @@ export async function inferJobMetaWithFallback(
   const route = async (name: ResuMatchAiProvider) => ({
     provider: await getJobMetaProvider(name),
     name,
-    modelVersion: JOB_META_MODEL_VERSIONS[name],
+    modelVersion: await resolveModelVersion(name, JOB_META_MODEL_VERSIONS[name]),
   });
   const fallbackName = resolveFallbackProvider(aiProvider, opts.fallbackProvider);
 

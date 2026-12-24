@@ -8,6 +8,7 @@ import { renderRewritePrompt } from "./prompts";
 import { RewriteProviderError, type SummaryTone } from "./provider";
 import { REWRITE_MODEL_VERSIONS, getRewriteProvider } from "./registry";
 import { parseRewriteOutput } from "./schema";
+import { resolveModelVersion } from "../../ai/modelVersion";
 
 /**
  * Degraded-mode wiring for the summary write/rewrite call. Mirrors
@@ -62,7 +63,7 @@ export async function rewriteSummaryWithFallback(
     prepare: async () => ({
       provider: await getRewriteProvider(aiProvider),
       name: aiProvider,
-      modelVersion: REWRITE_MODEL_VERSIONS[aiProvider],
+      modelVersion: await resolveModelVersion(aiProvider, REWRITE_MODEL_VERSIONS[aiProvider]),
       prompt: renderRewritePrompt(input),
     }),
     // Issue #511: the same prompt, served by the other provider.
@@ -71,7 +72,7 @@ export async function rewriteSummaryWithFallback(
           prepare: async () => ({
             provider: await getRewriteProvider(fallbackName),
             name: fallbackName,
-            modelVersion: REWRITE_MODEL_VERSIONS[fallbackName],
+            modelVersion: await resolveModelVersion(fallbackName, REWRITE_MODEL_VERSIONS[fallbackName]),
             prompt: renderRewritePrompt(input),
           }),
         }

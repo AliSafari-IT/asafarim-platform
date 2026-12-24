@@ -26,6 +26,7 @@ import { buildFitView, reviewGapsFrom, type FitReviewGap, type FitView } from ".
 import { renderFitPrompt, type ExplanationLanguage } from "./ai/prompts";
 import { FitProviderError } from "./ai/provider";
 import { FIT_MODEL_VERSIONS, getFitProvider, JOB_FIT_PROMPT_VERSION } from "./ai/registry";
+import { resolveModelVersion } from "../../ai/modelVersion";
 
 /**
  * Job fit assessment service (#971): loads the inputs for one workspace,
@@ -336,7 +337,15 @@ async function runAnalysis(
   const attribution: CostAttribution = { subjectType: "target_job", subjectId: context.targetJobId, targetJobId: context.targetJobId };
   const fallbackName = resolveFallbackProvider(provider);
   const started = Date.now();
-  const route = async (name: ResuMatchAiProvider) => ({ provider: await getFitProvider(name), name, modelVersion: FIT_MODEL_VERSIONS[name] });
+  // The call runs on the admin-chosen model; the fingerprint above stays
+  // on FIT_MODEL_VERSIONS on purpose, so switching the model in the admin
+  // console doesn't mark every saved assessment as "inputs changed". The
+  // row still records the model that actually served it.
+  const route = async (name: ResuMatchAiProvider) => ({
+    provider: await getFitProvider(name),
+    name,
+    modelVersion: await resolveModelVersion(name, FIT_MODEL_VERSIONS[name]),
+  });
 
   const result = await runProviderCallWithBudget({
     workspaceId: context.workspaceId,

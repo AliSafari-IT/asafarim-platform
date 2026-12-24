@@ -8,6 +8,7 @@ import { renderCategorizePrompt } from "./prompts";
 import { CategorizeSkillsProviderError } from "./provider";
 import { CATEGORIZE_MODEL_VERSIONS, getCategorizeSkillsProvider } from "./registry";
 import { mergeSuggestedCategories } from "./schema";
+import { resolveModelVersion } from "../../../ai/modelVersion";
 
 /**
  * Degraded-mode wiring for the skill-categorization call. Mirrors
@@ -67,7 +68,7 @@ export async function categorizeSkillsWithFallback(
   const route = async (name: ResuMatchAiProvider) => ({
     provider: await getCategorizeSkillsProvider(name),
     name,
-    modelVersion: CATEGORIZE_MODEL_VERSIONS[name],
+    modelVersion: await resolveModelVersion(name, CATEGORIZE_MODEL_VERSIONS[name]),
   });
   const fallbackName = resolveFallbackProvider(aiProvider, opts.fallbackProvider);
 

@@ -12,6 +12,7 @@ import { skillsParagraphInputs } from "./inputs";
 import { renderSkillsParagraphPrompt } from "./prompts";
 import { SkillsParagraphProviderError } from "./provider";
 import { SKILLS_PARAGRAPH_MODEL_VERSIONS, getSkillsParagraphProvider } from "./registry";
+import { resolveModelVersion } from "../../../ai/modelVersion";
 
 export type SkillsParagraphOutcome =
   | { ok: true; paragraph: string; removedSentences: number }
@@ -64,14 +65,14 @@ export async function writeSkillsParagraph(
     prepare: async () => ({
       provider: await getSkillsParagraphProvider(primary),
       name: primary,
-      modelVersion: SKILLS_PARAGRAPH_MODEL_VERSIONS[primary],
+      modelVersion: await resolveModelVersion(primary, SKILLS_PARAGRAPH_MODEL_VERSIONS[primary]),
     }),
     fallback: fallbackName
       ? {
           prepare: async () => ({
             provider: await getSkillsParagraphProvider(fallbackName),
             name: fallbackName,
-            modelVersion: SKILLS_PARAGRAPH_MODEL_VERSIONS[fallbackName],
+            modelVersion: await resolveModelVersion(fallbackName, SKILLS_PARAGRAPH_MODEL_VERSIONS[fallbackName]),
           }),
           isEligible: (err: unknown) => err instanceof SkillsParagraphProviderError && err.retryable,
         }
