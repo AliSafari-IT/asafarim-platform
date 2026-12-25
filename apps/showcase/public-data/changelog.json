@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Resumatch: staff-editable welcome e-mail via @asafarim/email-templates",
+    "sha": "a59d4212",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a59d4212"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Resumatch: every AI step runs on the admin-console model",
     "sha": "42e954e7",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/42e954e7"
@@ -112,11 +118,5 @@
     "title": "Analytics: one shared Umami script for every app, now in ResuMatch and Tasks AI too",
     "sha": "0a89e286",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/0a89e286"
-  },
-  {
-    "date": "2026-11-25",
-    "title": "Resumatch: edit the CV skills paragraph by hand (0.6.16)",
-    "sha": "72d6db77",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/72d6db77"
   }
 ]
