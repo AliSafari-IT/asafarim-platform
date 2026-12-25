@@ -1,9 +1,20 @@
 import crypto from "node:crypto";
+import { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@asafarim/db";
 import { hashCode, getMaxVerifyAttempts } from "./email-code";
+import { beginSignInAttempt } from "./sign-in-attempts";
+import { SIGN_IN_ERROR_CODES } from "./sign-in-errors";
+
+/** The browser sees only `code` (see sign-in-errors.ts), never a reason. */
+class TooManyAttemptsError extends CredentialsSignin {
+  code = SIGN_IN_ERROR_CODES.TOO_MANY_ATTEMPTS;
+}
+class EmailUnverifiedError extends CredentialsSignin {
+  code = SIGN_IN_ERROR_CODES.EMAIL_UNVERIFIED;
+}
 
 /**
  * Google OAuth provider. Only active when AUTH_GOOGLE_ID/SECRET are set.
@@ -28,7 +39,9 @@ export const googleProvider = Google({
  * CredentialsSignin error regardless of *which* check failed (unknown
  * identifier, wrong password, OAuth-only account, deactivated account) —
  * deliberately not distinguishing them, so a failed attempt can't be used to
- * enumerate which usernames/emails exist.
+ * enumerate which usernames/emails exist. Two cases do say more: too many
+ * recent failures (counted the same for unknown identifiers), and a correct
+ * password on an account whose email address was never confirmed.
  *
  * Exported standalone (rather than inlined in `Credentials({ authorize })`)
  * so it's directly unit-testable — next-auth v5's `Credentials()` factory
@@ -49,6 +62,9 @@ export async function authorizeCredentials(
     ? await prisma.user.findUnique({ where: { email: identifier.toLowerCase() } })
     : await prisma.user.findUnique({ where: { username: identifier.toLowerCase() } });
 
+  const attempt = await beginSignInAttempt({ userId: user?.id ?? null, identifier });
+  if (!attempt.allowed) throw new TooManyAttemptsError();
+
   if (!user || !user.password) {
     // Unknown identifier, or signed up via OAuth (no password set).
     return null;
@@ -64,6 +80,12 @@ export async function authorizeCredentials(
   const isValid = await bcrypt.compare(password, user.password);
   if (!isValid) {
     return null;
+  }
+  await attempt.clear();
+
+  if (!user.emailVerified) {
+    // Anyone can type any address at sign-up; an emailed code proves it.
+    throw new EmailUnverifiedError();
   }
 
   return {
@@ -96,69 +118,98 @@ export const emailCodeProvider = Credentials({
   credentials: {
     email: { label: "Email", type: "email" },
     code: { label: "Code", type: "text" },
+    // Only when confirming a new account: proves the password on it is theirs.
+    password: { label: "Password", type: "password" },
   },
-  async authorize(credentials) {
-    if (!credentials?.email || !credentials?.code) return null;
+  authorize: authorizeEmailCode,
+});
 
-    const email = (credentials.email as string).toLowerCase().trim();
-    const submittedHash = hashCode(credentials.code as string);
-    const now = new Date();
+/** Exported standalone for the same reason as `authorizeCredentials`. */
+export async function authorizeEmailCode(
+  credentials: Record<string, unknown> | undefined
+): Promise<{ id: string; email: string; name: string | null; image: string | null } | null> {
+  if (!credentials?.email || !credentials?.code) return null;
 
-    // Most recent active (unused, unexpired) code for this email
-    const record = await prisma.emailLoginCode.findFirst({
-      where: { email, usedAt: null, expiresAt: { gt: now } },
-      orderBy: { createdAt: "desc" },
+  const email = (credentials.email as string).toLowerCase().trim();
+  const submittedHash = hashCode(credentials.code as string);
+  const now = new Date();
+
+  // Most recent active (unused, unexpired) code for this email
+  const record = await prisma.emailLoginCode.findFirst({
+    where: { email, usedAt: null, expiresAt: { gt: now } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!record) return null;
+
+  // Enforce per-code attempt limit (brute-force protection)
+  if (record.attempts >= getMaxVerifyAttempts()) return null;
+
+  // Constant-time comparison
+  const storedBuf = Buffer.from(record.codeHash, "hex");
+  const submittedBuf = Buffer.from(submittedHash, "hex");
+  const match =
+    storedBuf.length === submittedBuf.length &&
+    crypto.timingSafeEqual(storedBuf, submittedBuf);
+
+  if (!match) {
+    await prisma.emailLoginCode.update({
+      where: { id: record.id },
+      data: { attempts: { increment: 1 } },
     });
+    return null;
+  }
 
-    if (!record) return null;
+  // User must exist and be active
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      image: true,
+      isActive: true,
+      password: true,
+      emailVerified: true,
+    },
+  });
 
-    // Enforce per-code attempt limit (brute-force protection)
-    if (record.attempts >= getMaxVerifyAttempts()) return null;
-
-    // Constant-time comparison
-    const storedBuf = Buffer.from(record.codeHash, "hex");
-    const submittedBuf = Buffer.from(submittedHash, "hex");
-    const match =
-      storedBuf.length === submittedBuf.length &&
-      crypto.timingSafeEqual(storedBuf, submittedBuf);
-
-    if (!match) {
-      await prisma.emailLoginCode.update({
-        where: { id: record.id },
-        data: { attempts: { increment: 1 } },
-      });
-      return null;
-    }
-
-    // User must exist and be active
-    const user = await prisma.user.findUnique({
-      where: { email },
-      select: { id: true, email: true, name: true, image: true, isActive: true },
-    });
-
-    if (!user || !user.isActive) {
-      // Consume code anyway so it cannot be reused
-      await prisma.emailLoginCode.update({
-        where: { id: record.id },
-        data: { usedAt: now },
-      });
-      return null;
-    }
-
-    // Mark code as consumed (single-use enforcement)
+  if (!user || !user.isActive) {
+    // Consume code anyway so it cannot be reused
     await prisma.emailLoginCode.update({
       where: { id: record.id },
       data: { usedAt: now },
     });
+    return null;
+  }
 
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      image: user.image,
-    };
-  },
-});
+  // Mark code as consumed (single-use enforcement)
+  await prisma.emailLoginCode.update({
+    where: { id: record.id },
+    data: { usedAt: now },
+  });
+
+  if (!user.emailVerified) {
+    // The code proves the mailbox. The password may have been set by someone
+    // else who signed up with this address, so it survives only if the
+    // person confirming knows it too.
+    const ownsPassword =
+      typeof credentials.password === "string" &&
+      user.password !== null &&
+      (await bcrypt.compare(credentials.password, user.password));
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerified: now, ...(ownsPassword ? {} : { password: null }) },
+    });
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    image: user.image,
+  };
+}
 
 /**
  * Hash a password for storage

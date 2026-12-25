@@ -2,8 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@asafarim/db", () => ({
   prisma: {
-    user: { findUnique: vi.fn() },
+    user: { findUnique: vi.fn(), update: vi.fn() },
+    emailLoginCode: { findFirst: vi.fn(), update: vi.fn() },
+    auditLog: { create: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
   },
+}));
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }),
 }));
 
 vi.mock("bcryptjs", () => ({
@@ -12,10 +18,14 @@ vi.mock("bcryptjs", () => ({
 
 import { prisma } from "@asafarim/db";
 import bcrypt from "bcryptjs";
-import { authorizeCredentials } from "./providers";
+import { hashCode } from "./email-code";
+import { authorizeCredentials, authorizeEmailCode } from "./providers";
+import { MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_IP } from "./sign-in-attempts";
 
 const mockPrisma = prisma as unknown as {
-  user: { findUnique: ReturnType<typeof vi.fn> };
+  user: Record<"findUnique" | "update", ReturnType<typeof vi.fn>>;
+  emailLoginCode: Record<"findFirst" | "update", ReturnType<typeof vi.fn>>;
+  auditLog: Record<"create" | "count" | "deleteMany", ReturnType<typeof vi.fn>>;
 };
 const mockBcrypt = bcrypt as unknown as { compare: ReturnType<typeof vi.fn> };
 
@@ -29,14 +39,19 @@ const activeUser = {
   image: null,
   password: "hashed-password",
   isActive: true,
+  emailVerified: new Date("2026-01-01") as Date | null,
 };
 
+function resetMocks() {
+  vi.clearAllMocks();
+  mockPrisma.user.findUnique.mockResolvedValue(null);
+  mockBcrypt.compare.mockResolvedValue(false);
+  mockPrisma.auditLog.create.mockResolvedValue({ id: "attempt-1" });
+  mockPrisma.auditLog.count.mockResolvedValue(1);
+}
+
 describe("credentialsProvider.authorize", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockPrisma.user.findUnique.mockResolvedValue(null);
-    mockBcrypt.compare.mockResolvedValue(false);
-  });
+  beforeEach(resetMocks);
 
   it("authenticates by email", async () => {
     mockPrisma.user.findUnique.mockResolvedValue(activeUser);
@@ -156,5 +171,114 @@ describe("credentialsProvider.authorize", () => {
       where: { email: "not-an-account@example.com" },
     });
     expect(result).toBeNull();
+  });
+});
+
+describe("password sign-in limits", () => {
+  beforeEach(resetMocks);
+
+  /** Answers the per-account and per-IP counts separately. */
+  function failures(account: number, ip: number) {
+    mockPrisma.auditLog.count.mockImplementation(async ({ where }) =>
+      "entityId" in where ? account : ip
+    );
+  }
+
+  it("records a wrong password against the account and address, and keeps it", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue(activeUser);
+    await authorize({ identifier: "ali_safari", password: "wrong" });
+
+    expect(mockPrisma.auditLog.create.mock.calls[0]![0].data).toEqual({
+      action: "sign_in_failed",
+      entity: "auth",
+      entityId: "u1",
+      ipAddress: "203.0.113.9",
+    });
+    expect(mockPrisma.auditLog.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("forgets the attempt when the password is right", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue(activeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    await authorize({ identifier: "ali_safari", password: "right" });
+
+    expect(mockPrisma.auditLog.deleteMany).toHaveBeenCalledWith({ where: { id: "attempt-1" } });
+  });
+
+  it("never stores an unknown identifier in clear text", async () => {
+    await authorize({ identifier: "my-secret-password", password: "x" });
+    expect(JSON.stringify(mockPrisma.auditLog.create.mock.calls)).not.toContain("my-secret-password");
+  });
+
+  it.each([
+    ["account", MAX_FAILURES_PER_ACCOUNT + 1, 1],
+    ["address", 1, MAX_FAILURES_PER_IP + 1],
+  ])("refuses even the right password once the %s is over its limit", async (_, account, ip) => {
+    mockPrisma.user.findUnique.mockResolvedValue(activeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    failures(account, ip);
+
+    await expect(authorize({ identifier: "ali_safari", password: "right" })).rejects.toMatchObject({
+      code: "too_many_attempts",
+    });
+    expect(mockBcrypt.compare).not.toHaveBeenCalled();
+  });
+
+  it("still allows the last attempt within the limits", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue(activeUser);
+    mockBcrypt.compare.mockResolvedValue(true);
+    failures(MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_IP);
+    expect(await authorize({ identifier: "ali_safari", password: "right" })).toMatchObject({ id: "u1" });
+  });
+});
+
+describe("unconfirmed email addresses", () => {
+  const unverified = { ...activeUser, emailVerified: null };
+  beforeEach(() => {
+    resetMocks();
+    mockPrisma.user.findUnique.mockResolvedValue(unverified);
+    mockPrisma.emailLoginCode.findFirst.mockResolvedValue({
+      id: "code-1",
+      codeHash: hashCode("ABC123"),
+      attempts: 0,
+    });
+  });
+
+  it("a correct password is refused until the address is confirmed", async () => {
+    mockBcrypt.compare.mockResolvedValue(true);
+    await expect(authorize({ identifier: "ali@example.com", password: "right" })).rejects.toMatchObject({
+      code: "email_unverified",
+    });
+  });
+
+  it("a wrong password doesn't reveal that the address is unconfirmed", async () => {
+    expect(await authorize({ identifier: "ali@example.com", password: "wrong" })).toBeNull();
+  });
+
+  it("a code plus the account's password confirms the address and keeps the password", async () => {
+    mockBcrypt.compare.mockResolvedValue(true);
+    expect(
+      await authorizeEmailCode({ email: "ali@example.com", code: "abc123", password: "right" })
+    ).toMatchObject({ id: "u1" });
+    expect(mockPrisma.user.update.mock.calls[0]![0].data).toEqual({ emailVerified: expect.any(Date) });
+  });
+
+  it("a code alone confirms the address but drops a password somebody else may have set", async () => {
+    await authorizeEmailCode({ email: "ali@example.com", code: "abc123" });
+    expect(mockPrisma.user.update.mock.calls[0]![0].data).toEqual({
+      emailVerified: expect.any(Date),
+      password: null,
+    });
+  });
+
+  it("a wrong code confirms nothing", async () => {
+    expect(await authorizeEmailCode({ email: "ali@example.com", code: "ZZZ999" })).toBeNull();
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it("a code on a confirmed account leaves the password alone", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue(activeUser);
+    await authorizeEmailCode({ email: "ali@example.com", code: "abc123" });
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 });
