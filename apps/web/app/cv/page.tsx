@@ -6,13 +6,14 @@ import { pick } from "../../lib/pick";
 import { ExperienceList, PublicationList } from "../_portfolio/parts";
 import { PrintButton } from "../_portfolio/PrintButton";
 import s from "../_portfolio/portfolio.module.css";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "CV",
   description:
     "Curriculum vitae of Ali Safari, PhD: experience, competencies, education and publications. Printable, with versions for research, software and AI roles.",
-  alternates: { canonical: "/cv" },
-};
+  path: "/cv",
+});
 
 type Props = { searchParams: Promise<{ profile?: string | string[] }> };
 

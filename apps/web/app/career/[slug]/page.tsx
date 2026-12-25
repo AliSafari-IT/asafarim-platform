@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { careerProfiles, getCareerProfile } from "../../../content/career";
 import { getCaseStudy } from "../../../content/case-studies";
-import { getTranslator } from "../../../lib/locale";
 import { pick } from "../../../lib/pick";
 import { competencies, experience, publications } from "../../../content/profile";
-import { CaseStudyList, ExperienceList, Page, PageHead, PublicationList, Section, Tags } from "../../_portfolio/parts";
+import { english } from "../../../lib/locale";
+import { CaseStudyList, ExperienceList, OpportunityCta, Page, PageHead, PublicationList, Section, Tags } from "../../_portfolio/parts";
 import s from "../../_portfolio/portfolio.module.css";
+import { pageMetadata } from "../../../lib/page-metadata";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -19,17 +20,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = getCareerProfile((await params).slug);
   if (!profile) return {};
-  return {
-    title: profile.title,
-    description: profile.summary,
-    alternates: { canonical: `/career/${profile.slug}` },
-  };
+  return pageMetadata({ title: profile.title, description: profile.summary, path: `/career/${profile.slug}` });
 }
 
 export default async function CareerProfilePage({ params }: Props) {
   const profile = getCareerProfile((await params).slug);
   if (!profile) notFound();
-  const t = await getTranslator();
 
   return (
     <Page lang="en">
@@ -56,8 +52,7 @@ export default async function CareerProfilePage({ params }: Props) {
       <Section id="projects" title="Projects">
         <CaseStudyList
           items={profile.caseStudies.map((slug) => getCaseStudy(slug)!)}
-          describe={(c) => t(c.descKey)}
-          linkLabel={t("web.portfolio.projects.caseStudy")}
+          t={english}
         />
       </Section>
       {profile.publications.length ? (
@@ -65,6 +60,7 @@ export default async function CareerProfilePage({ params }: Props) {
           <PublicationList items={pick(publications, profile.publications)} />
         </Section>
       ) : null}
+      <OpportunityCta t={english} />
     </Page>
   );
 }

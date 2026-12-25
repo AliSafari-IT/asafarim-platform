@@ -83,7 +83,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.platform": "On asafarim.com",
     "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
-      "River flow and flood modelling around the WetSpa model: set up scenarios, run models and read flood maps.",
+      "River flow modelling built on WetSpa: run and calibrate the prototype on your own computer, and explore results in the browser.",
     "web.home.apps.testora.desc":
       "End-to-end tests that run against ASafariM apps the way a real user would.",
     "web.home.apps.os.desc":
@@ -91,7 +91,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.knowledge.desc":
       "Write, learn and share technical knowledge.",
     "web.home.apps.devtools.desc":
-      "Live demos, documentation and install instructions for every @asafarim npm package.",
+      "Live demos, documentation and install instructions for the @asafarim npm packages.",
     "web.home.apps.breinhap.desc":
       "Learning in small bites: a calm study companion for secondary-school students.",
     "web.home.apps.igsPharma.desc":
@@ -202,7 +202,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.platform": "Op asafarim.com",
     "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
-      "Rivierafvoer- en overstromingsmodellering rond het WetSpa-model: scenario's opzetten, modellen draaien en overstromingskaarten lezen.",
+      "Riviermodellering op basis van WetSpa: draai en kalibreer het prototype op je eigen computer en bekijk de resultaten in de browser.",
     "web.home.apps.testora.desc":
       "End-to-end tests die ASafariM-apps gebruiken zoals een echte gebruiker dat doet.",
     "web.home.apps.os.desc":
@@ -210,7 +210,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.knowledge.desc":
       "Technische kennis schrijven, leren en delen.",
     "web.home.apps.devtools.desc":
-      "Live demo's, documentatie en installatie-instructies voor elk @asafarim npm-pakket.",
+      "Live demo's, documentatie en installatie-instructies voor de @asafarim npm-pakketten.",
     "web.home.apps.breinhap.desc":
       "Leren in kleine happen: een rustige studiehulp voor leerlingen in het middelbaar.",
     "web.home.apps.igsPharma.desc":
@@ -321,7 +321,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.platform": "Sur asafarim.com",
     "web.home.apps.live": "En ligne",
     "web.home.apps.rffm.desc":
-      "Modélisation des débits de rivière et des inondations autour du modèle WetSpa : scénarios, simulations et cartes d'inondation.",
+      "Modélisation des débits de rivière fondée sur WetSpa : exécutez et calez le prototype sur votre ordinateur et explorez les résultats dans le navigateur.",
     "web.home.apps.testora.desc":
       "Des tests de bout en bout qui utilisent les apps ASafariM comme un vrai utilisateur.",
     "web.home.apps.os.desc":
@@ -329,7 +329,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.knowledge.desc":
       "Écrire, apprendre et partager des connaissances techniques.",
     "web.home.apps.devtools.desc":
-      "Démos en direct, documentation et instructions d'installation pour chaque package npm @asafarim.",
+      "Démos en direct, documentation et instructions d'installation pour les packages npm @asafarim.",
     "web.home.apps.breinhap.desc":
       "Apprendre par petites bouchées : un compagnon d'étude calme pour les élèves du secondaire.",
     "web.home.apps.igsPharma.desc":
@@ -439,7 +439,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.platform": "Auf asafarim.com",
     "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
-      "Abfluss- und Hochwassermodellierung rund um das WetSpa-Modell: Szenarien anlegen, Modelle rechnen und Überflutungskarten lesen.",
+      "Abflussmodellierung auf Basis von WetSpa: den Prototyp auf dem eigenen Computer rechnen und kalibrieren, Ergebnisse im Browser erkunden.",
     "web.home.apps.testora.desc":
       "End-to-End-Tests, die ASafariM-Apps so nutzen wie echte Nutzer.",
     "web.home.apps.os.desc":
@@ -447,7 +447,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.knowledge.desc":
       "Technisches Wissen schreiben, lernen und teilen.",
     "web.home.apps.devtools.desc":
-      "Live-Demos, Dokumentation und Installationsanleitungen für jedes @asafarim-npm-Paket.",
+      "Live-Demos, Dokumentation und Installationsanleitungen für die @asafarim-npm-Pakete.",
     "web.home.apps.breinhap.desc":
       "Lernen in kleinen Happen: ein ruhiger Lernbegleiter für Schülerinnen und Schüler der Sekundarstufe.",
     "web.home.apps.igsPharma.desc":
@@ -558,7 +558,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.platform": "On asafarim.com",
     "web.home.apps.live": "Live",
     "web.home.apps.rffm.desc":
-      "River flow and flood modelling around the WetSpa model: set up scenarios, run models and read flood maps.",
+      "River flow modelling built on WetSpa: run and calibrate the prototype on your own computer, and explore results in the browser.",
     "web.home.apps.testora.desc":
       "End-to-end tests that run against ASafariM apps the way a real user would.",
     "web.home.apps.os.desc":
@@ -566,7 +566,7 @@ const webDictionaries: Dictionaries = {
     "web.home.apps.knowledge.desc":
       "Write, learn and share technical knowledge.",
     "web.home.apps.devtools.desc":
-      "Live demos, documentation and install instructions for every @asafarim npm package.",
+      "Live demos, documentation and install instructions for the @asafarim npm packages.",
     "web.home.apps.breinhap.desc":
       "Learning in small bites: a calm study companion for secondary-school students.",
     "web.home.apps.igsPharma.desc":

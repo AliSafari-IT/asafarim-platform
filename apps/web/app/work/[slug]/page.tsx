@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { caseStudies, getCaseStudy } from "../../../content/case-studies";
-import { Page, PageHead, Section, Tags, TextLink } from "../../_portfolio/parts";
+import { english } from "../../../lib/locale";
+import { OpportunityCta, Page, PageHead, Section, Shot, Tags, TextLink } from "../../_portfolio/parts";
 import s from "../../_portfolio/portfolio.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -54,7 +55,8 @@ export default async function CaseStudyPage({ params }: Props) {
           </div>
           <div>
             <dt>Status</dt>
-            <dd>{study.status}</dd>
+            <dd>{english(`web.portfolio.stage.${study.stage}`)}</dd>
+            <dd className={s.metaNote}>{study.status}</dd>
           </div>
         </dl>
         <div className={s.actions}>
@@ -69,6 +71,18 @@ export default async function CaseStudyPage({ params }: Props) {
         </div>
       </PageHead>
 
+      {study.screenshots.length ? (
+        <Section id="screenshots" title="Screenshots">
+          <div className={s.shots}>
+            {study.screenshots.map((shot, i) => (
+              <figure key={shot.caption}>
+                <Shot shot={shot} priority={i === 0} />
+                <figcaption>{shot.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </Section>
+      ) : null}
       <Section id="problem" title="The problem">
         <p className={s.prose}>{study.problem}</p>
       </Section>
@@ -86,6 +100,18 @@ export default async function CaseStudyPage({ params }: Props) {
           <Points items={study.architecture} />
         </Section>
       ) : null}
+      {study.decisions ? (
+        <Section id="decisions" title="Technical decisions">
+          <dl className={s.decisions}>
+            {study.decisions.map((d) => (
+              <div key={d.choice}>
+                <dt>{d.choice}</dt>
+                <dd>{d.reason}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      ) : null}
       <Section id="challenges" title="Engineering challenges">
         <Points items={study.challenges} />
       </Section>
@@ -96,6 +122,7 @@ export default async function CaseStudyPage({ params }: Props) {
         <Tags items={study.technologies} />
         <TextLink href="/work">All projects</TextLink>
       </Section>
+      <OpportunityCta t={english} />
     </Page>
   );
 }

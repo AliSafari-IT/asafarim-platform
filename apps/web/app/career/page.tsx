@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { careerProfiles } from "../../content/career";
-import { Page, PageHead, TextLink } from "../_portfolio/parts";
+import { english } from "../../lib/locale";
+import { OpportunityCta, Page, PageHead, TextLink } from "../_portfolio/parts";
 import s from "../_portfolio/portfolio.module.css";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Career profiles",
   description:
     "Three professional profiles of Ali Safari: research data and scientific software, full-stack and platform engineering, and AI engineering and software quality.",
-  alternates: { canonical: "/career" },
-};
+  path: "/career",
+});
 
 export default function CareerPage() {
   return (
@@ -30,6 +32,7 @@ export default function CareerPage() {
         </ul>
         <TextLink href="/cv">View the general CV</TextLink>
       </div>
+      <OpportunityCta t={english} />
     </Page>
   );
 }

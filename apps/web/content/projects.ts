@@ -11,7 +11,7 @@ const own = (key: string) => HOME_APPS.find((a) => a.key === key)?.href;
 
 export type Project = {
   name: string;
-  status: "live" | "beta" | "planned" | "archived";
+  status: "live" | "beta" | "experimental" | "planned" | "archived";
   description: string;
   tech: string[];
   href?: string;
@@ -35,7 +35,7 @@ export const projectGroups: ProjectGroup[] = [
         name: "ASafariM Platform",
         status: "live",
         description:
-          "The monorepo backbone: auth, database schema, design system, and deployment plumbing shared by 13 apps, deployed as one Docker Compose stack behind Caddy.",
+          "The monorepo backbone: auth, database schema, design system, and deployment plumbing shared by 12 apps, deployed as one Docker Compose stack behind Caddy.",
         tech: ["Next.js", "TypeScript", "Turborepo", "Prisma", "PostgreSQL", "Docker"],
         href: "https://github.com/AliSafari-IT/asafarim-platform",
       },
@@ -87,9 +87,17 @@ export const projectGroups: ProjectGroup[] = [
         name: "RFFM",
         status: "beta",
         description:
-          "River Flow & Flood Modelling: set up scenarios on a map, run the WetSpa hydrological model, and read depth and extent maps and hydrographs at gauges.",
-        tech: ["React", "TypeScript", "MapLibre GL", "WetSpa"],
+          "River Flow & Flood Modelling: a research platform in development. Run and calibrate the WetSpa-based prototype on your own computer and explore the results in the browser.",
+        tech: ["Python", "PEST++", "React", "TypeScript"],
         href: own("rffm"),
+      },
+      {
+        name: "ImmoStory AI",
+        status: "live",
+        description:
+          "A product of my employer, Probex Belgium, listed for my own part in it: quality assurance and front-end contributions.",
+        tech: ["Playwright", "AI-assisted testing"],
+        href: "https://immostory.ai",
       },
       {
         name: "Breinhap",
@@ -188,7 +196,7 @@ export const projectGroups: ProjectGroup[] = [
       },
       {
         name: "ASafariM Labs",
-        status: "beta",
+        status: "experimental",
         description:
           "Experimental workbench — Showcase explains what's been built; Labs lets visitors interact with what's being explored next.",
         tech: ["Next.js", "TypeScript"],
@@ -196,7 +204,7 @@ export const projectGroups: ProjectGroup[] = [
       },
       {
         name: "AI Eval Benchmark",
-        status: "live",
+        status: "experimental",
         description:
           "Reusable benchmark harness for comparing model outputs across tasks and metrics.",
         tech: ["TypeScript", "OpenAI", "evals"],

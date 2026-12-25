@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import type { ProjectGroup } from "../../../content/projects";
-import { ArrowUpRight } from "../../_home/icons";
-import s from "../../_studio/studio.module.css";
+import type { Project, ProjectGroup } from "../../content/projects";
+import { ArrowUpRight } from "../_home/icons";
+import s from "../_studio/studio.module.css";
 
 const ALL = "All";
+
+const STATUS_LABEL: Record<Project["status"], string> = {
+  live: "Production",
+  beta: "Beta",
+  experimental: "Experimental",
+  planned: "Planned",
+  archived: "Archived",
+};
 
 /** The project wall with one filter chip per group. Without JS it shows everything. */
 export function ProjectWall({ groups }: { groups: ProjectGroup[] }) {
@@ -43,13 +51,13 @@ export function ProjectWall({ groups }: { groups: ProjectGroup[] }) {
               <div className={s.wallTop}>
                 <span className={s.wallGroup}>{project.group}</span>
                 <span className={`${s.status} ${s[`status_${project.status}`] ?? ""}`}>
-                  {project.status}
+                  {STATUS_LABEL[project.status]}
                 </span>
               </div>
-              <h3 className={s.wallName}>
+              <h2 className={s.wallName}>
                 {project.name}
                 {project.href ? <ArrowUpRight size={16} /> : null}
-              </h3>
+              </h2>
               <p className={s.wallDesc}>{project.description}</p>
               <span className={s.toolChips}>
                 {project.tech.map((t) => (

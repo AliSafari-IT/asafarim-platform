@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { person } from "../../../content/profile";
 import { capabilities, process } from "../../../content/work";
 import { workByProblem } from "../../../content/evidence";
-import { projectGroups } from "../../../content/projects";
 import { engagement } from "../../../content/services";
 import { HomeEffects } from "../../_home/HomeEffects";
 import { ArrowUpRight, Github, Handshake } from "../../_home/icons";
@@ -10,14 +9,14 @@ import home from "../../_studio/home.module.css";
 import { studioFontVars } from "../../_studio/fonts";
 import { CapabilityGlyph, Pipeline } from "../../_studio/illustrations";
 import s from "../../_studio/studio.module.css";
-import { ProjectWall } from "./ProjectWall";
+import { pageMetadata } from "../../../lib/page-metadata";
 
-export const metadata: Metadata = {
-  title: "Studio services and projects",
+export const metadata: Metadata = pageMetadata({
+  title: "Studio services",
   description:
     "What ASafariM Digital builds and the live work that proves it: full-stack web apps, platform architecture, AI-assisted tools, test automation, scientific software and calm operations.",
-  alternates: { canonical: "/studio/services" },
-};
+  path: "/studio/services",
+});
 
 export default function StudioServicesPage() {
   return (
@@ -46,7 +45,7 @@ export default function StudioServicesPage() {
               <a href="#services" className={home.btnPrimary}>
                 Services <ArrowUpRight size={16} />
               </a>
-              <a href="#wall" className={home.btnGhost}>
+              <a href="/studio/projects" className={home.btnGhost}>
                 Projects <ArrowUpRight size={16} />
               </a>
             </div>
@@ -149,22 +148,6 @@ export default function StudioServicesPage() {
             </article>
           ))}
         </div>
-      </section>
-
-      {/* ── Project wall ─────────────────────────────────────── */}
-      <section id="wall" className={home.section}>
-        <div className={home.aboutGrid} style={{ marginBottom: "2rem" }}>
-          <div data-reveal>
-            <span className={home.kicker}>Projects</span>
-            <h2 className={`${home.display} ${home.h2}`}>
-              The wall.
-            </h2>
-          </div>
-          <p className={`${home.lede} ${home.grotesk}`} style={{ alignSelf: "end" }} data-reveal>
-            Platform, products, experiments and open source — with the stack behind each one.
-          </p>
-        </div>
-        <ProjectWall groups={projectGroups} />
       </section>
 
       {/* ── CTA ──────────────────────────────────────────────── */}

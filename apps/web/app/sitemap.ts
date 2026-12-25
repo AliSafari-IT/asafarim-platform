@@ -18,6 +18,7 @@ const routes = [
   ...careerProfiles.map((p) => `/career/${p.slug}`),
   "/cv",
   "/studio",
+  "/studio/projects",
   "/studio/services",
   "/contact",
   "/privacy",

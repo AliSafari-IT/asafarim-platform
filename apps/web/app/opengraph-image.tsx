@@ -7,8 +7,8 @@ export const contentType = "image/png";
 
 export default async function OgImage() {
   return socialCard({
-    title: "Bridging science, software and artificial intelligence.",
-    subtitle: person.title,
+    title: "From scientific research to intelligent software.",
+    subtitle: person.roles.join(" · "),
     path: "asafarim.com",
   });
 }

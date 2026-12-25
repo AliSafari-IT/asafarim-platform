@@ -34,6 +34,7 @@
 }
 
 .hero,
+.opportunity,
 .pageHead,
 .section,
 .facts,
@@ -262,6 +263,10 @@
 .prose {
   max-width: 68ch;
 }
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .prose + .prose {
   margin-top: 1rem !important;
 }
@@ -477,6 +482,131 @@
 .meta dd {
   margin: 0;
   font-weight: 550;
+}
+.meta .metaNote {
+  max-width: 26rem;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.stageLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.stage {
+  padding: 0.05rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+.stage_production {
+  color: var(--accent-2);
+}
+.stage_beta {
+  color: var(--accent);
+}
+.stage_experimental {
+  color: var(--muted);
+}
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.noShot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 8 / 5;
+  padding: 1.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.case .shot,
+.case .noShot {
+  margin-bottom: 1rem;
+}
+.flagship {
+  display: grid;
+  gap: 1.25rem;
+}
+.flagship h3 {
+  font-size: 1.9rem;
+  line-height: 1.25;
+}
+.flagshipText {
+  max-width: 62ch;
+  margin: 0.4rem 0 0.9rem !important;
+}
+.flagship .actions {
+  margin-top: 1.1rem;
+}
+.shots {
+  display: grid;
+  gap: 1.5rem;
+}
+.shots figure {
+  margin: 0;
+}
+.shots figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.decisions {
+  margin: 0;
+}
+.decisions div {
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.decisions dt {
+  font-weight: 600;
+}
+.decisions dd {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  max-width: 68ch;
+}
+
+/* ── Closing call to action ────────────────────────────────────── */
+.opportunity {
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+.opportunity h2 {
+  font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.5rem);
+  max-width: 26ch;
+}
+.opportunity .lede {
+  margin-top: 0.9rem;
+}
+.opportunity .choices {
+  margin-top: 1.75rem;
+  max-width: 46rem;
+}
+.milestones {
+  margin-top: 1.75rem !important;
+}
+.milestones a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.milestones a:hover {
+  color: var(--accent);
 }
 
 /* ── Deep section (research on the home page) ──────────────────── */

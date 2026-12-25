@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import { education, languages, person } from "../../content/profile";
-import { Page, PageHead, Section, TextLink } from "../_portfolio/parts";
+import { english } from "../../lib/locale";
+import { OpportunityCta, Page, PageHead, Section, TextLink } from "../_portfolio/parts";
 import s from "../_portfolio/portfolio.module.css";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About",
   description:
     "How Ali Safari went from a PhD in Engineering Hydrology at VUB to research software, full-stack development and AI applications in Belgium.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
     <Page lang="en" dense>
-      <PageHead title="From river models to running software" lede={person.summary} />
+      <PageHead title="From scientific research to intelligent software" lede={person.summary} />
 
       <Section id="story" title="How I got here">
         <p className={s.prose}>
@@ -30,7 +32,7 @@ export default function AboutPage() {
         <p className={s.prose}>
           Since January 2026 I have been an AI application developer at Probex Belgium, where I lead quality assurance
           for applications in production. Under the name ASafariM Digital I build my own software. One of those
-          projects, RFFM, brings me back to the start: hydrological modelling, now in a browser.
+          projects, RFFM, brings me back to the start: hydrological modelling, now as a research platform.
         </p>
         <div className={s.links}>
           <TextLink href="/experience">Experience</TextLink>
@@ -56,6 +58,7 @@ export default function AboutPage() {
       <Section id="languages" title="Languages">
         <p>{languages.map((l) => `${l.name} (${l.level.toLowerCase()})`).join(", ")}</p>
       </Section>
+      <OpportunityCta t={english} />
     </Page>
   );
 }

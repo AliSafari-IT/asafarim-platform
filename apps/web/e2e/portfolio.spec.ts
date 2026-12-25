@@ -17,6 +17,7 @@ const PAGES = [
   "/career/ai-engineering",
   "/cv",
   "/studio",
+  "/studio/projects",
   "/studio/services",
   "/contact",
 ];
@@ -70,8 +71,10 @@ test("the home page says who, what and how to get in touch without JavaScript", 
   await page.goto("/");
   const main = page.getByRole("main");
   await expect(main.getByText("Ali Safari, PhD", { exact: true })).toBeVisible();
-  await expect(main.getByText("Research Software Engineer & Full-Stack AI Developer")).toBeVisible();
-  await expect(main.getByRole("link", { name: "View my CV" })).toBeVisible();
+  await expect(main.getByText("Research Software Engineer · Full-Stack Developer · AI Application Developer")).toBeVisible();
+  await expect(main.getByRole("link", { name: "View CV" }).first()).toBeVisible();
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("From scientific research to intelligent software.");
+  await expect(main.getByRole("link", { name: "Research & Publications" })).toHaveAttribute("href", "/research");
   await expect(main.getByRole("link", { name: "Contact me" })).toBeVisible();
   await context.close();
 });
@@ -79,17 +82,36 @@ test("the home page says who, what and how to get in touch without JavaScript", 
 test("the home page is translated from the locale cookie", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "asafarim-lang", value: "nl-BE", url: baseURL! }]);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Bekijk mijn cv" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Bekijk cv" }).first()).toBeVisible();
 });
 
 test("a tailored CV leads with its own competencies, and prints without the site around it", async ({ page }) => {
   await page.goto("/cv?profile=ai-engineering");
   await expect(page.getByText("AI Application Developer & Quality Engineer")).toBeVisible();
-  await expect(page.locator("dt").first()).toHaveText("Artificial intelligence & automation");
+  await expect(page.locator("dt").first()).toHaveText("AI & Intelligent Automation");
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("header.ui-shell__header")).toBeHidden();
   await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("professional pages end with the career call to action, the studio keeps its own", async ({ page }) => {
+  for (const path of ["/", "/about", "/research", "/work/rffm", "/career/ai-engineering"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Let's bring science, data and technology together." })).toHaveCount(1);
+  }
+  await page.goto("/studio/services");
+  await expect(page.getByRole("link", { name: "Discuss a project" })).toBeVisible();
+});
+
+test("the project directory filters and labels every project", async ({ page }) => {
+  await page.goto("/studio/projects");
+  const cards = page.getByRole("main").getByRole("listitem");
+  const all = await cards.count();
+  await page.getByRole("button", { name: /^Open source/ }).click();
+  expect(await cards.count()).toBeLessThan(all);
+  await page.goto("/studio/projects");
+  await expect(page.getByText("Experimental", { exact: true }).first()).toBeVisible();
 });
 
 test("old addresses redirect", async ({ page }) => {
@@ -98,4 +120,20 @@ test("old addresses redirect", async ({ page }) => {
   await page.goto("/projects");
   await expect(page).toHaveURL(/\/work$/);
   expect((await page.goto("/work/nothing-here"))?.status()).toBe(404);
+});
+
+test("a shared link advertises its own page, not the home page", async ({ request }) => {
+  for (const path of ["/expertise", "/cv", "/career/ai-engineering", "/studio/projects"]) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).toMatch(new RegExp(`property="og:url" content="[^"]*${path}"`));
+    expect(html, path).toMatch(/property="og:image" content="[^"]*\/opengraph-image/);
+  }
+});
+
+test("the CV prints on white with the dark theme on", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("asafarim-theme", "dark"));
+  await page.goto("/cv");
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });

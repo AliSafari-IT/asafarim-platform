@@ -32,7 +32,7 @@ export const services: Service[] = [
   },
   {
     title: "Test automation",
-    body: "E2E suites with TestCafe or Playwright, generated tests, GitHub Actions integration, and live reporting — proven to cut manual testing time by ~80%.",
+    body: "E2E suites with TestCafe or Playwright, generated tests, GitHub Actions integration, and live reporting.",
     note: "e2e · testcafe · github actions",
   },
   {

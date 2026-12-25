@@ -11,7 +11,7 @@ export function personJsonLd(origin: string) {
     name: person.shortName,
     alternateName: person.publishedName,
     honorificSuffix: "PhD",
-    jobTitle: person.title,
+    jobTitle: person.roles,
     description: person.summary,
     url: origin,
     email: `mailto:${site.contact.email}`,

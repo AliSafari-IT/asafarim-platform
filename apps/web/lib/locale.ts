@@ -7,3 +7,6 @@ export async function getTranslator() {
   const cookieStore = await cookies();
   return getServerTranslator(resolveLocaleFromCookie(cookieStore.toString()), webDictionaries);
 }
+
+/** For the pages whose body is English only, so one page never mixes languages. */
+export const english = getServerTranslator("en", webDictionaries);

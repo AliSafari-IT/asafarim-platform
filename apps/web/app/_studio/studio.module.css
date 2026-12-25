@@ -624,6 +624,10 @@ a.wallCard:hover {
   color: var(--sky);
   background: color-mix(in srgb, var(--sky) 14%, transparent);
 }
+.status_experimental {
+  color: var(--muted);
+  background: var(--surface-2);
+}
 .wallName {
   margin: 0;
   display: flex;

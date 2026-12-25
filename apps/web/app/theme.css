@@ -60,6 +60,10 @@ body[data-app="web"] {
   .ui-shell__footer {
     display: none;
   }
+  /* The CV prints dark text, also when the dark theme is on. */
+  :root body[data-app="web"] {
+    background: #ffffff;
+  }
 }
 
 /* ── Header and footer of the portfolio ────────────────────────── */

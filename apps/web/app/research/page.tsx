@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
-import { publications, researchProjects } from "../../content/profile";
-import { Page, PageHead, TextLink } from "../_portfolio/parts";
+import { publications, researchProjects, researchToSoftware } from "../../content/profile";
+import { english } from "../../lib/locale";
+import { OpportunityCta, Page, PageHead, TextLink } from "../_portfolio/parts";
 import s from "../_portfolio/portfolio.module.css";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Research",
   description:
     "Research background of Ali Safari: distributed hydrological modelling with WetSpa, DMIP2, model calibration and uncertainty analysis, and the RFFM research software platform.",
-  alternates: { canonical: "/research" },
-};
+  path: "/research",
+});
 
 export default function ResearchPage() {
   return (
     <Page lang="en">
       <PageHead
         title="Research & scientific computing"
-        lede="One model runs through my career. I calibrated WetSpa during my PhD at Vrije Universiteit Brussel, improved its code at the Flanders Environment Agency, and now build the software that puts it on the web."
+        lede="One model runs through my career. I calibrated WetSpa during my PhD at Vrije Universiteit Brussel, improved its code at the Flanders Environment Agency, and now develop RFFM, the research platform that builds on it."
       />
       <div className={`${s.section} ${s.single}`}>
         <ol className={s.rows}>
@@ -44,18 +46,28 @@ export default function ResearchPage() {
           ))}
         </ol>
         <section aria-labelledby="carry-over" className={s.sectionBody}>
-          <h2 id="carry-over">What research brought to my engineering</h2>
+          <h2 id="carry-over">From published method to working software</h2>
           <p className={s.prose}>
-            Calibration teaches you to test a model against data it has not seen. Uncertainty analysis teaches you to
-            state how wrong you may be. I bring both habits to software: tests before claims, and results that can be
-            reproduced by someone else.
+            These parts of my research are in use in RFFM today. The{" "}
+            <a href="https://rffm.cloud/calibration" target="_blank" rel="noreferrer">calibration page on rffm.cloud</a>{" "}
+            explains them, with references to the papers.
           </p>
+          <dl className={s.decisions}>
+            {researchToSoftware.map((pair) => (
+              <div key={pair.research}>
+                <dt>{pair.research}</dt>
+                <dd>{pair.software}</dd>
+              </div>
+            ))}
+          </dl>
           <div className={s.links}>
             <TextLink href="/publications">All publications</TextLink>
+            <TextLink href="/work/rffm">RFFM case study</TextLink>
             <TextLink href="/career/research-data-it">Research data & scientific software profile</TextLink>
           </div>
         </section>
       </div>
+      <OpportunityCta t={english} />
     </Page>
   );
 }

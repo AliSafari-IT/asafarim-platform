@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { competencies } from "../../content/profile";
-import { Page, PageHead, Tags } from "../_portfolio/parts";
+import { english } from "../../lib/locale";
+import { OpportunityCta, Page, PageHead, Tags } from "../_portfolio/parts";
 import s from "../_portfolio/portfolio.module.css";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Expertise",
   description:
     "Technical and scientific competencies of Ali Safari: research computing, hydrological modelling, statistics, full-stack engineering, AI, software quality and DevOps.",
-  alternates: { canonical: "/expertise" },
-};
+  path: "/expertise",
+});
 
 export default function ExpertisePage() {
   return (
@@ -27,6 +29,7 @@ export default function ExpertisePage() {
           ))}
         </ul>
       </div>
+      <OpportunityCta t={english} />
     </Page>
   );
 }

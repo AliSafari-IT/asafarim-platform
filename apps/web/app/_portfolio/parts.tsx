@@ -1,5 +1,7 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
-import type { CaseStudy } from "../../content/case-studies";
+import type { CaseStudy, Screenshot } from "../../content/case-studies";
+import type { Translate } from "../../lib/tools/labels";
 import { person, type Experience, type Publication } from "../../content/profile";
 import s from "./portfolio.module.css";
 
@@ -55,7 +57,7 @@ export function Tags({ items }: { items: readonly string[] }) {
 
 export function ExperienceList({ items, detailed = false, level: Heading = "h3" }: { items: Experience[]; detailed?: boolean; level?: "h2" | "h3" }) {
   return (
-    <ol className={s.rows}>
+    <ol className={s.rows} lang="en">
       {items.map((item) => (
         <li key={item.id} className={s.row}>
           <span className={s.rowAside}>{item.period}</span>
@@ -76,23 +78,80 @@ export function ExperienceList({ items, detailed = false, level: Heading = "h3" 
   );
 }
 
-export function CaseStudyList({ items, describe, linkLabel }: { items: CaseStudy[]; describe: (item: CaseStudy) => string; linkLabel: string }) {
+/** The WebP files are already sized for the web, so they skip the image optimizer. */
+export function Shot({ shot, priority = false }: { shot: Screenshot; priority?: boolean }) {
+  return <Image src={shot.src} alt={shot.alt} unoptimized loading={priority ? "eager" : "lazy"} className={s.shot} />;
+}
+
+function StageLine({ item, t }: { item: CaseStudy; t: Translate }) {
+  return (
+    <span className={s.stageLine}>
+      <span className={`${s.stage} ${s[`stage_${item.stage}`]}`}>{t(`web.portfolio.stage.${item.stage}`)}</span>
+      {t(`web.portfolio.owner.${item.ownership}`)}
+    </span>
+  );
+}
+
+/** The flagship project: large screenshot, more text. */
+export function Flagship({ item, t }: { item: CaseStudy; t: Translate }) {
+  return (
+    <article className={s.flagship}>
+      {item.screenshots[0] ? <Shot shot={item.screenshots[0]} /> : null}
+      <div>
+        <p className={s.caseTopic}>{t("web.portfolio.projects.flagship")}</p>
+        <h3>{item.name}</h3>
+        <p className={s.flagshipText}>{t("web.portfolio.projects.flagshipBody")}</p>
+        <StageLine item={item} t={t} />
+        <div className={s.actions}>
+          <a href={`/work/${item.slug}`} className={s.primary}>
+            {t("web.portfolio.projects.caseStudy")}
+          </a>
+          <a href={item.href} className={s.secondary} target="_blank" rel="noreferrer">
+            {new URL(item.href).host}
+          </a>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function CaseStudyList({ items, t }: { items: CaseStudy[]; t: Translate }) {
   return (
     <ul className={s.cases}>
       {items.map((item) => (
         <li key={item.slug}>
           <a href={`/work/${item.slug}`} className={s.case}>
-            <span className={s.caseTopic} lang="en">{item.demonstrates}</span>
+            {item.screenshots[0] ? (
+              <Shot shot={{ ...item.screenshots[0], alt: "" }} />
+            ) : item.ownership === "employer" ? (
+              <span className={s.noShot}>{t("web.portfolio.projects.noScreenshot")}</span>
+            ) : null}
             <h3>{item.name}</h3>
-            <p>{describe(item)}</p>
+            <p>{t(item.descKey)}</p>
             <span className={s.caseFoot}>
-              <span lang="en">{item.owner}</span>
-              <span className={s.caseLink}>{linkLabel} →</span>
+              <StageLine item={item} t={t} />
+              <span className={s.caseLink}>{t("web.portfolio.projects.caseStudy")} →</span>
             </span>
           </a>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The closing section of every professional page. Studio pages keep their own. */
+export function OpportunityCta({ t, children }: { t: Translate; children?: ReactNode }) {
+  return (
+    <section className={s.opportunity} aria-labelledby="contact">
+      <h2 id="contact">{t("web.portfolio.contact.heading")}</h2>
+      <p className={s.lede}>{t("web.portfolio.contact.body")}</p>
+      {children}
+      <div className={s.actions}>
+        <a href="/cv" className={s.primary}>{t("web.portfolio.hero.cv")}</a>
+        <a href="/contact" className={s.secondary}>{t("web.portfolio.contact.cta")}</a>
+        <a href={person.links.linkedin} className={s.secondary} target="_blank" rel="noreferrer">LinkedIn</a>
+      </div>
+    </section>
   );
 }
 

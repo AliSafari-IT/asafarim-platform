@@ -1,13 +1,30 @@
 /**
  * The six case studies on /work and /work/[slug].
  *
- * Facts come from the CV, this repository and Showcase's project write-ups.
+ * Facts come from the CV, this repository and the projects' own public sites
+ * (checked December 2026). Say what works today; mark the rest as planned.
  * For employer-owned products, describe only Ali's own contribution and
  * nothing internal: no source, architecture, customers or roadmap.
  */
+import type { StaticImageData } from "next/image";
 import { HOME_APPS } from "./apps";
+import devtoolsShot from "./shots/asafarim-devtools.webp";
+import osShot from "./shots/asafarim-os.webp";
+import rffmCalibration from "./shots/rffm-calibration.webp";
+import rffmExplorer from "./shots/rffm-explorer.webp";
+import testoraAbout from "./shots/testora-about.webp";
+import testoraShot from "./shots/testora.webp";
 
 export type Ownership = "independent" | "employer";
+
+/** How far a project is. Labels: `web.portfolio.stage.*`. */
+export type Stage = "production" | "beta" | "experimental";
+
+export interface Screenshot {
+  src: StaticImageData;
+  alt: string;
+  caption: string;
+}
 
 export interface CaseStudy {
   slug: string;
@@ -17,7 +34,13 @@ export interface CaseStudy {
   ownership: Ownership;
   /** Who owns it, shown next to the name. */
   owner: string;
+  stage: Stage;
+  /** What the stage means for this project, in a few words. */
   status: string;
+  /** Shown on the home page; the first one is the flagship. */
+  featured: boolean;
+  /** Real screenshots of the public site. None for employer products. */
+  screenshots: Screenshot[];
   /** The capability it demonstrates. */
   demonstrates: string;
   overview: string;
@@ -25,6 +48,8 @@ export interface CaseStudy {
   role: string[];
   /** Left out for employer products. */
   architecture?: string[];
+  /** Technical decisions and the reason for each. */
+  decisions?: { choice: string; reason: string }[];
   challenges: string[];
   outcomes: string[];
   technologies: string[];
@@ -47,30 +72,63 @@ export const caseStudies: CaseStudy[] = [
     descKey: "web.home.apps.rffm.desc",
     ownership: "independent",
     owner: "Independent project",
-    status: "Beta, in active development",
+    stage: "beta",
+    status: "In development; a WetSpa-based prototype runs today",
+    featured: true,
+    screenshots: [
+      {
+        src: rffmExplorer,
+        alt: "RFFM results explorer: rainfall bars above two simulated discharge curves, fully distributed and semi-distributed, over one year.",
+        caption: "The results explorer on rffm.cloud with its sample run, a synthetic catchment.",
+      },
+      {
+        src: rffmCalibration,
+        alt: "RFFM calibration page: an objective surface with search paths, simulated against observed discharge, and residual plots.",
+        caption: "The calibration page. It explains the method with a small example computed in the browser.",
+      },
+    ],
     demonstrates: "Research software engineering",
     overview:
       "River Flow & Flood Modelling is a web platform around the WetSpa hydrological model, the model I worked on during my doctorate and at the Flanders Environment Agency.",
-    problem:
-      "Distributed hydrological models are usually run from files and command lines by the people who wrote them. RFFM aims to make setting up a scenario, running the model and reading the result possible in a browser.",
+    problem: "Setting up and calibrating a distributed hydrological model takes files, scripts and experience. RFFM aims to guide a study from raw catchment data to a calibrated model, while the data stays on the researcher's own computer.",
     role: [
-      "Design, development and operation, from the hydrological method to the interface.",
+      "Design and development of the platform, from the hydrological method to the interface.",
       "Connecting the modelling and calibration workflow to web-based tools and visualisation.",
+      "The user guide and the explanation of the method.",
     ],
     architecture: [
-      "A React and TypeScript interface with MapLibre GL maps.",
-      "The WetSpa model behind it, run per scenario.",
-      "Results returned as depth and extent maps, and as hydrographs at gauges.",
+      "The model is a Python package that runs on the user's own computer.",
+      "A small runner program links that computer to the website, where runs are chosen, started and followed.",
+      "A results explorer reads a results file inside the browser, without uploading it.",
+    ],
+    decisions: [
+      {
+        choice: "Run the model on the user's computer, not on the server.",
+        reason: "Maps and measured series are often confidential. They never have to leave the machine.",
+      },
+      {
+        choice: "Let the runner contact the website, never the other way round.",
+        reason: "The researcher's computer doesn't have to be open to the internet.",
+      },
+      {
+        choice: "Calibrate the fast semi-distributed model first, then the fully distributed one within narrower bounds.",
+        reason: "A full search with every grid cell takes far more computing time.",
+      },
+      {
+        choice: "Offer PEST++ next to built-in search methods.",
+        reason: "Methods can be compared at the same number of model runs.",
+      },
     ],
     challenges: [
-      "Bringing a model from a research, FORTRAN-based code line into a modern web application.",
-      "Showing spatial output and time series together, so that a flood map can be read against the hydrograph.",
+      "Discharge errors grow with the flow and follow each other in time, which breaks ordinary least squares. RFFM can apply the residual transformation from my 2015 paper.",
+      "A local search can stop in the wrong place, so calibration starts from several points.",
     ],
     outcomes: [
-      "Scenarios, model runs, calibration and flood maps available in one place at rffm.cloud.",
-      "A direct line from published research to software other people can open.",
+      "The prototype can be installed, run on a practice basin and calibrated, with a public step-by-step guide.",
+      "Anyone can open the results explorer without an account.",
+      "Still planned: maps and scenarios on the website, water levels and flooded areas.",
     ],
-    technologies: ["React", "TypeScript", "MapLibre GL", "WetSpa"],
+    technologies: ["Python", "PEST++", "pyEMU", "React", "TypeScript", "WetSpa"],
     href: live("rffm"),
   },
   {
@@ -79,7 +137,21 @@ export const caseStudies: CaseStudy[] = [
     descKey: "web.home.apps.testora.desc",
     ownership: "independent",
     owner: "Independent project",
-    status: "Live",
+    stage: "production",
+    status: "Runs in production as an internal-grade tool; not a commercial service",
+    featured: true,
+    screenshots: [
+      {
+        src: testoraShot,
+        alt: "Testora home page with an example test board that lists pass counts for four applications.",
+        caption: "The public home page of testora.cloud. The test board on it is an illustration.",
+      },
+      {
+        src: testoraAbout,
+        alt: "Testora project page that lists what works, what is demonstration data and what it demonstrates technically.",
+        caption: "Testora states what is real and what is demonstration data.",
+      },
+    ],
     demonstrates: "Software quality & test automation",
     overview:
       "Testora is an end-to-end test automation platform. Requirements, suites, fixtures and cases are written in the app, run in a real headless browser, and reported as they happen.",
@@ -95,14 +167,31 @@ export const caseStudies: CaseStudy[] = [
       "Run progress streamed to the browser with server-sent events.",
       "Its own sign-in, with roles granted inside Testora and never taken from an external claim.",
     ],
+    decisions: [
+      {
+        choice: "Give Testora its own database and its own sign-in.",
+        reason: "It tests the other applications, so it should not share their schema or depend on their accounts.",
+      },
+      {
+        choice: "Run data-changing tests only against QA copies.",
+        reason: "No test data ends up in a production database; production targets get read-only checks.",
+      },
+      {
+        choice: "Stream progress with server-sent events.",
+        reason: "A tester sees each result as it arrives during a long run.",
+      },
+      {
+        choice: "Keep failure evidence in object storage with a retention period.",
+        reason: "Page snapshots and screenshots are too large to keep in the results table.",
+      },
+    ],
     challenges: [
-      "Flaky tests: cases can be repeated per run, and a fixture can be flagged as flaky to allow retries.",
-      "Making failures useful: screenshots and an AI-drafted issue report that a person reviews.",
-      "Testing without touching production: targets can point at separate QA copies with their own database.",
+      "Flaky tests: they are detected from repeated runs and can be quarantined, so they don't block a release while someone investigates.",
+      "Making failures useful: a screenshot, a step timeline and an AI-drafted issue that a person reviews.",
     ],
     outcomes: [
       "Runs end-to-end suites against live ASafariM applications.",
-      "Moved from a shared-platform app to a product on its own domain, with its own accounts.",
+      "Turns a failed test into a GitHub issue, after checking for an existing one.",
     ],
     technologies: ["Next.js", "TypeScript", "TestCafe", "Drizzle", "PostgreSQL", "Docker"],
     href: live("testora"),
@@ -114,7 +203,16 @@ export const caseStudies: CaseStudy[] = [
     descKey: "web.home.apps.os.desc",
     ownership: "independent",
     owner: "Independent project",
-    status: "Beta, in active development",
+    stage: "beta",
+    status: "In development; several parts are live",
+    featured: true,
+    screenshots: [
+      {
+        src: osShot,
+        alt: "ASafariM OS home page: a base platform for sign-in, permissions, routing, events, lifecycle and monitoring.",
+        caption: "The public home page of asafarim.site, which also lists what has shipped so far.",
+      },
+    ],
     demonstrates: "Platform architecture & identity",
     overview:
       "ASafariM OS is a base platform that applications plug into for sign-in, permissions, routing, events, lifecycle and monitoring.",
@@ -122,22 +220,41 @@ export const caseStudies: CaseStudy[] = [
       "Each new application needs the same foundations. Building them every time is slow, and the copies drift apart. ASafariM OS provides them once.",
     role: [
       "Architecture, implementation and operation.",
-      "Connecting existing applications to it one step at a time.",
+      "The app contract, the software development kit and the built-in apps.",
     ],
     architecture: [
-      "Each application describes itself in a manifest: domains, health checks, permissions and launcher entry.",
-      "A central identity service handles sign-in for applications on different domains.",
-      "Permissions are declared by the application and granted through roles.",
+      "Each app describes itself in a manifest, which a validator checks.",
+      "A central identity service signs people in with OpenID Connect, by email code, passkey or Google.",
+      "A core service keeps the registry of apps, the permission catalogue and each app's lifecycle.",
+      "Apps exchange events over NATS JetStream.",
+    ],
+    decisions: [
+      {
+        choice: "Describe every app in a manifest.",
+        reason: "The platform can install, check and remove an app without knowing its code.",
+      },
+      {
+        choice: "Install external apps from their container image.",
+        reason: "An app can live in its own repository; its manifest travels with the image.",
+      },
+      {
+        choice: "Write events to an outbox before publishing them.",
+        reason: "An event isn't lost when the bus is unavailable at that moment.",
+      },
+      {
+        choice: "Trace requests with OpenTelemetry, with route patterns and operation names only.",
+        reason: "Problems can be followed across apps without collecting personal data.",
+      },
     ],
     challenges: [
-      "Keeping the description honest: a drift report compares the manifests with the deployed configuration.",
-      "Signing people in across separate domains, where a shared cookie is not an option.",
+      "Keeping the manifest honest: each pull request gets a check that compares it with the app's code.",
+      "Removing an app safely: its database is backed up first and dropped only after a retention period.",
     ],
     outcomes: [
-      "The applications in the ASafariM platform repository each carry a manifest.",
-      "The application launcher is generated from those manifests instead of maintained by hand.",
+      "Identity, a documentation reader, a workflow tool and an admin console run on it.",
+      "Built separately from the asafarim.com platform, which keeps running as it is.",
     ],
-    technologies: ["Next.js", "React", "TypeScript"],
+    technologies: ["TypeScript", "PostgreSQL", "Redis", "NATS JetStream", "OpenID Connect", "OpenTelemetry", "Docker"],
     href: live("os"),
   },
   {
@@ -146,7 +263,10 @@ export const caseStudies: CaseStudy[] = [
     descKey: "web.portfolio.projects.immostory",
     ownership: "employer",
     owner: "Product of Probex Belgium",
-    status: "In production",
+    stage: "production",
+    status: "In production at Probex Belgium",
+    featured: true,
+    screenshots: [],
     demonstrates: "Professional AI application development",
     overview:
       "ImmoStory AI is a product of Probex Belgium, where I work as an AI application developer. It was built by a team; this page covers only my part.",
@@ -174,10 +294,19 @@ export const caseStudies: CaseStudy[] = [
     descKey: "web.home.apps.devtools.desc",
     ownership: "independent",
     owner: "Independent project",
+    stage: "production",
     status: "Live",
+    featured: true,
+    screenshots: [
+      {
+        src: devtoolsShot,
+        alt: "ASafariM DevTools: a catalogue of npm packages with version, category and a live demo link for each.",
+        caption: "The package catalogue on asafarim.be, December 2026.",
+      },
+    ],
     demonstrates: "Open source & documentation",
     overview:
-      "ASafariM DevTools is the home of the @asafarim npm packages: a live demo, documentation and install instructions for each one.",
+      "ASafariM DevTools is the home of the @asafarim npm packages: live demos, documentation and install instructions in one place.",
     problem:
       "A package is only reusable if someone else can judge it quickly. A readme rarely shows how a component behaves.",
     role: [
@@ -185,15 +314,25 @@ export const caseStudies: CaseStudy[] = [
       "Design, documentation and deployment of the site.",
     ],
     architecture: [
-      "Packages extracted from working applications and published to npm.",
-      "A documentation site on its own domain, deployed separately from asafarim.com.",
+      "Packages published to npm under the @asafarim scope.",
+      "A catalogue on its own domain, with a page for each package: demo, install command and links.",
+    ],
+    decisions: [
+      {
+        choice: "Show each demo inside a sandboxed frame.",
+        reason: "A package runs as published, separated from the catalogue around it.",
+      },
+      {
+        choice: "Give the site its own domain and deployment.",
+        reason: "The packages can be used and judged apart from the ASafariM applications.",
+      },
     ],
     challenges: [
-      "Turning code written for one application into a package with a stable interface.",
+      "Giving a component an interface that works outside the application it was made for.",
       "Keeping demos, documentation and published versions in step.",
     ],
     outcomes: [
-      "Packages can be tried in the browser before they are installed.",
+      "35 packages listed, 27 of them with a live demo (December 2026).",
       "The packages are public on npm, with their source on GitHub.",
     ],
     technologies: ["React", "TypeScript", "npm"],
@@ -205,7 +344,10 @@ export const caseStudies: CaseStudy[] = [
     descKey: "web.home.apps.igsPharma.desc",
     ownership: "independent",
     owner: "Developed by ASafariM Digital",
-    status: "Beta",
+    stage: "beta",
+    status: "Webshop in early access, Android app in testing",
+    featured: false,
+    screenshots: [],
     demonstrates: "Business workflows & operations",
     overview:
       "IGS-Pharma is a Belgian online pharmacy: a webshop for customers, a back office for the pharmacy team, and a companion mobile app.",

@@ -20,12 +20,13 @@ import {
 import styles from "../_studio/home.module.css";
 import { studioFontVars } from "../_studio/fonts";
 import { AppOrbit } from "../_studio/illustrations";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "ASafariM Digital, the software studio",
   description: site.studio.description,
-  alternates: { canonical: "/studio" },
-};
+  path: "/studio",
+});
 
 const GITHUB = person.links.github;
 const EMAIL = site.contact.email;

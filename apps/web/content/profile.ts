@@ -13,6 +13,7 @@ export const person = {
   /** Name used on the publications. */
   publishedName: "Alireza Safari",
   title: "Research Software Engineer & Full-Stack AI Developer",
+  roles: ["Research Software Engineer", "Full-Stack Developer", "AI Application Developer"],
   summary:
     "I combine a PhD in Engineering Hydrology with modern software engineering, scientific computing and artificial intelligence to build reliable digital systems, research software and data-driven applications.",
   location: "Hasselt, Belgium",
@@ -30,15 +31,13 @@ export interface Achievement {
 }
 
 export type CompetencyId =
+  | "research-software"
   | "research-data"
-  | "hydrology"
-  | "statistics"
-  | "frontend"
-  | "backend"
-  | "databases"
+  | "modelling"
+  | "full-stack"
   | "ai"
   | "quality"
-  | "devops"
+  | "platform"
   | "open-source";
 
 export interface Competency {
@@ -49,65 +48,54 @@ export interface Competency {
   evidence: string;
 }
 
+/** Titles and summaries for the home page are in lib/portfolio-dictionaries.ts, by id. */
 export const competencies: Competency[] = [
   {
+    id: "research-software",
+    title: "Research Software Engineering",
+    skills: ["Research software engineering", "Scientific programming", "Python", "R", "FORTRAN"],
+    evidence: "Enhanced the FORTRAN-based WetSpa model at the Flanders Environment Agency; now develops RFFM.",
+  },
+  {
     id: "research-data",
-    title: "Research data & scientific computing",
-    skills: ["Python", "R", "FORTRAN", "Scientific programming", "Research software engineering", "Data validation", "Scientific data visualisation"],
-    evidence: "Doctoral research at VUB, WetSpa development at the Flanders Environment Agency, and ongoing work on RFFM.",
+    title: "Research Data & Analytics",
+    skills: ["Environmental datasets", "Hydrometeorological datasets", "Data validation", "Statistical analysis", "Geospatial data analysis", "GIS", "Digital elevation models", "ESRI ASCII Grid", "Scientific data visualisation"],
+    evidence: "Radar precipitation and spatial catchment data in doctoral research; environmental data processing at the Flanders Environment Agency.",
   },
   {
-    id: "hydrology",
-    title: "Hydrological & environmental modelling",
-    skills: ["WetSpa", "Distributed hydrological modelling", "Rainfall-runoff modelling", "Streamflow simulation", "Flood modelling", "GIS", "Digital elevation models", "ESRI ASCII Grid", "Hydrometeorological datasets"],
-    evidence: "Four journal publications, including the Distributed Model Intercomparison Project (DMIP2).",
+    id: "modelling",
+    title: "Scientific Modelling",
+    skills: ["WetSpa", "Hydroinformatics", "Distributed hydrological modelling", "Rainfall-runoff modelling", "Streamflow simulation", "Flood modelling", "Model calibration", "Model validation", "Sensitivity analysis", "Uncertainty quantification", "Parameter optimisation", "Gauss–Marquardt–Levenberg", "Box–Cox transformation", "ARIMA time-series modelling"],
+    evidence: "A PhD in Engineering Hydrology and four journal publications, including the Distributed Model Intercomparison Project (DMIP2).",
   },
   {
-    id: "statistics",
-    title: "Statistical analysis & numerical optimisation",
-    skills: ["Model calibration", "Model validation", "Sensitivity analysis", "Uncertainty quantification", "Gauss–Marquardt–Levenberg", "Box–Cox transformation", "ARIMA time-series modelling"],
-    evidence: "Calibration and residual-transformation research published in the Journal of Hydrologic Engineering.",
-  },
-  {
-    id: "frontend",
-    title: "Frontend engineering",
-    skills: ["React", "Next.js", "TypeScript", "Component design"],
-    evidence: "Interfaces for XiTechniX, Probex and the ASafariM applications.",
-  },
-  {
-    id: "backend",
-    title: "Backend engineering & APIs",
-    skills: ["C#", "ASP.NET Core", "Node.js", "RESTful APIs"],
-    evidence: "ASP.NET Core services at XiTechniX; Node.js APIs across the ASafariM platform.",
-  },
-  {
-    id: "databases",
-    title: "Databases & data architecture",
-    skills: ["PostgreSQL", "SQL Server", "MongoDB", "Schema design"],
-    evidence: "SQL Server and MongoDB data stores at XiTechniX; PostgreSQL behind the ASafariM applications.",
+    id: "full-stack",
+    title: "Full-Stack Engineering",
+    skills: ["React", "Next.js", "TypeScript", "Node.js", "C#", "ASP.NET Core", "RESTful APIs", "PostgreSQL", "SQL Server", "MongoDB", "Schema design"],
+    evidence: "Three years of ASP.NET Core and React applications at XiTechniX; Next.js, Node.js and PostgreSQL in the ASafariM applications.",
   },
   {
     id: "ai",
-    title: "Artificial intelligence & automation",
+    title: "AI & Intelligent Automation",
     skills: ["LLM API integration", "RAG-based workflows", "AI-powered automation"],
     evidence: "AI application development at Probex Belgium and in independent products.",
   },
   {
     id: "quality",
-    title: "Software quality assurance",
+    title: "Software Quality Engineering",
     skills: ["End-to-end testing", "Playwright", "TestCafe", "Regression testing", "Mocked APIs"],
     evidence: "Leads QA for production AI applications at Probex; built Testora, a test automation platform.",
   },
   {
-    id: "devops",
-    title: "Cloud infrastructure & DevOps",
-    skills: ["Docker", "Linux", "Git", "GitHub Actions", "Azure DevOps", "CI/CD", "Monitoring & logging"],
-    evidence: "Deploys and operates the ASafariM applications, including the site you are reading.",
+    id: "platform",
+    title: "Cloud & Platform Architecture",
+    skills: ["Docker", "Linux", "CI/CD", "GitHub Actions", "Azure DevOps", "Monitoring & logging"],
+    evidence: "Designs and operates the ASafariM applications, with their identity, deployment and observability layers.",
   },
   {
     id: "open-source",
-    title: "Open source & technical documentation",
-    skills: ["npm publishing", "Technical writing", "Mentoring", "Open-source development"],
+    title: "Open Source & Knowledge Sharing",
+    skills: ["Open-source development", "npm publishing", "Git", "Technical writing", "Mentoring"],
     evidence: "Maintains the @asafarim npm packages, with live demos and documentation on asafarim.be.",
   },
 ];
@@ -272,22 +260,29 @@ export interface ResearchProject {
 /** Oldest first: the page tells one line from the doctorate to today. */
 export const researchProjects: ResearchProject[] = [
   {
+    id: "phd",
+    title: "PhD in Engineering Hydrology",
+    context: "Vrije Universiteit Brussel (VUB) · 2012",
+    body: "Thesis: “Study and development of a distributed hydrologic model, WetSpa, applied to the DMIP2 basins in Oklahoma, USA”. WetSpa divides a catchment into grid cells, follows the water balance in each one, and routes the runoff to the river.",
+    publicationIds: [],
+  },
+  {
     id: "dmip2",
     title: "Distributed Model Intercomparison Project (DMIP2)",
-    context: "Doctoral research, Vrije Universiteit Brussel · published 2012",
+    context: "Doctoral research at VUB · published 2012",
     body: "Contribution to an international intercomparison of distributed hydrological models. I implemented, calibrated and evaluated WetSpa for rainfall–runoff simulation in Oklahoma, USA, using radar precipitation and spatial catchment data, and assessed streamflow predictions in gauged and ungauged subbasins.",
     publicationIds: ["wetspa-dmip2-2012", "dmip2-results-2012", "wetspa-ungaged-2014"],
   },
   {
     id: "calibration",
     title: "Model calibration, sensitivity and uncertainty analysis",
-    context: "Published 2015",
+    context: "Published 2015, with Florimond De Smedt",
     body: "Automatic parameter optimisation and the uncertainty of hydrological predictions. Residuals of a distributed model are correlated and nonstationary, which undermines ordinary least-squares calibration; Box–Cox transformation and ARIMA modelling address that.",
     publicationIds: ["residual-transformation-2015"],
   },
   {
     id: "wetspa-vmm",
-    title: "Development of the WetSpa hydrological model",
+    title: "Scientific software development at VMM",
     context: "Flanders Environment Agency (VMM) · 2018–2019",
     body: "Adapted and enhanced the FORTRAN-based WetSpa model for river-flow simulation, and processed the environmental data behind it, building on the earlier academic work on gauged and ungauged catchments.",
     publicationIds: [],
@@ -296,12 +291,32 @@ export const researchProjects: ResearchProject[] = [
     id: "rffm",
     title: "River Flow & Flood Modelling (RFFM)",
     context: "Independent research software · ongoing",
-    body: "A research software platform for hydrological modelling and flood analysis. It supports model runs, parameter calibration, scenario exploration, mapping and analysis of simulation results, in a browser instead of a command line.",
+    body: "A research software platform for hydrological modelling, in development. Today a WetSpa-based prototype can be installed, run and calibrated, and its results explored in the browser. Maps, scenarios and flood extents are planned.",
     publicationIds: [],
     href: "/work/rffm",
     linkLabel: "Read the RFFM case study",
   },
 ];
+
+/** Where a method from the research is used in RFFM. Each pair can be checked on rffm.cloud. */
+export const researchToSoftware = [
+  {
+    research: "Box–Cox and ARIMA transformation of model residuals (2015)",
+    software: "RFFM offers it as a calibration objective, so that large floods and correlated errors don't distort the result.",
+  },
+  {
+    research: "Gauss–Marquardt–Levenberg calibration",
+    software: "RFFM starts it from several points and runs the model in parallel through PEST++, so that one local minimum doesn't decide the outcome.",
+  },
+  {
+    research: "An aggregated measure of model fit (2012)",
+    software: "RFFM's results explorer scores model runs with it, next to the Nash–Sutcliffe efficiency.",
+  },
+  {
+    research: "The FORTRAN-based WetSpa model",
+    software: "RFFM's prototype carries the WetSpa approach into an installable Python package, with a web interface to follow each run.",
+  },
+] as const;
 
 export const achievements: Achievement[] = [
   { value: "PhD", key: "phd" },

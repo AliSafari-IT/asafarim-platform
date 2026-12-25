@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { getPlatformLinks } from "@asafarim/ui";
 import { careerProfiles, type CareerProfile } from "../content/career";
 import { caseStudies } from "../content/case-studies";
-import { achievements, experience, person, publications } from "../content/profile";
+import { achievements, competencies, experience, person, publications, researchProjects } from "../content/profile";
 import { site } from "../content/site";
 import { getTranslator } from "../lib/locale";
 import { profilePageJsonLd } from "../lib/structured-data";
 import { Hydrograph } from "./_portfolio/Hydrograph";
 import { JsonLd } from "./_portfolio/JsonLd";
-import { CaseStudyList, ExperienceList, Page, PublicationList, Section, TextLink } from "./_portfolio/parts";
+import { CaseStudyList, ExperienceList, Flagship, OpportunityCta, Page, PublicationList, Section, TextLink } from "./_portfolio/parts";
 import s from "./_portfolio/portfolio.module.css";
 
 export const metadata: Metadata = {
@@ -16,8 +16,6 @@ export const metadata: Metadata = {
   description: site.description,
   alternates: { canonical: "/" },
 };
-
-const AREAS = ["research", "software", "ai", "quality"] as const;
 
 const CAREER_LABEL: Record<CareerProfile["slug"], string> = {
   "research-data-it": "web.portfolio.career.research",
@@ -27,6 +25,7 @@ const CAREER_LABEL: Record<CareerProfile["slug"], string> = {
 
 export default async function HomePage() {
   const t = await getTranslator();
+  const [flagship, ...featured] = caseStudies.filter((c) => c.featured);
 
   return (
     <Page>
@@ -41,6 +40,7 @@ export default async function HomePage() {
           <div className={s.actions}>
             <a href="/cv" className={s.primary}>{t("web.portfolio.hero.cv")}</a>
             <a href="/work" className={s.secondary}>{t("web.portfolio.hero.work")}</a>
+            <a href="/research" className={s.secondary}>{t("web.portfolio.hero.research")}</a>
           </div>
           <p className={s.availability}>{t("web.portfolio.hero.availability")}</p>
         </div>
@@ -68,7 +68,7 @@ export default async function HomePage() {
 
       <Section id="expertise" title={t("web.portfolio.expertise.heading")}>
         <ul className={s.areas}>
-          {AREAS.map((area) => (
+          {competencies.map(({ id: area }) => (
             <li key={area}>
               <h3>{t(`web.portfolio.expertise.${area}.title`)}</h3>
               <p>{t(`web.portfolio.expertise.${area}.body`)}</p>
@@ -79,12 +79,12 @@ export default async function HomePage() {
       </Section>
 
       <Section id="projects" title={t("web.portfolio.projects.heading")} intro={<p>{t("web.portfolio.projects.intro")}</p>}>
-        <CaseStudyList items={caseStudies} describe={(c) => t(c.descKey)} linkLabel={t("web.portfolio.projects.caseStudy")} />
-      </Section>
-
-      <Section id="experience" title={t("web.portfolio.experience.heading")}>
-        <ExperienceList items={experience} />
-        <TextLink href="/experience">{t("web.portfolio.experience.link")}</TextLink>
+        {flagship ? <Flagship item={flagship} t={t} /> : null}
+        <CaseStudyList items={featured} t={t} />
+        <div className={s.links}>
+          <TextLink href="/work">{t("web.portfolio.projects.link")}</TextLink>
+          <TextLink href="/studio/projects">{t("web.portfolio.projects.directory")}</TextLink>
+        </div>
       </Section>
 
       <div className={s.deep}>
@@ -92,6 +92,16 @@ export default async function HomePage() {
           <section aria-labelledby="research">
             <h2 id="research">{t("web.portfolio.research.heading")}</h2>
             <p className={s.deepText}>{t("web.portfolio.research.body")}</p>
+            <h3 className="u-visually-hidden">{t("web.portfolio.research.milestones")}</h3>
+            <ol className={s.milestones} lang="en">
+              {researchProjects.map((r) => (
+                <li key={r.id}>
+                  <a href={`/research#${r.id}`}>
+                    {r.title} <span aria-hidden="true">→</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
             <TextLink href="/research">{t("web.portfolio.research.link")}</TextLink>
           </section>
           <section aria-labelledby="publications">
@@ -102,6 +112,11 @@ export default async function HomePage() {
         </div>
       </div>
 
+      <Section id="experience" title={t("web.portfolio.experience.heading")}>
+        <ExperienceList items={experience} />
+        <TextLink href="/experience">{t("web.portfolio.experience.link")}</TextLink>
+      </Section>
+
       <Section id="open-source" title={t("web.portfolio.openSource.heading")}>
         <p className={s.prose}>{t("web.portfolio.openSource.body")}</p>
         <div className={s.links}>
@@ -111,8 +126,7 @@ export default async function HomePage() {
         </div>
       </Section>
 
-      <Section id="contact" title={t("web.portfolio.contact.heading")}>
-        <p className={s.prose}>{t("web.portfolio.contact.body")}</p>
+      <OpportunityCta t={t}>
         <ul className={s.choices}>
           {careerProfiles.map((p) => (
             <li key={p.slug}>
@@ -122,11 +136,7 @@ export default async function HomePage() {
             </li>
           ))}
         </ul>
-        <div className={s.actions}>
-          <a href="/contact" className={s.primary}>{t("web.portfolio.contact.cta")}</a>
-          <a href={person.links.linkedin} className={s.secondary} target="_blank" rel="noreferrer">LinkedIn</a>
-        </div>
-      </Section>
+      </OpportunityCta>
     </Page>
   );
 }

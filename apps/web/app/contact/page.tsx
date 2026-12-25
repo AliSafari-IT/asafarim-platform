@@ -7,13 +7,14 @@ import { site } from "../../content/site";
 import { ContactForm } from "./ContactForm";
 import { ContactWorkspace } from "./ContactWorkspace";
 import type { InboxMessage } from "./types";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
   description:
     "Contact Ali Safari about roles in research, IT and software engineering, research collaboration, or a software project.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 // Signed-in users get a live inbox, so the page must never be statically cached.
 export const dynamic = "force-dynamic";

@@ -23,6 +23,8 @@ The app reads shared environment variables from the repo-root `.env`/`.env.local
 
 - `content/profile.ts` — the single source for the CV: experience, education, competencies, publications, research
 - `content/case-studies.ts` — the case studies on `/work` and `/work/[slug]`
+- `content/shots` — real screenshots of the public project sites, 1440×900 WebP; none of employer products
+- `content/projects.ts` — the full directory on `/studio/projects`
 - `content/career.ts` — career profiles; they only select from the two files above and also drive `/cv?profile=<slug>`
 - `content/site.ts` — page metadata, studio and public contact details
 - `lib/portfolio-dictionaries.ts` — navigation, footer and home page copy (`en`, `nl`, `fr`, `de`; `lb` falls back to `en`). The longer pages are English only
@@ -32,7 +34,7 @@ The app reads shared environment variables from the repo-root `.env`/`.env.local
 
 Only publish what the CV or the product itself supports. Keep phone numbers, private addresses and vacancy-specific CVs out of this repository.
 
-Browser tests: `next build`, then `pnpm --filter @asafarim/web e2e`.
+Browser tests: `pnpm --filter @asafarim/web build`, then `pnpm --filter @asafarim/web e2e`.
 
 ## Deployment
 

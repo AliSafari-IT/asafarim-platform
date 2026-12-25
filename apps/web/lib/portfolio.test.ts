@@ -34,11 +34,23 @@ describe("portfolio content", () => {
     }
   });
 
+  it("has home page copy for every competency", () => {
+    for (const c of competencies) {
+      expect(webDictionaries.en?.[`web.portfolio.expertise.${c.id}.title`]).toBe(c.title);
+    }
+  });
+
+  it("leads with RFFM and marks how far each project is", () => {
+    expect(caseStudies.filter((c) => c.featured).map((c) => c.slug)).toEqual(["rffm", "testora", "asafarim-os", "immostory", "asafarim-devtools"]);
+    for (const c of caseStudies) expect(webDictionaries.en?.[`web.portfolio.stage.${c.stage}`], c.slug).toBeTruthy();
+  });
+
   it("marks ImmoStory as employer-owned, without its architecture or a repository", () => {
     const immo = caseStudies.find((c) => c.slug === "immostory");
     expect(immo?.ownership).toBe("employer");
     expect(immo?.architecture).toBeUndefined();
     expect(immo?.repository).toBeUndefined();
+    expect(immo?.screenshots).toEqual([]);
   });
 
   it("publishes no private contact details", () => {

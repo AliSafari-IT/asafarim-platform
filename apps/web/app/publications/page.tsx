@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import { getPlatformLinks } from "@asafarim/ui";
 import { publications } from "../../content/profile";
 import { publicationsJsonLd } from "../../lib/structured-data";
+import { english } from "../../lib/locale";
 import { JsonLd } from "../_portfolio/JsonLd";
-import { Page, PageHead, PublicationList } from "../_portfolio/parts";
+import { OpportunityCta, Page, PageHead, PublicationList } from "../_portfolio/parts";
 import s from "../_portfolio/portfolio.module.css";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Publications",
   description:
     "Peer-reviewed journal articles by Alireza Safari on the WetSpa hydrological model, DMIP2, model calibration and streamflow prediction.",
-  alternates: { canonical: "/publications" },
-};
+  path: "/publications",
+});
 
 export default function PublicationsPage() {
   return (
@@ -21,6 +23,7 @@ export default function PublicationsPage() {
       <div className={`${s.section} ${s.single}`}>
         <PublicationList items={publications} detailed level="h2" />
       </div>
+      <OpportunityCta t={english} />
     </Page>
   );
 }
