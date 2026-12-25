@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { UsageLine } from "@asafarim/ai-cost-ledger";
-import { getBooleanSetting, getNumberSetting, prisma, type Prisma } from "@asafarim/db";
-import { NextResponse } from "next/server";
+import { getNumberSetting, getSetting, prisma, type Prisma } from "@asafarim/db";
 
 /**
  * Limits on what Vionto may spend on, and do with, the platform's resources:
@@ -27,9 +26,7 @@ export const VIONTO_AI_ENABLED_KEY = "vionto.ai.enabled";
 export const VIONTO_AI_MONTHLY_BUDGET_KEY = "vionto.ai.monthlyBudgetUsd";
 export const VIONTO_MAX_ACTIVE_RENDERS_KEY = "vionto.render.maxActivePerUser";
 
-/** Catalog defaults, used when the settings store can't be read. */
-const DEFAULT_ENABLED = true;
-const DEFAULT_MONTHLY_BUDGET_USD = 25;
+/** Used when the settings store can't be read. The AI settings have no such fallback: without them no call is made. */
 const DEFAULT_MAX_ACTIVE_RENDERS = 2;
 
 const MICROS_PER_USD = 1_000_000;
@@ -55,15 +52,6 @@ export class ViontoLimitError extends Error {
   }
 }
 
-/** The response for a refused request, or null when `error` is something else. */
-export function limitResponse(error: unknown): NextResponse | null {
-  if (!(error instanceof ViontoLimitError)) return null;
-  return NextResponse.json(
-    { error: error.message, code: error.reason },
-    { status: error.reason === "active_renders" ? 429 : 503 },
-  );
-}
-
 // ── Cautious prices ─────────────────────────────────────────────────────
 
 /**
@@ -74,7 +62,6 @@ export function limitResponse(error: unknown): NextResponse | null {
 const CAUTIOUS_MICROS = { inputToken: 5, outputToken: 25, character: 300, videoSecond: 500_000 };
 /** For an unpriced call that reported no usage at all. */
 const CAUTIOUS_FLAT_MICROS = 50_000;
-const STORY_MAX_OUTPUT_TOKENS = 4_000;
 
 export function cautiousCostMicros(usage: readonly UsageLine[]): number {
   let micros = 0;
@@ -90,9 +77,9 @@ export function cautiousCostMicros(usage: readonly UsageLine[]): number {
 }
 
 /** Text is rarely more than one token per character, so length is a safe size for the input. */
-export function estimateStoryMicros(...prompts: string[]): number {
+export function estimateStoryMicros(maxOutputTokens: number, ...prompts: string[]): number {
   const characters = prompts.reduce((total, prompt) => total + prompt.length, 0);
-  return characters * CAUTIOUS_MICROS.inputToken + STORY_MAX_OUTPUT_TOKENS * CAUTIOUS_MICROS.outputToken;
+  return characters * CAUTIOUS_MICROS.inputToken + maxOutputTokens * CAUTIOUS_MICROS.outputToken;
 }
 
 export function estimateCaptionsMicros(images: number): number {
@@ -150,13 +137,18 @@ async function committedMicros(tx: Prisma.TransactionClient, now: Date): Promise
   );
 }
 
-/** This month's budget in micros; throws when AI is switched off. */
+/**
+ * This month's budget in micros; throws when AI is switched off. Reads with
+ * `getSetting`, which throws when the store can't be read: the forgiving
+ * helpers would answer "enabled" and ignore an operator's off switch.
+ */
 async function readBudget(): Promise<number> {
   const [enabled, budgetUsd] = await Promise.all([
-    getBooleanSetting(VIONTO_AI_ENABLED_KEY, DEFAULT_ENABLED),
-    getNumberSetting(VIONTO_AI_MONTHLY_BUDGET_KEY, DEFAULT_MONTHLY_BUDGET_USD),
+    getSetting(VIONTO_AI_ENABLED_KEY),
+    getSetting(VIONTO_AI_MONTHLY_BUDGET_KEY),
   ]);
-  if (!enabled) throw new ViontoLimitError("disabled");
+  if (typeof budgetUsd !== "number") throw new Error(`${VIONTO_AI_MONTHLY_BUDGET_KEY} is not a number`);
+  if (enabled !== true) throw new ViontoLimitError("disabled");
   return budgetUsd * MICROS_PER_USD;
 }
 

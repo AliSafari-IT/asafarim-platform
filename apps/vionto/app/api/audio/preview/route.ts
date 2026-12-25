@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import { synthesizeSpeech } from "@/lib/server/tts";
 import { recordViontoCost } from "@/lib/server/ai/cost-ledger";
-import { estimateSpeechMicros, limitResponse, withAiSpend } from "@/lib/server/ai/spend-guard";
+import { limitResponse } from "@/lib/server/ai/limit-response";
+import { estimateSpeechMicros, withAiSpend } from "@/lib/server/ai/spend-guard";
 
 export const runtime = "nodejs";
 

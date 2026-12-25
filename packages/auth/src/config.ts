@@ -344,9 +344,6 @@ function applyDbUserToToken(token: Record<string, unknown>, dbUser: SessionUser 
 }
 
 let accountStatus: AccountStatusLookup | undefined;
-let accountStatusRetryAt = 0;
-/** After a failed lookup, don't make every request wait for the next one to fail. */
-const ACCOUNT_STATUS_BACKOFF_MS = 15_000;
 
 /**
  * The same re-check as the database one, for apps without the platform
@@ -356,18 +353,18 @@ const ACCOUNT_STATUS_BACKOFF_MS = 15_000;
  * stay strict: `hasCurrentRole` refuses when it can't tell.
  */
 async function recheckThroughAdmin<T extends Record<string, unknown>>(token: T, userId: string): Promise<T | null> {
-  if (Date.now() < accountStatusRetryAt) return token;
   accountStatus ??= createAccountStatusClient({
     baseUrl: process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3003",
     secret: process.env.INTERNAL_API_SECRET,
     timeoutMs: 2_000,
+    backoffMs: 15_000,
   });
   try {
     const status = await accountStatus(userId);
     if (!status?.isActive) return null;
     return { ...token, roles: status.roles, isActive: true };
   } catch (error) {
-    accountStatusRetryAt = Date.now() + ACCOUNT_STATUS_BACKOFF_MS;
+    if (error instanceof AccountStatusUnavailableError && error.backingOff) return token;
     console.error(
       "[auth] could not re-check the session through Admin:",
       error instanceof AccountStatusUnavailableError ? error.message : error

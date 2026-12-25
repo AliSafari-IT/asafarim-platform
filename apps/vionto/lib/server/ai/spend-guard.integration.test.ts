@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Vionto's spend and render limits against a real platform database, because
@@ -16,6 +16,11 @@ const session = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/lib/server/auth", async (original) => ({
   ...(await original<typeof import("@/lib/server/auth")>()),
   getAuthedUser: async () => ({ id: session.userId, email: "t@example.test", roles: [] }),
+}));
+const queue = vi.hoisted(() => ({ add: vi.fn() }));
+vi.mock("@/lib/server/queue", async (original) => ({
+  ...(await original<typeof import("@/lib/server/queue")>()),
+  getRenderQueue: () => queue,
 }));
 vi.mock("@asafarim/auth", () => ({ auth: async () => null, parseUserAgent: () => ({}) }));
 
@@ -154,6 +159,68 @@ describe.skipIf(!TEST_DB)("Vionto limits", () => {
       vi.unstubAllEnvs();
     }
   }, 30_000);
+
+  it("refuses when the settings can't be read, instead of assuming AI is on", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const read = vi.spyOn(prisma.platformSetting, "findUnique").mockRejectedValue(new Error("db hiccup"));
+    try {
+      await expect(reserve(1)).rejects.toMatchObject({ reason: "unavailable" });
+    } finally {
+      read.mockRestore();
+      log.mockRestore();
+    }
+  });
+
+  describe("clip submission", () => {
+    const submit = async (provider: "fal" | "kling", images = 1) => {
+      const items = [];
+      for (let orderIndex = 0; orderIndex < images; orderIndex++) {
+        const asset = await prisma.viontoAsset.create({
+          data: { projectId, userId, type: "source_image", storageKey: "k.jpg", orderIndex } as never,
+        });
+        items.push({ assetId: asset.id });
+      }
+      return (await import("@/app/api/projects/[projectId]/ai-clips/route")).POST(
+        new Request("http://test/", { method: "POST", body: JSON.stringify({ provider, items, prompt: "move" }) }),
+        { params: Promise.resolve({ projectId }) },
+      );
+    };
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    });
+
+    it("counts Kling against the budget even for someone who saved their own key", async () => {
+      const credentials = await import("@/lib/server/ai/credentials");
+      vi.spyOn(credentials, "resolveProviderCredential").mockResolvedValue({ source: "user", apiKey: "own" } as never);
+      const provider = vi.fn();
+      vi.stubGlobal("fetch", provider);
+      await set(guard.VIONTO_AI_MONTHLY_BUDGET_KEY, 0);
+      const res = await submit("kling");
+      expect(await res.json()).toMatchObject({ code: "budget" });
+      expect(provider).not.toHaveBeenCalled();
+    });
+
+    it("gives the whole batch's money back when nothing could be submitted", async () => {
+      vi.stubEnv("FAL_KEY", "test");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.spyOn(prisma.viontoAiClip, "create").mockRejectedValue(new Error("project was deleted"));
+      expect((await submit("fal", 2)).status).toBe(500);
+      expect(await prisma.viontoAiSpendHold.count()).toBe(0);
+    });
+  });
+
+  it("does not count a retry that never reached the queue as an active render", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = await prisma.viontoRenderJob.create({ data: { projectId, userId, state: "failed" } });
+    queue.add.mockRejectedValueOnce(new Error("no Redis"));
+    const { POST } = await import("@/app/api/render/[jobId]/retry/route");
+    const res = await POST(new Request("http://test/", { method: "POST" }), { params: Promise.resolve({ jobId: failed.id }) });
+    expect(res.status).toBe(500);
+    expect(await prisma.viontoRenderJob.count({ where: { userId, state: "queued" } })).toBe(0);
+    log.mockRestore();
+  });
 
   it("limits one person's unfinished renders, even in parallel, and ignores finished and stuck ones", async () => {
     const data = { projectId, userId, state: "queued" };

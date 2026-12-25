@@ -3,11 +3,11 @@ import { Prisma, prisma } from "@asafarim/db";
 import { parseUserAgent } from "@asafarim/auth";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import { getRenderQueue } from "@/lib/server/queue";
+import { limitResponse } from "@/lib/server/ai/limit-response";
 import {
   assertAiSpendAvailable,
   createRenderJobWithinLimit,
   estimateSpeechMicros,
-  limitResponse,
 } from "@/lib/server/ai/spend-guard";
 import { safeParseManifest, subtitleConfigSchema, type RenderAsset, type SubtitleStyle, type SubtitleConfig } from "@/lib/server/render-manifest";
 import { fetchPixabayMusicByCategory, selectTrackByDuration } from "@/lib/server/pixabay-music";

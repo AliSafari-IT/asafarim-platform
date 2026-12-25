@@ -11,6 +11,8 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
 
 const OPENAI_MAX_OUTPUT_TOKENS = parsePositiveInt(process.env.OPENAI_MAX_OUTPUT_TOKENS, 4000);
 const ANTHROPIC_MAX_TOKENS = parsePositiveInt(process.env.ANTHROPIC_MAX_TOKENS, 4000);
+/** The most output either provider may be asked for; what the budget has to reserve. */
+export const STORY_MAX_OUTPUT_TOKENS = Math.max(OPENAI_MAX_OUTPUT_TOKENS, ANTHROPIC_MAX_TOKENS);
 
 export type ProviderSuccess = {
   output: string;

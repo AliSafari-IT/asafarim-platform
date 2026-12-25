@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { recordViontoCost, storyStableId } from "@/lib/server/ai/cost-ledger";
-import { estimateStoryMicros, limitResponse, releaseAiSpend, reserveAiSpend } from "@/lib/server/ai/spend-guard";
+import { limitResponse } from "@/lib/server/ai/limit-response";
+import { estimateStoryMicros, releaseAiSpend, reserveAiSpend } from "@/lib/server/ai/spend-guard";
 import { prisma } from "@asafarim/db";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import {
@@ -9,6 +10,7 @@ import {
   generateWithAnthropic,
   buildStorySystemPrompt,
   buildStoryUserPrompt,
+  STORY_MAX_OUTPUT_TOKENS,
 } from "@/lib/server/story-generation";
 import { generateSrtFromText, isValidSrt } from "@/lib/server/srt";
 
@@ -103,7 +105,7 @@ export async function POST(
     openHold = await reserveAiSpend({
       userId: user.id,
       operation: "story",
-      amountMicros: estimateStoryMicros(systemPrompt, userPrompt),
+      amountMicros: estimateStoryMicros(STORY_MAX_OUTPUT_TOKENS, systemPrompt, userPrompt),
     });
     const openAIResult = await generateWithOpenAI(systemPrompt, userPrompt);
     let success = "output" in openAIResult ? openAIResult : null;

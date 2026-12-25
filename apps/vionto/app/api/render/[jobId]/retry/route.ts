@@ -3,7 +3,8 @@ import { Prisma, prisma } from "@asafarim/db";
 import { parseUserAgent } from "@asafarim/auth";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import { getRenderQueue } from "@/lib/server/queue";
-import { createRenderJobWithinLimit, limitResponse } from "@/lib/server/ai/spend-guard";
+import { limitResponse } from "@/lib/server/ai/limit-response";
+import { createRenderJobWithinLimit } from "@/lib/server/ai/spend-guard";
 
 export const runtime = "nodejs";
 
@@ -17,6 +18,8 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ jobId: string }> }
 ) {
+  // Set until the job is on the queue: a job no worker will get must not count as active.
+  let unqueuedJobId: string | null = null;
   try {
     const user = await getAuthedUser();
     if (!user) return unauthorized();
@@ -57,6 +60,8 @@ export async function POST(
       retryCount: (existing.retryCount ?? 0) + 1,
     });
 
+    unqueuedJobId = newJob.id;
+
     // See app/api/render/route.ts's identical block for why this exists.
     try {
       await prisma.viontoAuditEvent.create({
@@ -80,6 +85,7 @@ export async function POST(
       manifest,
       previousJobId: jobId,
     });
+    unqueuedJobId = null;
 
     return NextResponse.json({
       jobId: newJob.id,
@@ -88,6 +94,9 @@ export async function POST(
       retryCount: newJob.retryCount,
     });
   } catch (error) {
+    if (unqueuedJobId) {
+      await prisma.viontoRenderJob.deleteMany({ where: { id: unqueuedJobId } }).catch(() => null);
+    }
     return limitResponse(error) ?? serverError("render/[jobId]/retry", error);
   }
 }

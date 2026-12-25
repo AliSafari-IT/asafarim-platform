@@ -35,9 +35,13 @@ export interface AccountStatusWireResponse {
 
 /** Thrown when the account's current standing can't be established. */
 export class AccountStatusUnavailableError extends Error {
-  constructor(message: string, options?: { cause?: unknown }) {
+  /** Not asked again: a lookup failed less than `backoffMs` ago. */
+  readonly backingOff: boolean;
+
+  constructor(message: string, options?: { cause?: unknown; backingOff?: boolean }) {
     super(message, options);
     this.name = "AccountStatusUnavailableError";
+    this.backingOff = options?.backingOff ?? false;
   }
 }
 
@@ -61,6 +65,11 @@ export interface AccountStatusClientOptions {
   maxEntries?: number;
   /** Per-request timeout. Default 3 s. */
   timeoutMs?: number;
+  /**
+   * After a failed request, fail at once for this long instead of making every
+   * caller wait for the next one. Cached answers are still given. Default 0.
+   */
+  backoffMs?: number;
   /** Injected for tests. */
   fetch?: typeof fetch;
   now?: () => number;
@@ -94,6 +103,8 @@ export function createAccountStatusClient(options: AccountStatusClientOptions): 
   const ttlMs = options.ttlMs ?? 60_000;
   const maxEntries = Math.max(1, options.maxEntries ?? 1_000);
   const timeoutMs = options.timeoutMs ?? 3_000;
+  const backoffMs = options.backoffMs ?? 0;
+  let retryAt = 0;
   const doFetch = options.fetch ?? fetch;
   const now = options.now ?? Date.now;
 
@@ -145,7 +156,15 @@ export function createAccountStatusClient(options: AccountStatusClientOptions): 
     // One request per account at a time; concurrent callers share it.
     let pending = inflight.get(userId);
     if (!pending) {
-      pending = load(userId).finally(() => inflight.delete(userId));
+      if (now() < retryAt) {
+        throw new AccountStatusUnavailableError("account-status API failed moments ago", { backingOff: true });
+      }
+      pending = load(userId)
+        .catch((error: unknown) => {
+          retryAt = now() + backoffMs;
+          throw error;
+        })
+        .finally(() => inflight.delete(userId));
       inflight.set(userId, pending);
     }
     return pending;

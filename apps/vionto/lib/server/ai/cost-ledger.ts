@@ -269,7 +269,10 @@ export function clipPricingSnapshot(clip: {
   };
 }
 
-/** Record the ledger event for a clip that just reached `succeeded`. Idempotent per clip. */
+/**
+ * Record the ledger event for a clip that just reached `succeeded`. Idempotent per clip.
+ * It is dated when the clip was submitted, the month its budget hold was taken from.
+ */
 export async function recordClipCost(clip: {
   id: string;
   userId: string;
@@ -282,6 +285,7 @@ export async function recordClipCost(clip: {
   estimatedCostUsdMicros: bigint | null;
   credentialSource: string | null;
   pricingSnapshot: unknown;
+  createdAt: Date;
 }) {
   const snapshot = clipPricingSnapshot(clip);
   return recordViontoCost({
@@ -297,6 +301,7 @@ export async function recordClipCost(clip: {
     usage: [{ bucket: "video_output", unit: "seconds", quantity: clip.durationSeconds }],
     credentialSource: credentialSourceOf(clip.credentialSource as "user" | "env" | "none" | null),
     stableId: clipStableId(clip.id),
+    occurredAt: clip.createdAt,
     preset: { estimatedCostMicros: clip.estimatedCostUsdMicros, pricingSnapshot: snapshot },
   });
 }

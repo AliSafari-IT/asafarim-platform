@@ -75,7 +75,7 @@ describe("an existing session", () => {
       vi.stubGlobal("fetch", fetchMock);
       vi.resetModules(); // a fresh answer cache
       const fresh = (await import("./config")).authConfig;
-      return () => fresh.callbacks!.jwt!({ token: oldCookie() } as never);
+      return (sub = "u1") => fresh.callbacks!.jwt!({ token: { ...oldCookie(), sub } } as never);
     };
     afterEach(() => vi.unstubAllGlobals());
 
@@ -91,6 +91,19 @@ describe("an existing session", () => {
     it("ends when the account is deactivated or deleted", async () => {
       expect(await (await withAdmin(answer({ isActive: false, roles: ["guest"] })))()).toBeNull();
       expect(await (await withAdmin(answer(null)))()).toBeNull();
+    });
+
+    it("still ends a deactivated account's session when another lookup has just failed", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const fetchMock = answer({ isActive: false, roles: [] });
+      const read = await withAdmin(fetchMock);
+      expect(await read()).toBeNull();
+      fetchMock.mockRejectedValue(new Error("down"));
+      expect(await read("u2")).toMatchObject({ sub: "u2" });
+      expect(await read()).toBeNull();
+      expect(await read("u3")).toMatchObject({ sub: "u3" });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      log.mockRestore();
     });
 
     it("keeps the session while Admin is down, without waiting on every request", async () => {

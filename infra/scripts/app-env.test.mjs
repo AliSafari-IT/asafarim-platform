@@ -26,6 +26,7 @@ const WITHHELD = {
   PLATFORM_TEST_DATABASE_URL: "tests",
   PLATFORM_DB_INTEGRATION_REQUIRED: "tests",
   SETTINGS_ENCRYPTION_KEY: "decrypts platform settings, which need the platform database",
+  SEED_ADMIN_EMAIL: "platform seeding, which these apps never run",
   SUPERADMIN_EMAILS: "used when signing in, which happens in Hub",
   AUTH_GOOGLE_ID: "Google sign-in happens in Hub",
   AUTH_GOOGLE_SECRET: "Google sign-in happens in Hub",
@@ -38,9 +39,9 @@ const WITHHELD = {
 const NOT_RUN = new Set(["packages/seed-manager"]);
 /** Platform mail code inside @asafarim/auth; TasksAI sends no mail itself. */
 const WITHHELD_FROM = { tasksai: /^SMTP_/ };
-/** Set by the shell, Node, Next.js, CI or a developer; never in .env.production. */
+/** Set by the shell, Node, Next.js, CI or a developer, or an example in Testora's screens and generated tests. */
 const NOT_CONFIGURATION =
-  /^(CI|PORT|PATH|HOME|DEBUG|NO_COLOR|NAME|NEXT_PHASE|NEXT_RUNTIME|BUILD_STANDALONE|AI_FIXTURE_DEBUG|AI_EVAL_PROVIDER|(PLAYWRIGHT|PW|E2E)_.*)$/;
+  /^(CI|PORT|PATH|HOME|DEBUG|NO_COLOR|NAME|ADMIN_PASSWORD|CF_ACCESS_CLIENT_SECRET|NEXT_PHASE|NEXT_RUNTIME|BUILD_STANDALONE|AI_FIXTURE_DEBUG|AI_EVAL_PROVIDER|(PLAYWRIGHT|PW|E2E)_.*)$/;
 
 const allowList = (app) =>
   read(`infra/app-env/${app}.allow`)
@@ -60,13 +61,13 @@ function* sources(dir) {
 
 const DOCUMENTED = new Set([...read(".env.production.example").matchAll(/^#?\s*([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1]));
 
-/** `env.NAME`, a key of a Zod env schema, or a documented name in quotes, as in `env[KEYS.openai]`. */
+/** `env.NAME`, a key of a Zod env schema, or a documented or credential-like name in quotes, as in `env[KEYS.openai]`. */
 function namesIn(source) {
   const names = (pattern) => [...source.matchAll(pattern)].map((m) => m[1]);
   return [
     ...names(/\benv\??\.([A-Z][A-Z0-9_]+)/g),
     ...names(/^\s+([A-Z][A-Z0-9]*_[A-Z0-9_]+):\s*z\b/gm),
-    ...names(/["'`]([A-Z][A-Z0-9_]+)["'`]/g).filter((name) => DOCUMENTED.has(name)),
+    ...names(/["'`]([A-Z][A-Z0-9_]+)["'`]/g).filter((name) => DOCUMENTED.has(name) || /_(EMAIL|PASSWORD|SECRET|API_KEY)$/.test(name)),
   ];
 }
 

@@ -11,10 +11,10 @@ import {
   type AiProviderId,
 } from "@/lib/server/ai";
 import { recordClipCost } from "@/lib/server/ai/cost-ledger";
+import { limitResponse } from "@/lib/server/ai/limit-response";
 import {
   clipHoldId,
   estimateClipMicros,
-  limitResponse,
   releaseAiSpend,
   reserveAiSpend,
   settleClipSpend,
@@ -179,6 +179,10 @@ export async function POST(
       }
     }
 
+    // The Kling adapter always uses the platform's key, even when the person has
+    // saved their own, so the platform pays.
+    const paidWith = provider === "kling" ? "env" : cred.source;
+
     const negativePrompt = input.negativePrompt ?? DEFAULT_NEGATIVE_PROMPT;
     // Snapshotted once per batch, not per clip: every clip in this request
     // shares the same provider/model/duration, and the registry can't change
@@ -190,11 +194,11 @@ export async function POST(
     // finish, so each hold stays until then. The whole batch is reserved
     // first: it is either submitted in full or refused in full. A person's own
     // key is theirs to spend and needs no hold.
-    if (cred.source === "env") {
-      const held: string[] = [];
+    const unsubmitted = new Set<string>();
+    if (paidWith === "env") {
       try {
         for (const { clipId } of batch) {
-          held.push(
+          unsubmitted.add(
             await reserveAiSpend({
               id: clipHoldId(clipId),
               userId: user.id,
@@ -204,72 +208,74 @@ export async function POST(
           );
         }
       } catch (error) {
-        await Promise.all(held.map(releaseAiSpend));
+        await Promise.all([...unsubmitted].map(releaseAiSpend));
         throw error;
       }
     }
     const created: Array<Record<string, unknown>> = [];
-    for (const { item, clipId } of batch) {
-      const asset = assetById.get(item.assetId)!;
-      const clip = await prisma.viontoAiClip.create({
-        data: {
-          id: clipId,
-          projectId,
-          userId: user.id,
-          versionId: input.versionId ?? null,
-          albumId: input.albumId ?? null,
-          albumItemId: item.albumItemId ?? null,
-          assetId: item.assetId,
-          provider,
-          model,
-          mode: input.mode,
-          prompt: input.prompt,
-          negativePrompt,
-          durationSeconds: input.durationSeconds,
-          status: "pending",
-          estimatedCostUsdMicros: costEstimate ? BigInt(costEstimate.amountMicros) : null,
-          costSource: costEstimate ? costEstimate.source : null,
-          credentialSource: cred.source,
-          pricingSnapshot: costEstimate ? (costEstimate.snapshot as Prisma.InputJsonValue) : undefined,
-        },
-        select: CLIP_SELECT,
-      });
-
-      let submitted = false;
-      try {
-        const imageUrl = await buildProviderImageInput(asset.storageKey!, provider);
-        const { task } = await videoProvider.generateClip({
-          imageUrl,
-          prompt: input.prompt,
-          negativePrompt,
-          durationSeconds: input.durationSeconds,
-          aspectRatio,
-          mode: input.mode,
-          externalTaskId: clip.id,
-          model,
-        });
-        submitted = task.status !== "failed";
-        const updated = await prisma.viontoAiClip.update({
-          where: { id: clip.id },
+    try {
+      for (const { item, clipId } of batch) {
+        const asset = assetById.get(item.assetId)!;
+        const clip = await prisma.viontoAiClip.create({
           data: {
-            taskId: task.taskId,
-            status: task.status === "failed" ? "failed" : "submitted",
-            errorMessage: task.status === "failed" ? task.statusMessage : null,
+            id: clipId,
+            projectId,
+            userId: user.id,
+            versionId: input.versionId ?? null,
+            albumId: input.albumId ?? null,
+            albumItemId: item.albumItemId ?? null,
+            assetId: item.assetId,
+            provider,
+            model,
+            mode: input.mode,
+            prompt: input.prompt,
+            negativePrompt,
+            durationSeconds: input.durationSeconds,
+            status: "pending",
+            estimatedCostUsdMicros: costEstimate ? BigInt(costEstimate.amountMicros) : null,
+            costSource: costEstimate ? costEstimate.source : null,
+            credentialSource: paidWith,
+            pricingSnapshot: costEstimate ? (costEstimate.snapshot as Prisma.InputJsonValue) : undefined,
           },
           select: CLIP_SELECT,
         });
-        if (!submitted) await releaseAiSpend(clipHoldId(clip.id));
-        created.push(updated);
-      } catch (error) {
-        if (!submitted) await releaseAiSpend(clipHoldId(clip.id));
-        const message = error instanceof Error ? error.message : String(error);
-        const failed = await prisma.viontoAiClip.update({
-          where: { id: clip.id },
-          data: { status: "failed", errorMessage: message },
-          select: CLIP_SELECT,
-        });
-        created.push(failed);
+
+        try {
+          const imageUrl = await buildProviderImageInput(asset.storageKey!, provider);
+          const { task } = await videoProvider.generateClip({
+            imageUrl,
+            prompt: input.prompt,
+            negativePrompt,
+            durationSeconds: input.durationSeconds,
+            aspectRatio,
+            mode: input.mode,
+            externalTaskId: clip.id,
+            model,
+          });
+          if (task.status !== "failed") unsubmitted.delete(clipHoldId(clip.id));
+          const updated = await prisma.viontoAiClip.update({
+            where: { id: clip.id },
+            data: {
+              taskId: task.taskId,
+              status: task.status === "failed" ? "failed" : "submitted",
+              errorMessage: task.status === "failed" ? task.statusMessage : null,
+            },
+            select: CLIP_SELECT,
+          });
+          created.push(updated);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          const failed = await prisma.viontoAiClip.update({
+            where: { id: clip.id },
+            data: { status: "failed", errorMessage: message },
+            select: CLIP_SELECT,
+          });
+          created.push(failed);
+        }
       }
+    } finally {
+      // Whatever stopped here was never sent to the provider.
+      await Promise.all([...unsubmitted].map(releaseAiSpend));
     }
 
     return NextResponse.json({ clips: created }, { status: 201 });
@@ -323,6 +329,7 @@ export async function GET(
         estimatedCostUsdMicros: true,
         credentialSource: true,
         pricingSnapshot: true,
+        createdAt: true,
       },
       take: 6,
     });
