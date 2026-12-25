@@ -88,7 +88,7 @@ const form = (fields: Record<string, string>) => {
   return data;
 };
 const subscribe = (email: string, extra = {}) =>
-  actions.subscribeToNewsletter({ status: "idle" }, form({ email, ...extra }));
+  actions.subscribeToNewsletter({ status: "idle" }, form({ email, elapsedMs: "20000", ...extra }));
 const confirm = (token: string) =>
   actions.confirmNewsletterSubscription({ status: "idle" }, form({ token }));
 const mails = () => h.sendMail.mock.calls.map(([m]) => m);
@@ -120,6 +120,23 @@ describe("subscribeToNewsletter", () => {
     expect(await subscribe("a@example.com", { company: "x" })).toEqual({ status: "success" });
     expect(h.sendMail).not.toHaveBeenCalled();
     expect(h.rows).toHaveLength(0);
+  });
+
+  it.each([
+    ["no timing", "a@example.com", { elapsedMs: "" }],
+    ["malformed timing", "a@example.com", { elapsedMs: "-5" }],
+    ["a submission under 3 seconds", "a@example.com", { elapsedMs: "2999" }],
+    ["a blocked domain", "a@CoEduca.us", {}],
+    ["a blocked subdomain", "a@mail.coeduca.us", {}],
+  ])("drops %s without telling the bot", async (_name, email, extra) => {
+    expect(await subscribe(email, extra)).toEqual({ status: "success" });
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect(h.rows).toHaveLength(0);
+  });
+
+  it("accepts lookalike domains and a form sent after 3 seconds", async () => {
+    await subscribe("a@notcoeduca.us", { elapsedMs: "3000" });
+    expect(mails()).toHaveLength(1);
   });
 
   it("mails an address once per cooldown, even for parallel submissions", async () => {

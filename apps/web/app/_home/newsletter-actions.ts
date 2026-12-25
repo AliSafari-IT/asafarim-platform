@@ -7,7 +7,7 @@ import { getPlatformLinks } from "@asafarim/ui";
 import { headers } from "next/headers";
 import { site } from "../../content/site";
 import { clientKey } from "../../lib/tools/server/admission";
-import { ContactRateLimiter } from "../contact/spam";
+import { ContactRateLimiter, MIN_FILL_MS } from "../contact/spam";
 import {
   buildNewsletterConfirmationEmail,
   buildNewsletterIncentiveEmail,
@@ -36,6 +36,23 @@ const clientLimiter = new ContactRateLimiter(5, HOUR_MS);
 const globalLimiter = new ContactRateLimiter(30, HOUR_MS);
 /** Guide deliveries under way, by subscriber, so parallel confirmations share one. */
 const deliveries = new Map<string, Promise<void>>();
+
+/** Domains used only by bot signups, subdomains included. They bounce our mail. */
+const BLOCKED_DOMAINS = ["coeduca.us"];
+
+/** Why this signup is a bot's, or `null` when it looks like a person's. */
+function botReason(formData: FormData, email: string): string | null {
+  if (String(formData.get("company") ?? "").trim()) return "honeypot";
+  // Set by the browser on submit; a script posting the form directly omits it.
+  const elapsed = String(formData.get("elapsedMs") ?? "");
+  if (!/^\d{1,12}$/.test(elapsed)) return "no_timing";
+  if (Number(elapsed) < MIN_FILL_MS) return "too_fast";
+  const domain = email.slice(email.lastIndexOf("@") + 1);
+  if (BLOCKED_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) {
+    return "blocked_domain";
+  }
+  return null;
+}
 
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -66,21 +83,21 @@ function isValidEmail(email: string): boolean {
  * sends a confirmation link. The guide and the owner notification wait for
  * `confirmNewsletterSubscription`.
  *
- * `company` is an invisible honeypot field: a non-empty value is treated as a
- * bot submission. That case, an address that is already subscribed, and one
- * that was mailed recently all return the normal success without sending, so
- * the form never reveals who is subscribed.
+ * A bot submission (see `botReason`), an address that is already subscribed,
+ * and one that was mailed recently all return the normal success without
+ * sending, so bots learn nothing and the form never reveals who is subscribed.
  */
 export async function subscribeToNewsletter(
   _prevState: NewsletterFormState,
   formData: FormData,
 ): Promise<NewsletterFormState> {
-  const honeypot = String(formData.get("company") ?? "").trim();
-  if (honeypot) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const bot = botReason(formData, email);
+  if (bot) {
+    console.warn(`[newsletter] Signup dropped as a bot: ${bot}`);
     return { status: "success" };
   }
 
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!isValidEmail(email)) {
     return { status: "error", message: "Please enter a valid email address." };
   }

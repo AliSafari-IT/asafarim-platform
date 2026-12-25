@@ -28,6 +28,13 @@ export function NewsletterSignup({
     status: "idle",
   });
 
+  // Time since the page was opened, for the server's bot check. Measured with
+  // the page's own timer, so a visitor's wrong clock can't fail it.
+  const submit = (formData: FormData) => {
+    formData.set("elapsedMs", String(Math.round(performance.now())));
+    formAction(formData);
+  };
+
   return (
     <div className={styles.newsletter} data-reveal>
       <Mail size={28} className={styles.newsletterIcon} />
@@ -39,7 +46,7 @@ export function NewsletterSignup({
       {state.status === "success" ? (
         <p className={styles.newsletterSuccess}>{successMessage}</p>
       ) : (
-        <form action={formAction} className={styles.newsletterForm} aria-label={heading}>
+        <form action={submit} className={styles.newsletterForm} aria-label={heading}>
           {/* Honeypot — hidden from real visitors via CSS, invisible to
               screen readers via aria-hidden + tabIndex, but bots that fill
               every field will trip it. */}
