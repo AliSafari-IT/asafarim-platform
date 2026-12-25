@@ -166,25 +166,6 @@ const webDictionaries: Dictionaries = {
       "A public gallery of working software demos and case studies.",
     "web.home.apps.labs.desc":
       "The experimental workbench: try out what's being explored next.",
-    "web.home.newsletter.kicker": "For developers & founders",
-    "web.home.newsletter.heading": "Free code. Honest notes.",
-    "web.home.newsletter.body":
-      "Practical write-ups on shipping full-stack & AI systems in production — what actually broke, what actually worked.",
-    "web.home.newsletter.incentive":
-      "First email: the real architecture behind Vionto's AI pipeline. No fluff, no funnel.",
-    "web.home.newsletter.placeholder": "you@example.com",
-    "web.home.newsletter.cta": "Send me the notes",
-    "web.home.newsletter.pendingCta": "Sending...",
-    "web.home.newsletter.success":
-      "Almost there. Check your inbox and click the link to confirm your email address.",
-    "web.newsletter.confirm.title": "Confirm your subscription",
-    "web.newsletter.confirm.body": "Confirm your email address to subscribe and get the Vionto architecture guide by email.",
-    "web.newsletter.confirm.cta": "Confirm subscription",
-    "web.newsletter.confirm.pending": "Confirming...",
-    "web.newsletter.confirm.done": "You're subscribed. The PDF guide has been sent to your inbox.",
-    "web.newsletter.confirm.invalid": "This link is invalid or has expired. Sign up again to get a new one.",
-    "web.newsletter.confirm.error": "We could not send the guide right now. Please try again in a moment.",
-    "web.newsletter.confirm.back": "Back to the homepage",
     "web.home.contact.heading1": "Let's build",
     "web.home.contact.heading2": "something together.",
     "web.home.contact.body":
@@ -357,25 +338,6 @@ const webDictionaries: Dictionaries = {
       "Een publieke galerij van werkende softwaredemo's en case studies.",
     "web.home.apps.labs.desc":
       "De experimentele werkplaats: probeer uit wat er als volgende verkend wordt.",
-    "web.home.newsletter.kicker": "Voor developers & founders",
-    "web.home.newsletter.heading": "Gratis code. Eerlijke notities.",
-    "web.home.newsletter.body":
-      "Praktische verhalen over het bouwen van full-stack & AI-systemen in productie — wat er echt kapotging, wat er echt werkte.",
-    "web.home.newsletter.incentive":
-      "Eerste mail: de echte architectuur achter Vionto's AI-pipeline. Geen fluff, geen funnel.",
-    "web.home.newsletter.placeholder": "jij@voorbeeld.com",
-    "web.home.newsletter.cta": "Stuur me de notities",
-    "web.home.newsletter.pendingCta": "Versturen...",
-    "web.home.newsletter.success":
-      "Bijna klaar. Open je inbox en klik op de link om je e-mailadres te bevestigen.",
-    "web.newsletter.confirm.title": "Bevestig je inschrijving",
-    "web.newsletter.confirm.body": "Bevestig je e-mailadres om je in te schrijven en de Vionto-architectuurgids per e-mail te ontvangen.",
-    "web.newsletter.confirm.cta": "Inschrijving bevestigen",
-    "web.newsletter.confirm.pending": "Bevestigen...",
-    "web.newsletter.confirm.done": "Je bent ingeschreven. De PDF-gids is naar je inbox gestuurd.",
-    "web.newsletter.confirm.invalid": "Deze link is ongeldig of verlopen. Schrijf je opnieuw in voor een nieuwe link.",
-    "web.newsletter.confirm.error": "We konden de gids nu niet versturen. Probeer het zo meteen opnieuw.",
-    "web.newsletter.confirm.back": "Terug naar de startpagina",
     "web.home.contact.heading1": "Laten we",
     "web.home.contact.heading2": "iets bouwen.",
     "web.home.contact.body":
@@ -548,25 +510,6 @@ const webDictionaries: Dictionaries = {
       "Une galerie publique de démos logicielles fonctionnelles et d'études de cas.",
     "web.home.apps.labs.desc":
       "L'atelier expérimental : essayez ce qui est exploré ensuite.",
-    "web.home.newsletter.kicker": "Pour développeurs & fondateurs",
-    "web.home.newsletter.heading": "Code gratuit. Notes honnêtes.",
-    "web.home.newsletter.body":
-      "Des retours pratiques sur la mise en production de systèmes full-stack & IA — ce qui a vraiment cassé, ce qui a vraiment fonctionné.",
-    "web.home.newsletter.incentive":
-      "Premier e-mail : l'architecture réelle derrière le pipeline IA de Vionto. Pas de blabla, pas d'entonnoir.",
-    "web.home.newsletter.placeholder": "vous@exemple.com",
-    "web.home.newsletter.cta": "Envoyez-moi les notes",
-    "web.home.newsletter.pendingCta": "Envoi...",
-    "web.home.newsletter.success":
-      "Presque terminé. Ouvrez votre boîte mail et cliquez sur le lien pour confirmer votre adresse e-mail.",
-    "web.newsletter.confirm.title": "Confirmez votre inscription",
-    "web.newsletter.confirm.body": "Confirmez votre adresse e-mail pour vous inscrire et recevoir le guide d'architecture Vionto par e-mail.",
-    "web.newsletter.confirm.cta": "Confirmer l'inscription",
-    "web.newsletter.confirm.pending": "Confirmation...",
-    "web.newsletter.confirm.done": "Vous êtes inscrit(e). Le guide PDF a été envoyé dans votre boîte mail.",
-    "web.newsletter.confirm.invalid": "Ce lien n'est pas valide ou a expiré. Inscrivez-vous à nouveau pour en recevoir un autre.",
-    "web.newsletter.confirm.error": "Impossible d'envoyer le guide pour le moment. Réessayez dans un instant.",
-    "web.newsletter.confirm.back": "Retour à l'accueil",
     "web.home.contact.heading1": "Construisons",
     "web.home.contact.heading2": "quelque chose ensemble.",
     "web.home.contact.body":
@@ -738,25 +681,6 @@ const webDictionaries: Dictionaries = {
       "Eine öffentliche Galerie funktionierender Software-Demos und Fallstudien.",
     "web.home.apps.labs.desc":
       "Die Experimentierwerkstatt: probiere aus, was als Nächstes erkundet wird.",
-    "web.home.newsletter.kicker": "Für Entwickler & Gründer",
-    "web.home.newsletter.heading": "Freier Code. Ehrliche Notizen.",
-    "web.home.newsletter.body":
-      "Praktische Einblicke in den produktiven Einsatz von Full-Stack- & KI-Systemen — was wirklich kaputtging, was wirklich funktionierte.",
-    "web.home.newsletter.incentive":
-      "Erste E-Mail: die echte Architektur hinter Vionto's KI-Pipeline. Kein Bla-bla, kein Funnel.",
-    "web.home.newsletter.placeholder": "sie@beispiel.com",
-    "web.home.newsletter.cta": "Schick mir die Notizen",
-    "web.home.newsletter.pendingCta": "Wird gesendet...",
-    "web.home.newsletter.success":
-      "Fast geschafft. Öffnen Sie Ihr Postfach und klicken Sie auf den Link, um Ihre E-Mail-Adresse zu bestätigen.",
-    "web.newsletter.confirm.title": "Anmeldung bestätigen",
-    "web.newsletter.confirm.body": "Bestätigen Sie Ihre E-Mail-Adresse, um sich anzumelden und den Vionto-Architekturleitfaden per E-Mail zu erhalten.",
-    "web.newsletter.confirm.cta": "Anmeldung bestätigen",
-    "web.newsletter.confirm.pending": "Wird bestätigt...",
-    "web.newsletter.confirm.done": "Sie sind angemeldet. Der PDF-Leitfaden wurde an Ihr Postfach gesendet.",
-    "web.newsletter.confirm.invalid": "Dieser Link ist ungültig oder abgelaufen. Melden Sie sich erneut an, um einen neuen zu erhalten.",
-    "web.newsletter.confirm.error": "Der Leitfaden konnte gerade nicht gesendet werden. Bitte versuchen Sie es gleich noch einmal.",
-    "web.newsletter.confirm.back": "Zurück zur Startseite",
     "web.home.contact.heading1": "Lassen Sie uns",
     "web.home.contact.heading2": "etwas gemeinsam bauen.",
     "web.home.contact.body":
@@ -929,25 +853,6 @@ const webDictionaries: Dictionaries = {
       "A public gallery of working software demos and case studies.",
     "web.home.apps.labs.desc":
       "The experimental workbench: try out what's being explored next.",
-    "web.home.newsletter.kicker": "For developers & founders",
-    "web.home.newsletter.heading": "Free code. Honest notes.",
-    "web.home.newsletter.body":
-      "Practical write-ups on shipping full-stack & AI systems in production — what actually broke, what actually worked.",
-    "web.home.newsletter.incentive":
-      "First email: the real architecture behind Vionto's AI pipeline. No fluff, no funnel.",
-    "web.home.newsletter.placeholder": "you@example.com",
-    "web.home.newsletter.cta": "Send me the notes",
-    "web.home.newsletter.pendingCta": "Sending...",
-    "web.home.newsletter.success":
-      "Almost there. Check your inbox and click the link to confirm your email address.",
-    "web.newsletter.confirm.title": "Confirm your subscription",
-    "web.newsletter.confirm.body": "Confirm your email address to subscribe and get the Vionto architecture guide by email.",
-    "web.newsletter.confirm.cta": "Confirm subscription",
-    "web.newsletter.confirm.pending": "Confirming...",
-    "web.newsletter.confirm.done": "You're subscribed. The PDF guide has been sent to your inbox.",
-    "web.newsletter.confirm.invalid": "This link is invalid or has expired. Sign up again to get a new one.",
-    "web.newsletter.confirm.error": "We could not send the guide right now. Please try again in a moment.",
-    "web.newsletter.confirm.back": "Back to the homepage",
     "web.home.contact.heading1": "Let's build",
     "web.home.contact.heading2": "something together.",
     "web.home.contact.body":

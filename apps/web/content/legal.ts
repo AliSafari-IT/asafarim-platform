@@ -31,7 +31,7 @@ export const privacySections: LegalSection[] = [
   },
   {
     title: "Newsletter",
-    body: "When you enter your email address in the newsletter form, we store it and send you one message with a confirmation link. You are subscribed only after you confirm. To limit abuse, your IP address is turned into a salted one-way hash that is kept in server memory only and never stored or logged.",
+    body: "The newsletter is closed and we no longer accept signups. Email addresses entered in the earlier signup form are still stored. To have yours deleted, email contact@asafarim.com.",
   },
   {
     title: "AI Workbench tools",

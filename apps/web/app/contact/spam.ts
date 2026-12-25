@@ -102,9 +102,4 @@ export class ContactRateLimiter {
     }
     return true;
   }
-
-  /** Takes back the latest `allow` when nothing was sent after all. */
-  release(client: string): void {
-    this.hits.get(client)?.pop();
-  }
 }
