@@ -16,10 +16,10 @@
       "kind": "app",
       "folder": "apps/admin",
       "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
-      "sha": "4fc26a1b",
-      "date": "2026-12-23",
+      "sha": "c3fb250b",
+      "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 110,
+      "commits": 111,
       "dependents": 0
     },
     {
@@ -93,10 +93,10 @@
       "kind": "package",
       "folder": "packages/auth",
       "description": "Shared Auth.js v5 authentication for the ASafariM Platform",
-      "sha": "08a26e5e",
-      "date": "2026-12-24",
+      "sha": "c3fb250b",
+      "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 64,
+      "commits": 65,
       "dependents": 13
     },
     {
@@ -148,10 +148,10 @@
       "kind": "app",
       "folder": "apps/hub",
       "description": "ASafariM Hub - logged-in user dashboard (hub.asafarim.com)",
-      "sha": "08a26e5e",
-      "date": "2026-12-24",
+      "sha": "c3fb250b",
+      "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 95,
+      "commits": 96,
       "dependents": 0
     },
     {
@@ -335,10 +335,10 @@
       "kind": "app",
       "folder": "apps/testora",
       "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
-      "sha": "91571949",
-      "date": "2026-12-24",
+      "sha": "c3fb250b",
+      "date": "2026-12-25",
       "since": "2026-07-21",
-      "commits": 173,
+      "commits": 174,
       "dependents": 0
     },
     {

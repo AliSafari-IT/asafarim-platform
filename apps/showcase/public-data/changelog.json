@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Auth: re-check sessions, limit password attempts, confirm emails",
+    "sha": "c3fb250b",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/c3fb250b"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Web: confirm newsletter signups by email and rate limit them",
     "sha": "a4c2e073",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a4c2e073"
@@ -112,11 +118,5 @@
     "title": "Testora: sign in on testora.cloud through the ASafariM account (#784, 1.1.0)",
     "sha": "a2cdc5d7",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a2cdc5d7"
-  },
-  {
-    "date": "2026-11-29",
-    "title": "Analytics: count every app on our own Umami at analytics.asafarim.site",
-    "sha": "ec9de272",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ec9de272"
   }
 ]
