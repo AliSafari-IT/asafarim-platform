@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@asafarim/db", () => ({
@@ -35,9 +35,14 @@ const jwt = (args: object) => authConfig.callbacks!.jwt!(args as never);
 const oldCookie = () => ({ sub: "u1", isActive: true, roles: ["superadmin"] });
 
 beforeEach(() => {
+  vi.stubEnv("DATABASE_URL", "postgresql://platform.test/db");
   db.user.findUnique.mockReset().mockResolvedValue(account);
   db.user.update.mockReset().mockImplementation(async ({ data }) => ({ ...account, ...data }));
   db.userRole.upsert.mockReset();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("an existing session", () => {
@@ -50,6 +55,15 @@ describe("an existing session", () => {
     expect(await jwt({ token: oldCookie() })).toBeNull();
     db.user.findUnique.mockResolvedValue(null);
     expect(await jwt({ token: oldCookie() })).toBeNull();
+  });
+
+  it("keeps the token as issued, without a query, in an app with no platform database", async () => {
+    vi.stubEnv("DATABASE_URL", "");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await jwt({ token: oldCookie() })).toEqual(oldCookie());
+    expect(db.user.findUnique).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it("survives a database outage", async () => {

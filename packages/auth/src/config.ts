@@ -519,7 +519,13 @@ export const authConfig: NextAuthConfig = {
       // Every later read of the session re-checks the account, so removing a
       // role or deactivating someone takes effect on their next request
       // instead of when the 30-day cookie expires. Returning null signs out.
-      if (!user && token.sub) {
+      //
+      // Apps on their own isolated database (ResuMatch, Labs, Testora,
+      // TasksAI) have no DATABASE_URL by design, so the query could only fail
+      // and log on every request. They keep the token as issued, and their
+      // admin gates check the live account through Admin's account-status API
+      // instead (hasCurrentRole in ./account-status).
+      if (!user && token.sub && process.env.DATABASE_URL) {
         let dbUser: SessionUser | null;
         try {
           dbUser = await loadSessionUser(token.sub);
