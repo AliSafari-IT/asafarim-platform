@@ -34,6 +34,8 @@ const RESEND_COOLDOWN_MS = HOUR_MS;
 const clientLimiter = new ContactRateLimiter(5, HOUR_MS);
 /** Confirmation emails in total, so many addresses can't drain the SMTP quota. */
 const globalLimiter = new ContactRateLimiter(30, HOUR_MS);
+/** Guide deliveries under way, by subscriber, so parallel confirmations share one. */
+const deliveries = new Map<string, Promise<void>>();
 
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -91,6 +93,14 @@ export async function subscribeToNewsletter(
     return rateLimited;
   }
 
+  // Reserved before the address is looked up, so a full quota gets the same
+  // answer for every address. Handed back below unless an email went out.
+  if (!globalLimiter.allow("all")) {
+    console.warn("[newsletter] Global confirmation email limit reached");
+    return rateLimited;
+  }
+  let sent = false;
+
   try {
     const now = new Date();
     const cooldownStart = new Date(now.getTime() - RESEND_COOLDOWN_MS);
@@ -106,11 +116,6 @@ export async function subscribeToNewsletter(
         (existing.confirmSentAt && existing.confirmSentAt > cooldownStart))
     ) {
       return { status: "success" };
-    }
-
-    if (!globalLimiter.allow("all")) {
-      console.warn("[newsletter] Global confirmation email limit reached");
-      return rateLimited;
     }
 
     const subscriber = await prisma.newsletterSubscriber.upsert({
@@ -148,11 +153,20 @@ export async function subscribeToNewsletter(
         to: email,
         ...buildNewsletterConfirmationEmail(confirmUrl.href, CONFIRM_TTL_HOURS),
       });
+      sent = true;
     } catch (error) {
-      // Release the cooldown so the visitor can retry straight away.
+      // Release the cooldown so the visitor can retry straight away, and keep
+      // the link from an earlier email working if it hasn't expired.
+      const previousLink =
+        subscriber.confirmExpiresAt && subscriber.confirmExpiresAt > now
+          ? {
+              confirmTokenHash: subscriber.confirmTokenHash,
+              confirmExpiresAt: subscriber.confirmExpiresAt,
+            }
+          : {};
       await prisma.newsletterSubscriber.updateMany({
         where: { id: subscriber.id, confirmTokenHash },
-        data: { confirmSentAt: null },
+        data: { confirmSentAt: null, ...previousLink },
       });
       throw error;
     }
@@ -165,6 +179,8 @@ export async function subscribeToNewsletter(
       message:
         "We could not send the confirmation email right now. Please check the address and try again in a moment.",
     };
+  } finally {
+    if (!sent) globalLimiter.release("all");
   }
 }
 
@@ -200,21 +216,8 @@ export async function confirmNewsletterSubscription(
       });
     }
 
-    // Claim delivery first so a double click can't send the guide twice.
-    const claimed = await prisma.newsletterSubscriber.updateMany({
-      where: { id: subscriber.id, incentiveSentAt: null },
-      data: { incentiveSentAt: now },
-    });
-    if (claimed.count > 0) {
-      try {
-        await deliverIncentive(subscriber.id, subscriber.email);
-      } catch (error) {
-        await prisma.newsletterSubscriber.update({
-          where: { id: subscriber.id },
-          data: { incentiveSentAt: null },
-        });
-        throw error;
-      }
+    if (!subscriber.incentiveSentAt) {
+      await deliverIncentiveOnce(subscriber.id, subscriber.email);
     }
 
     return { status: "success" };
@@ -222,6 +225,25 @@ export async function confirmNewsletterSubscription(
     console.error("[newsletter] Confirmation or guide delivery failed", error);
     return { status: "error" };
   }
+}
+
+/**
+ * Joins a delivery that is already running, so a double click sends one guide
+ * and both requests report how it really ended.
+ */
+function deliverIncentiveOnce(id: string, email: string): Promise<void> {
+  const running = deliveries.get(id);
+  if (running) return running;
+
+  const delivery = (async () => {
+    // Another request may have finished since the caller read the row.
+    const current = await prisma.newsletterSubscriber.findUnique({
+      where: { id },
+    });
+    if (!current?.incentiveSentAt) await deliverIncentive(id, email);
+  })().finally(() => deliveries.delete(id));
+  deliveries.set(id, delivery);
+  return delivery;
 }
 
 async function deliverIncentive(id: string, email: string): Promise<void> {
@@ -245,7 +267,10 @@ async function deliverIncentive(id: string, email: string): Promise<void> {
   try {
     await prisma.newsletterSubscriber.update({
       where: { id },
-      data: { incentiveMessageId: delivery.messageId || null },
+      data: {
+        incentiveSentAt: new Date(),
+        incentiveMessageId: delivery.messageId || null,
+      },
     });
     await transporter.sendMail({
       from,

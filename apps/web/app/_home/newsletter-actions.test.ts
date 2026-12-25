@@ -145,6 +145,37 @@ describe("subscribeToNewsletter", () => {
     expect(mails()).toHaveLength(6);
   });
 
+  it("keeps the earlier link working when a resend fails", async () => {
+    await subscribe("a@example.com");
+    const token = lastToken();
+    h.rows[0]!.confirmSentAt = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    h.sendMail.mockRejectedValueOnce(new Error("smtp down"));
+    expect((await subscribe("a@example.com")).status).toBe("error");
+    expect((await confirm(token)).status).toBe("success");
+  });
+
+  it("spends the shared quota only on emails that went out", async () => {
+    h.sendMail.mockRejectedValueOnce(new Error("smtp down"));
+    await subscribe("u0@example.com");
+    await Promise.all([1, 2, 3].map(() => subscribe("u0@example.com")));
+    for (let i = 1; i < 30; i++) {
+      h.ip = `198.51.100.${i}`;
+      expect((await subscribe(`u${i}@example.com`)).status).toBe("success");
+    }
+    expect(mails()).toHaveLength(31); // 30 delivered, 1 failed
+  });
+
+  it("answers the same for known and new addresses once the quota is spent", async () => {
+    for (let i = 0; i < 30; i++) {
+      h.ip = `198.51.100.${i}`;
+      await subscribe(`u${i}@example.com`);
+    }
+    h.ip = "203.0.113.2";
+    const known = await subscribe("u0@example.com");
+    expect(known.status).toBe("error");
+    expect(await subscribe("new@example.com")).toEqual(known);
+  });
+
   it("caps confirmation emails across all visitors", async () => {
     for (let i = 0; i < 31; i++) {
       h.ip = `198.51.100.${i}`;
@@ -183,6 +214,19 @@ describe("confirmNewsletterSubscription", () => {
     expect(h.rows[0]!.incentiveSentAt).toBeNull();
     expect((await confirm(lastToken())).status).toBe("success");
     expect(h.rows[0]!.incentiveSentAt).toBeInstanceOf(Date);
+  });
+
+  it("sends one guide for parallel confirmations, which share its outcome", async () => {
+    await subscribe("a@example.com");
+    const token = lastToken();
+    h.sendMail.mockRejectedValueOnce(new Error("smtp down"));
+    const failed = await Promise.all([confirm(token), confirm(token)]);
+    expect(failed.map((r) => r.status)).toEqual(["error", "error"]);
+    expect(h.rows[0]!.incentiveSentAt).toBeNull();
+
+    const retried = await Promise.all([confirm(token), confirm(token)]);
+    expect(retried.map((r) => r.status)).toEqual(["success", "success"]);
+    expect(mails().filter((m) => m.attachments)).toHaveLength(2); // 1 failed, 1 sent
   });
 
   it("still succeeds when only the owner notice fails", async () => {
