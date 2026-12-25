@@ -118,11 +118,8 @@ test("two stacks publishing at once are serialised by the lock: validations neve
   const codes = await Promise.all([run("stack-a"), run("stack-b")]);
   assert.deepEqual(codes, [0, 0]);
   const lines = readFileSync(logFile, "utf8").split("\n").filter(Boolean).map((l) => l.split(" "));
-  const starts = lines.filter((l) => l[1] === "validate-start").map((l) => Number(l[0]));
-  const ends = lines.filter((l) => l[1] === "validate-end").map((l) => Number(l[0]));
-  assert.equal(starts.length, 2);
-  // The second validation starts only after the first one (and its reload) ended.
-  assert.ok(starts[1] >= ends[0], `overlap: ${JSON.stringify(lines)}`);
+  // Judge by the order the events were appended in, not by their timestamps: the wall clock of a CI
+  // runner can step backwards mid-test. An overlap would log both validate-starts in a row.
   // Each stack's publish ran start-to-finish before the next began.
   assert.deepEqual(
     lines.map((l) => l.slice(1).join(" ")),
