@@ -1128,6 +1128,14 @@ model NewsletterSubscriber {
   incentiveSentAt    DateTime?
   incentiveMessageId String?
 
+  // Double opt-in: only a row with `confirmedAt` set may be mailed. The link
+  // token is stored as a SHA-256 hex digest, never in plaintext.
+  // `confirmSentAt` also throttles repeat confirmation emails to one address.
+  confirmedAt      DateTime?
+  confirmTokenHash String?   @unique
+  confirmSentAt    DateTime?
+  confirmExpiresAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

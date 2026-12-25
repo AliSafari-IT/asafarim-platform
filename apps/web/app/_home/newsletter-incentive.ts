@@ -90,3 +90,39 @@ export function buildNewsletterIncentiveEmail() {
 
   return { subject, text, html };
 }
+
+/** Sent before anything else: contains only the link, never the attachment. */
+export function buildNewsletterConfirmationEmail(
+  confirmUrl: string,
+  expiresInHours: number,
+) {
+  const subject = "Confirm your ASafariM Digital subscription";
+  const text = [
+    "Someone entered this address in the newsletter form on asafarim.com.",
+    "",
+    "If that was you, confirm your subscription here and we'll send you the Vionto architecture guide:",
+    "",
+    confirmUrl,
+    "",
+    `The link expires in ${expiresInHours} hours.`,
+    "",
+    "If it wasn't you, ignore this email. You won't be subscribed.",
+    "",
+    "Ali Safari",
+    "ASafariM Digital",
+  ].join("\n");
+
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="margin:0;background:#f4f1ea;color:#171717;font-family:Arial,sans-serif;">
+    <div style="max-width:540px;margin:32px auto;padding:32px;background:#fffdf8;border:1px solid #d9d3c7;border-radius:18px;font-size:16px;line-height:1.6;">
+      <h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:28px;line-height:1.15;">Confirm your subscription</h1>
+      <p style="margin:0 0 22px;">Someone entered this address in the newsletter form on asafarim.com. If that was you, confirm it and we'll send you the Vionto architecture guide.</p>
+      <p style="margin:0 0 22px;"><a href="${confirmUrl}" style="display:inline-block;padding:12px 22px;background:#b45309;color:#ffffff;border-radius:10px;text-decoration:none;font-weight:700;">Confirm subscription</a></p>
+      <p style="margin:0;color:#68645e;font-size:13px;">The link expires in ${expiresInHours} hours. If it wasn't you, ignore this email. You won't be subscribed.</p>
+    </div>
+  </body>
+</html>`;
+
+  return { subject, text, html };
+}
