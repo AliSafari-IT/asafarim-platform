@@ -633,6 +633,9 @@ importers:
       '@asafarim/country-language-selector':
         specifier: workspace:*
         version: link:../../packages/country-language-selector
+      '@asafarim/email-templates':
+        specifier: file:../../vendor/asafarim-email-templates-0.1.0.tgz
+        version: file:vendor/asafarim-email-templates-0.1.0.tgz(react@19.3.0)
       '@asafarim/settings-client':
         specifier: workspace:*
         version: link:../../packages/settings-client
@@ -687,6 +690,9 @@ importers:
       nodemailer:
         specifier: ^10.0.13
         version: 10.0.13
+      pg:
+        specifier: 8.22.0
+        version: 8.22.0
       playwright-core:
         specifier: 1.61.1
         version: 1.61.1
@@ -712,6 +718,9 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.2
+      '@types/pg':
+        specifier: ^8.11.10
+        version: 8.20.0
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -1913,6 +1922,16 @@ packages:
     resolution: {integrity: sha512-/771aqBZa0bgPFXxN0uR0hrTN6ftjJE/pe+j0Uc3kXx48159VeAmcj8LWVLT5Zp/MmqZksKc5kcALLbDGJBZSg==, tarball: file:vendor/asafarim-auth-runtime-0.3.1.tgz}
     version: 0.3.1
     engines: {node: '>=24'}
+
+  '@asafarim/email-templates@file:vendor/asafarim-email-templates-0.1.0.tgz':
+    resolution: {integrity: sha512-7hrqqa9U2SH7lRgp1xqNwgr7G7C28YVHDX0w8w14xBifV8YteO4SXDLrzsdjrmvUHv1Qt+oJX5jLWIzrnVJzhA==, tarball: file:vendor/asafarim-email-templates-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=24'}
+    peerDependencies:
+      react: '>=19'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@asafarim/env-banner@file:vendor/asafarim-env-banner-0.1.0.tgz':
     resolution: {integrity: sha512-Rswfu7E3WFwjXb5UGJwesM+VQMlwSMwJrPgjuRjLWkSEbFY/VTn7co+3BXrItY4py59XBKRiG2v5ykNkYF90pw==, tarball: file:vendor/asafarim-env-banner-0.1.0.tgz}
@@ -7390,14 +7409,8 @@ packages:
   perfect-debounce@2.1.0:
     resolution: {integrity: sha512-LjgdTytVFXeUgtHZr9WYViYSM/g8MkcTPYDlPa3cDqMirHjKiSZPYd6DoL7pK8AJQr+uWkQvCjHNdiMqsrJs+g==}
 
-  pg-cloudflare@1.4.0:
-    resolution: {integrity: sha512-Vo7z/6rrQYxpNRylp4Tlob2elzbh+N/MOQbxFVWCxS7oEx6jF53GTJFxK2WWpKuBRkmiin4Mt+xofFDjx09R0A==}
-
   pg-cloudflare@1.4.1:
     resolution: {integrity: sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ==}
-
-  pg-connection-string@2.14.0:
-    resolution: {integrity: sha512-XwWDGcLRGCXAR8F/AM5bG7Q+A3Wm2s6QeEjlOKZLlH3UYcguiqCWKyWXVag5TLTIjR7oOJUY8kcADaZgWPyLeg==}
 
   pg-connection-string@2.14.1:
     resolution: {integrity: sha512-qR3kGNPBLpCNtz0evbKA0Y/MRFXwSSdT+pTJvYp/bXTcReZbvX1kzF0IyTc1QnxqF7AZbOeBhNL8R5mYQZV/MA==}
@@ -8790,6 +8803,10 @@ snapshots:
     dependencies:
       jose: 6.2.19
       openid-client: 6.9.1
+
+  '@asafarim/email-templates@file:vendor/asafarim-email-templates-0.1.0.tgz(react@19.3.0)':
+    optionalDependencies:
+      react: 19.3.0
 
   '@asafarim/env-banner@file:vendor/asafarim-env-banner-0.1.0.tgz(react@19.3.0)':
     dependencies:
@@ -14278,13 +14295,8 @@ snapshots:
 
   perfect-debounce@2.1.0: {}
 
-  pg-cloudflare@1.4.0:
-    optional: true
-
   pg-cloudflare@1.4.1:
     optional: true
-
-  pg-connection-string@2.14.0: {}
 
   pg-connection-string@2.14.1: {}
 
@@ -14312,13 +14324,13 @@ snapshots:
 
   pg@8.22.0:
     dependencies:
-      pg-connection-string: 2.14.0
+      pg-connection-string: 2.14.1
       pg-pool: 3.14.0(pg@8.22.0)
-      pg-protocol: 1.15.0
+      pg-protocol: 1.16.1
       pg-types: 2.2.0
       pgpass: 1.0.5
     optionalDependencies:
-      pg-cloudflare: 1.4.0
+      pg-cloudflare: 1.4.1
 
   pg@8.23.1:
     dependencies:
