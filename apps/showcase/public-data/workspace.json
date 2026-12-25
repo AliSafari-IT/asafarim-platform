@@ -16,10 +16,10 @@
       "kind": "app",
       "folder": "apps/admin",
       "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
-      "sha": "c3fb250b",
+      "sha": "c2283957",
       "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 111,
+      "commits": 112,
       "dependents": 0
     },
     {
@@ -93,10 +93,10 @@
       "kind": "package",
       "folder": "packages/auth",
       "description": "Shared Auth.js v5 authentication for the ASafariM Platform",
-      "sha": "c3fb250b",
+      "sha": "c2283957",
       "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 65,
+      "commits": 66,
       "dependents": 13
     },
     {
@@ -170,10 +170,10 @@
       "kind": "app",
       "folder": "apps/resumatch",
       "description": "ResuMatch - AI-powered CV tailoring: paste a job URL, tailor your resume to it (resumatch.asafarim.com)",
-      "sha": "f0452418",
+      "sha": "c2283957",
       "date": "2026-12-25",
       "since": "2026-09-18",
-      "commits": 195,
+      "commits": 196,
       "dependents": 0
     },
     {
