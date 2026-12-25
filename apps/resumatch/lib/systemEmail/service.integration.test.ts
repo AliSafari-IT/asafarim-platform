@@ -29,6 +29,20 @@ describe.skipIf(!TEST_DB)("ResuMatch system e-mails", () => {
     service = await import("./service");
   });
 
+  it("reports a mail that never left as not sent, and never throws", async () => {
+    process.env.RESUMATCH_EMAIL_TRANSPORT = "disabled";
+    service.fixtureSystemMail.length = 0;
+    try {
+      await expect(service.sendWelcomeEmail("new.candidate@resumatch.test", { name: "Ali", locale: "en" })).resolves.toBeUndefined();
+      await expect(service.getEmailTemplates().send("welcome", { to: "x@resumatch.test", locale: "en" })).rejects.toBeInstanceOf(
+        service.SystemEmailNotSentError,
+      );
+      expect(service.fixtureSystemMail).toHaveLength(0);
+    } finally {
+      process.env.RESUMATCH_EMAIL_TRANSPORT = "fixture";
+    }
+  });
+
   afterAll(async () => {
     await pool?.query(`DELETE FROM public.audit_events WHERE metadata->>'actorId' = $1`, [actor.id]);
     await pool?.end();
@@ -56,18 +70,21 @@ describe.skipIf(!TEST_DB)("ResuMatch system e-mails", () => {
     const id = await emails.idOf("welcome");
     const view = await emails.get(id);
     await emails.save({ id, expectedRev: view.rev, category: "system", name: view.name, enabled: false, texts: view.texts }, actor);
+    try {
+      service.fixtureSystemMail.length = 0;
+      await service.sendWelcomeEmail("new.candidate@resumatch.test", { name: "Ali", locale: "en" });
+      expect(service.fixtureSystemMail).toHaveLength(0);
 
-    service.fixtureSystemMail.length = 0;
-    await service.sendWelcomeEmail("new.candidate@resumatch.test", { name: "Ali", locale: "en" });
-    expect(service.fixtureSystemMail).toHaveLength(0);
-
-    const { rows } = await pool.query<{ action: string }>(
-      `SELECT action FROM public.audit_events WHERE metadata->>'actorId' = $1`,
-      [actor.id],
-    );
-    expect(rows.map((r) => r.action)).toEqual(["email_template.template_save"]);
-
-    const again = await emails.get(id);
-    await emails.save({ id, expectedRev: again.rev, category: "system", name: again.name, enabled: true, texts: again.texts }, actor);
+      const { rows } = await pool.query<{ action: string }>(
+        `SELECT action FROM public.audit_events WHERE metadata->>'actorId' = $1`,
+        [actor.id],
+      );
+      expect(rows.map((r) => r.action)).toEqual(["email_template.template_save"]);
+    } finally {
+      // Put it back even when an assertion fails: the setting survives
+      // migration re-runs, so a left-over "off" would fail the next run.
+      const again = await emails.get(id);
+      await emails.save({ id, expectedRev: again.rev, category: "system", name: again.name, enabled: view.enabled, texts: again.texts }, actor);
+    }
   });
 });

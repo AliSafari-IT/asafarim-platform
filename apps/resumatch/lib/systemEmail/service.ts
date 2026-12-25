@@ -34,18 +34,38 @@ function pool(): Pool {
  */
 export const fixtureSystemMail: { to: string; subject: string; text: string; html: string }[] = [];
 
+/**
+ * Thrown by the sender when sending is not set up, so the package does not
+ * report `{ sent: true }` for a mail that never left. `reasonCode` is a
+ * stable configuration code, never a value.
+ */
+export class SystemEmailNotSentError extends Error {
+  constructor(readonly reasonCode: string) {
+    super(`system e-mail not sent: ${reasonCode}`);
+    this.name = "SystemEmailNotSentError";
+  }
+}
+
+/** Rejects once `ms` have passed: nodemailer's socketTimeout resets on every byte, so it bounds no whole send. */
+function deadline(ms: number): { promise: Promise<never>; clear: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const promise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new SystemEmailNotSentError("timeout")), ms);
+  });
+  return { promise, clear: () => clearTimeout(timer) };
+}
+
 const sender: EmailSender = {
   async send(mail) {
     const config = getApplicationEmailConfig();
     if (config.unavailableReason || !config.fromAddress) {
-      log.info("system_email.not_sent", { reason: config.unavailableReason ?? "no_from_address" });
-      return;
+      throw new SystemEmailNotSentError(config.unavailableReason ?? "no_from_address");
     }
     if (config.transport === "fixture") {
       fixtureSystemMail.push({ to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
       return;
     }
-    if (!config.smtp) return;
+    if (!config.smtp) throw new SystemEmailNotSentError("incomplete");
     const nodemailer = await import("nodemailer");
     const transporter = nodemailer.createTransport({
       host: config.smtp.host,
@@ -57,7 +77,8 @@ const sender: EmailSender = {
       greetingTimeout: Math.min(config.timeoutMs, 15_000),
       socketTimeout: config.timeoutMs,
     });
-    await transporter.sendMail({
+    const limit = deadline(config.timeoutMs);
+    const sending = transporter.sendMail({
       from: { name: "ResuMatch", address: config.fromAddress },
       to: mail.to,
       subject: mail.subject,
@@ -73,6 +94,13 @@ const sender: EmailSender = {
       disableFileAccess: true,
       disableUrlAccess: true,
     });
+    sending.catch(() => {}); // settled after a timeout: nothing left to report
+    try {
+      await Promise.race([sending, limit.promise]);
+    } finally {
+      limit.clear();
+      transporter.close();
+    }
   },
 };
 
@@ -117,8 +145,13 @@ export async function sendWelcomeEmail(to: string, input: { name: string | null;
       locale: emailLocaleFor(input.locale),
       name: input.name ?? "",
     });
-    log.info("system_email.welcome", { sent: result.sent });
+    // "off": switched off in /admin/emails. Keys from redact.ts's allow-list, never the address.
+    log.info("system_email.welcome", { outcome: result.sent ? "sent" : "off" });
   } catch (error) {
+    if (error instanceof SystemEmailNotSentError) {
+      log.info("system_email.welcome", { outcome: "not_sent", reasonCode: error.reasonCode });
+      return;
+    }
     logError("system_email.welcome.failed", error);
   }
 }
