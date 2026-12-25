@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Testora: staff-editable system e-mails via @asafarim/email-templates",
+    "sha": "6cb0cef8",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/6cb0cef8"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Auth: re-check sessions, limit password attempts, confirm emails",
     "sha": "c3fb250b",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/c3fb250b"
@@ -112,11 +118,5 @@
     "title": "Hub: one-time account-link consent and PKCE code exchange for Testora (P3b PR B)",
     "sha": "60b76d86",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/60b76d86"
-  },
-  {
-    "date": "2026-11-29",
-    "title": "Testora: sign in on testora.cloud through the ASafariM account (#784, 1.1.0)",
-    "sha": "a2cdc5d7",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a2cdc5d7"
   }
 ]
