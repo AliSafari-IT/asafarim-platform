@@ -60,7 +60,13 @@ export async function auth(): Promise<Session | null> {
   if (authMode.kind === "oidc") return oidc().auth();
   if (authMode.kind === "app-auth") {
     const current = await appAuthSessionFor(authMode, await appAuthCookie());
-    return current ? toSession(current.user, current.roles) : null;
+    if (!current) return null;
+    // The welcome mail for a brand-new account (lib/system-email): checked once per account and process, sent in
+    // the background, never awaited and never able to fail this session read.
+    void import("@/lib/system-email/service")
+      .then((m) => m.maybeSendWelcome(current.user.id))
+      .catch(() => {});
+    return toSession(current.user, current.roles);
   }
   return platform.auth();
 }

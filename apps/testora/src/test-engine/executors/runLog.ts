@@ -252,14 +252,35 @@ async function finishLocal(
     await s.store.finish(runId, "cancelled", "Run cancelled");
   } else if ("error" in outcome) {
     await emit(runId, "error", outcome.error);
-    await s.store.finish(runId, "error", outcome.error);
+    if (await s.store.finish(runId, "error", outcome.error)) announceFinished(runId, outcome);
   } else {
     await emit(runId, "done", outcome.result);
-    await s.store.finish(runId, "done");
+    if (await s.store.finish(runId, "done")) announceFinished(runId, outcome);
   }
   s.local.delete(runId);
   // A slot freed up: hand it to the next queued run.
   if (runnerMode() === "inprocess") startClaimed(await s.store.claimNext(s.instanceId).catch(() => []));
+}
+
+/**
+ * The "run finished" mail to the person who started it (lib/system-email). Only the call whose `finish` actually
+ * closed the run gets here, so it goes out once; a cancelled run gets none. In the background, never awaited: a mail
+ * can't hold up or fail the run, or the next queued one.
+ */
+function announceFinished(runId: string, outcome: { result: unknown } | { error: string }): void {
+  void (async () => {
+    const row = await state().store.get(runId);
+    if (!row?.ownerId) return;
+    const { notifyRunFinished, summarizeReports } = await import("@/lib/system-email/service");
+    const counts = "error" in outcome ? { passed: 0, failed: 0, total: 0 } : summarizeReports(outcome.result);
+    await notifyRunFinished({
+      ownerId: row.ownerId,
+      label: row.label,
+      projectId: row.projectId,
+      outcome: "error" in outcome ? "error" : counts.failed > 0 ? "failed" : "passed",
+      ...counts,
+    });
+  })().catch(() => {});
 }
 
 export async function completeRun(runId: string, result: unknown): Promise<void> {
@@ -286,10 +307,10 @@ export async function finishRemote(
     await s.store.finish(runId, "cancelled", "Run cancelled");
   } else if ("error" in outcome) {
     await emit(runId, "error", outcome.error);
-    await s.store.finish(runId, "error", outcome.error);
+    if (await s.store.finish(runId, "error", outcome.error)) announceFinished(runId, outcome);
   } else {
     await emit(runId, "done", outcome.result);
-    await s.store.finish(runId, "done");
+    if (await s.store.finish(runId, "done")) announceFinished(runId, outcome);
   }
   s.local.delete(runId);
 }

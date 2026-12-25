@@ -675,3 +675,17 @@ export const accessAudit = pgTable(
   },
   (t) => [index("access_audit_at_idx").on(t.at)],
 );
+
+/**
+ * Which one-time system e-mails (lib/system-email) went out, so each goes out once: the request that inserts the row
+ * sends, every other one does nothing. `recipient` is the app-auth account id, never an address.
+ */
+export const systemEmailSends = pgTable(
+  "system_email_sends",
+  {
+    kind: text("kind").notNull(),
+    recipient: text("recipient").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.recipient] })],
+);

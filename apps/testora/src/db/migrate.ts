@@ -16,6 +16,11 @@ async function main() {
     const applied = await migrateAppAuth(pool);
     console.log(`app-auth migrations applied: ${applied.length ? applied.join(", ") : "none (up to date)"}.`);
   }
+  // @asafarim/email-templates' tables (lib/system-email), in their own `email_templates` schema so Drizzle's
+  // tables and its migrations never see them. Idempotent; the package takes an advisory lock.
+  const { migrate: migrateEmailTemplates } = await import("@asafarim/email-templates/migrations");
+  const emailApplied = await migrateEmailTemplates(pool, { schema: "email_templates" });
+  console.log(`email-templates migrations applied: ${emailApplied.length ? emailApplied.join(", ") : "none (up to date)"}.`);
   await pool.end();
   console.log("Migrations applied.");
 }

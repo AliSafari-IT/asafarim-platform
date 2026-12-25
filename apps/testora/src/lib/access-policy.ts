@@ -94,6 +94,9 @@ const ADMIN_READS: RegExp[] = [
   /^\/api\/webhooks(\/|$)/,
   // Target secret names (values are never returned) — #702.
   /^\/api\/targets\/secrets(\/|$)/,
+  // The e-mail editor (/settings/emails): templates, images and previews. Its writes are admin-only like every
+  // write not listed above; the route re-checks the viewer itself.
+  /^\/api\/emails(\/|$)/,
 ];
 
 const matches = (
