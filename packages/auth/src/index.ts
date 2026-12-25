@@ -8,7 +8,19 @@ export {
   type DeviceContext,
 } from "./device-context";
 export { hashPassword, verifyPassword } from "./providers";
-export { ROLES, hasRole, isAdmin, type RoleName } from "./roles";
+export { ROLES, hasRole, isAdmin, rolesInclude, type RoleName } from "./roles";
+export {
+  ACCOUNT_STATUS_API_PATH,
+  AccountStatusUnavailableError,
+  createAccountStatusClient,
+  hasCurrentRole,
+  parseAccountStatusResponse,
+  type AccountStatus,
+  type AccountStatusClientOptions,
+  type AccountStatusLookup,
+  type AccountStatusWireResponse,
+  type CurrentRoleOptions,
+} from "./account-status";
 export {
   PLATFORM_APPS,
   canAccessApp,
