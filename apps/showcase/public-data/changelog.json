@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Web: screen bots out of the newsletter form",
+    "sha": "de892804",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/de892804"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Showcase: rebuild the gallery around every app, in four rooms",
     "sha": "d133762f",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d133762f"
@@ -112,11 +118,5 @@
     "title": "Testora: QA strip on qa.testora.cloud linking to testora.cloud (1.5.0)",
     "sha": "361e4387",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/361e4387"
-  },
-  {
-    "date": "2026-12-05",
-    "title": "Testora: own sign-in with @asafarim/app-auth behind a switch, and the qa.testora.cloud stack (1.4.0)",
-    "sha": "d5ed5734",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d5ed5734"
   }
 ]
