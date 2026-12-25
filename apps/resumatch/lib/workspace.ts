@@ -1,5 +1,6 @@
 import "server-only";
 import { getSession } from "@asafarim/auth";
+import { after } from "next/server";
 import { getJobmatchDb } from "./db/client";
 import type { Prisma } from "./db/generated";
 import { logError } from "./observability/logger";
@@ -19,8 +20,15 @@ export interface WorkspaceRef {
   createdAt: Date;
 }
 
-/** The signed-in user's workspace, created on first visit. */
-export async function getOrCreateWorkspace(platformUserId: string): Promise<WorkspaceRef> {
+/**
+ * The signed-in user's workspace, created on first visit. `onCreated` runs
+ * once, only for the request that actually created it (never for the loser
+ * of the first-visit race below), after the row and its audit event exist.
+ */
+export async function getOrCreateWorkspace(
+  platformUserId: string,
+  options: { onCreated?: (workspace: WorkspaceRef) => Promise<void> } = {},
+): Promise<WorkspaceRef> {
   const db = getJobmatchDb();
   const existing = await db.workspace.findUnique({
     where: { platformUserId },
@@ -34,6 +42,8 @@ export async function getOrCreateWorkspace(platformUserId: string): Promise<Work
       select: { id: true, createdAt: true },
     });
     await recordAuditEvent(created.id, "workspace.created");
+    // Never lets a side effect (the welcome mail) fail the first visit.
+    await options.onCreated?.(created).catch((error: unknown) => logError("workspace.on_created.failed", error));
     return created;
   } catch (error) {
     // Two requests can race here on a user's very first visit — a page
@@ -64,13 +74,32 @@ export async function getCurrentWorkspace(): Promise<WorkspaceRef | null> {
   if (!userId || session.user.isActive === false) return null;
 
   try {
-    return await getOrCreateWorkspace(userId);
+    return await getOrCreateWorkspace(userId, {
+      onCreated: () => scheduleWelcomeEmail(session.user.email ?? null, session.user.name ?? null),
+    });
   } catch (error) {
     // A database outage must not render as "you are signed out" — the page
     // shows an error state instead, and the cause lands in the logs.
     logError("workspace.resolve.failed", error);
     throw error;
   }
+}
+
+/**
+ * The welcome mail (lib/systemEmail), after the response: the first page a
+ * person sees never waits on SMTP, and a mail that fails is only logged.
+ * Staff can switch it off or reword it in /admin/emails.
+ */
+async function scheduleWelcomeEmail(email: string | null, name: string | null): Promise<void> {
+  if (!email) return;
+  // The language is read now: cookies() is not available inside after()
+  // when it was scheduled from a Server Component.
+  const { getTranslator } = await import("./i18n-server");
+  const { locale } = await getTranslator().catch(() => ({ locale: null }));
+  after(async () => {
+    const { sendWelcomeEmail } = await import("./systemEmail/service");
+    await sendWelcomeEmail(email, { name, locale });
+  });
 }
 
 /**

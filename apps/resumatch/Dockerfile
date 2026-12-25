@@ -65,7 +65,9 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 WORKDIR /app/apps/resumatch
 USER node
-CMD ["pnpm", "exec", "prisma", "migrate", "deploy", "--schema", "prisma/schema.prisma"]
+# Prisma's tables first, then @asafarim/email-templates' own (schema
+# email_templates, lib/systemEmail/service.ts); each is idempotent.
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy --schema prisma/schema.prisma && node scripts/migrate-email-templates.mjs"]
 
 FROM node:24-alpine AS runner
 WORKDIR /app
