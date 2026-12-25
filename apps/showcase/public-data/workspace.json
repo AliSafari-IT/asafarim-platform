@@ -214,10 +214,10 @@
       "kind": "app",
       "folder": "apps/showcase",
       "description": "ASafariM Showcase - public demos and portfolio experiments (showcase.asafarim.com)",
-      "sha": "4fc26a1b",
-      "date": "2026-12-23",
+      "sha": "d133762f",
+      "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 512,
+      "commits": 513,
       "dependents": 0
     },
     {
