@@ -27,5 +27,6 @@ replaced by the registry version when it exists; re-packed from #487's merge com
 `asafarim-email-templates-0.1.0.tgz` is `pnpm pack` of `packages/email-templates` from AliSafari-IT/asafarim-os at
 commit `e07534fd4f9ca728707250e97d3598d044c04e84` (the merge of PR #512)
 (sha256 `2a195100bb7ab5a5d0c240b2a4bec3eca6348a24128aab28370c67868179f061`, byte-identical to the tarball IGS Pharma
-vendors). ResuMatch's staff-editable automatic e-mails (`apps/resumatch/lib/systemEmail`, edited at `/admin/emails`).
+vendors). The staff-editable automatic e-mails of ResuMatch (`apps/resumatch/lib/systemEmail`, edited at
+`/admin/emails`) and Testora (`apps/testora/src/lib/system-email`, edited at `/settings/emails`).
 Same rule: a pre-release artifact, replaced by the registry version when it exists.

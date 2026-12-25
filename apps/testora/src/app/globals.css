@@ -187,3 +187,16 @@ body {
   flex: 1;
   font-weight: 500;
 }
+
+/* The e-mail editor (/settings/emails, @asafarim/email-templates) on Testora's tokens, light and dark. */
+.testora-emails .et-root {
+  --et-bg: hsl(var(--card));
+  --et-text: hsl(var(--foreground));
+  --et-muted: hsl(var(--muted-foreground));
+  --et-border: hsl(var(--border));
+  --et-primary: hsl(var(--primary));
+  --et-on-primary: hsl(var(--primary-foreground));
+  --et-danger: hsl(var(--destructive));
+  --et-ok: hsl(var(--success));
+  --et-radius: var(--radius);
+}

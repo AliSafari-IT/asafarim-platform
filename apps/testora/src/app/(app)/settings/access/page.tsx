@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { authMode } from "@/lib/auth";
+import { auth, authMode } from "@/lib/auth";
+import { emailAdminActor } from "@/lib/system-email/admin-access";
 import { AccessPanel } from "@/components/access/access-panel";
 
 export const metadata: Metadata = { title: "Access · Testora" };
 
-export default function AccessPage() {
+export default async function AccessPage() {
+  const isAdmin = Boolean(emailAdminActor(await auth().catch(() => null)));
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div>
@@ -16,6 +18,16 @@ export default function AccessPage() {
             Link it on your account page
           </Link>
           .
+          {isAdmin && (
+            <>
+              {" "}
+              The e-mails Testora sends by itself are on the{" "}
+              <Link className="underline" href="/settings/emails">
+                E-mails page
+              </Link>
+              .
+            </>
+          )}
         </p>
       </div>
       <AccessPanel section="access" ownAccounts={authMode.kind === "app-auth"} />

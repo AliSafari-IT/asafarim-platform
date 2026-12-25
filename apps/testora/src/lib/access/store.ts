@@ -341,7 +341,7 @@ export async function decideRequest(
   actor: IdentityKey,
   requestId: string,
   decision: RequestDecision,
-): Promise<Outcome<{ grantId: string | null }>> {
+): Promise<Outcome<{ grantId: string | null; requester: IdentityKey; role: Role }>> {
   return inAccessTx(pool, async (c) => {
     const grants = await activeGrants(c, actor);
     const actorGrant = grants[0];
@@ -362,7 +362,7 @@ export async function decideRequest(
         [requestId, actorGrant.id],
       );
       await writeAudit(c, "request.denied", { actorGrantId: actorGrant.id });
-      return { ok: true as const, grantId: null };
+      return { ok: true as const, grantId: null, requester: { iss: req.iss, sub: req.sub }, role: req.role };
     }
     let grantId: string | null = null;
     if (!(await activeRoles(c, { iss: req.iss, sub: req.sub })).includes(req.role)) {
@@ -379,7 +379,7 @@ export async function decideRequest(
       [requestId, actorGrant.id, grantId],
     );
     await writeAudit(c, "request.approved", { grantId, actorGrantId: actorGrant.id });
-    return { ok: true as const, grantId };
+    return { ok: true as const, grantId, requester: { iss: req.iss, sub: req.sub }, role: req.role };
   });
 }
 
