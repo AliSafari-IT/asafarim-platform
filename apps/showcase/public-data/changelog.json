@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-26",
+    "title": "Web: privacy notice, cookie policy and consent from @asafarim/gdpr-be",
+    "sha": "5727502b",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/5727502b"
+  },
+  {
     "date": "2026-12-25",
     "title": "Web: professional portfolio for Ali Safari, PhD",
     "sha": "3ba12bfa",
@@ -112,11 +118,5 @@
     "title": "Testora: let members request the Tester role and admins approve or decline it",
     "sha": "a88a50a5",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a88a50a5"
-  },
-  {
-    "date": "2026-12-07",
-    "title": "Testora: send a Cloudflare Access service token to the run's target (1.6.3)",
-    "sha": "20a3f94c",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/20a3f94c"
   }
 ]

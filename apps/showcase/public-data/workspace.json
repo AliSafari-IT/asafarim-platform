@@ -115,10 +115,10 @@
       "kind": "package",
       "folder": "packages/country-language-selector",
       "description": "",
-      "sha": "4fc26a1b",
-      "date": "2026-12-23",
+      "sha": "5727502b",
+      "date": "2026-12-26",
       "since": "2026-07-15",
-      "commits": 13,
+      "commits": 14,
       "dependents": 8
     },
     {
@@ -313,10 +313,10 @@
       "kind": "app",
       "folder": "apps/web",
       "description": "Public ASafariM Digital website (asafarim.com)",
-      "sha": "3ba12bfa",
-      "date": "2026-12-25",
+      "sha": "5727502b",
+      "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 105,
+      "commits": 106,
       "dependents": 0
     },
     {
@@ -369,6 +369,7 @@
     "@asafarim/auth-runtime",
     "@asafarim/email-templates",
     "@asafarim/env-banner",
-    "@asafarim/envage"
+    "@asafarim/envage",
+    "@asafarim/gdpr-be"
   ]
 }
