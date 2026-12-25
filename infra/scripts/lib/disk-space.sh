@@ -43,7 +43,7 @@ prune_old_build_cache() {
 reclaim_docker_space() {
   (
     if flock -n 8; then prune_superseded_platform_images; else echo "[disk] A platform deploy is running; leaving its images alone."; fi
-  ) 8>"${DEPLOY_LOCK_FILE:-.vps-deploy.lock}" || true
+  ) 8>>"${DEPLOY_LOCK_FILE:-.vps-deploy.lock}" || true
   prune_old_igs_images
   prune_old_build_cache
 }

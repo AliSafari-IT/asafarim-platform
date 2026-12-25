@@ -168,6 +168,19 @@ test("every deploy script on the VPS checks space before it pulls", () => {
   }
 });
 
+test("the daily root job runs root-owned copies, and works from there", () => {
+  const unit = readFileSync(path.join(scripts, "disk-guard.service"), "utf8");
+  assert.match(unit, /^ExecStart=\/usr\/local\/lib\/asafarim-disk-guard\/disk-guard\.sh$/m);
+  mkdirSync(file("copy/lib"), { recursive: true });
+  for (const name of ["disk-guard.sh", "lib/disk-space.sh", "lib/prune-release-images.sh"]) {
+    writeFileSync(file(`copy/${name}`), readFileSync(path.join(scripts, name)));
+  }
+  setup(19, all);
+  const r = spawnSync("bash", [file("copy/disk-guard.sh")], { env: { ...env(), REPO_DIR: dir }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(images(), [all[0], all[1]]);
+});
+
 test("nothing here can remove volumes, containers or logs", () => {
   for (const name of ["lib/disk-space.sh", "lib/prune-release-images.sh", "disk-guard.sh"]) {
     const code = readFileSync(path.join(scripts, name), "utf8").replace(/^\s*#.*$/gm, "");

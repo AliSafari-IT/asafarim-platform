@@ -456,6 +456,9 @@ if (( FREE_GB < MIN_PULL_FREE_GB )); then
 fi
 
 # Daily check between deploys, for every stack on this server.
+as_root install -d -m 0755 /usr/local/lib/asafarim-disk-guard/lib
+as_root install -m 0755 infra/scripts/disk-guard.sh /usr/local/lib/asafarim-disk-guard/disk-guard.sh
+as_root install -m 0644 infra/scripts/lib/disk-space.sh infra/scripts/lib/prune-release-images.sh /usr/local/lib/asafarim-disk-guard/lib/
 as_root install -m 0644 infra/scripts/disk-guard.service /etc/systemd/system/disk-guard.service
 as_root install -m 0644 infra/scripts/disk-guard.timer /etc/systemd/system/disk-guard.timer
 as_root systemctl daemon-reload
