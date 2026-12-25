@@ -15,7 +15,6 @@ import {
 } from "../content/apps";
 import { HomeEffects } from "./_home/HomeEffects";
 import { AiBackdrop } from "./_home/AiBackdrop";
-import { NewsletterSignup } from "./_home/NewsletterSignup";
 import {
   ArrowUpRight,
   Bot,
@@ -538,20 +537,6 @@ export default async function HomePage() {
             </a>
           ))}
         </div>
-      </section>
-
-      {/* ── Newsletter ───────────────────────────────────────── */}
-      <section className={styles.section}>
-        <NewsletterSignup
-          kicker={t("web.home.newsletter.kicker")}
-          heading={t("web.home.newsletter.heading")}
-          body={t("web.home.newsletter.body")}
-          incentive={t("web.home.newsletter.incentive")}
-          placeholder={t("web.home.newsletter.placeholder")}
-          cta={t("web.home.newsletter.cta")}
-          pendingCta={t("web.home.newsletter.pendingCta")}
-          successMessage={t("web.home.newsletter.success")}
-        />
       </section>
 
       {/* ── Contact CTA ──────────────────────────────────────── */}

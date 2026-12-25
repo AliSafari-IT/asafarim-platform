@@ -1109,7 +1109,8 @@ model ContactAttachment {
 }
 
 /**
- * Public-site email capture (asafarim.com homepage). Independent of
+ * Public-site email capture. The homepage form was removed in December 2026,
+ * so nothing writes here now; existing rows are kept. Independent of
  * ContactMessage: this is a standing subscriber list, not a one-off
  * inquiry. No userId relation — most subscribers aren't platform accounts.
  */
