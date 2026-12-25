@@ -2432,6 +2432,21 @@ model ViontoAiCostEvent {
   @@index([workflowId])
 }
 
+/// An open reservation against Vionto's monthly AI budget: written before a
+/// paid provider call, deleted once the real cost is in ViontoAiCostEvent.
+/// userId is a plain column, not an FK: deleting a user, project or clip must
+/// not free budget for money that may already be spent.
+model ViontoAiSpendHold {
+  /// `call:<uuid>` or `clip:<ViontoAiClip id>`
+  id           String   @id
+  userId       String
+  operation    String
+  amountMicros BigInt
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 /// The exact cost events a final export consumed, captured once when the
 /// export is created — never recomputed from current project state, so an
 /// export's subtotal stays historically stable when clip acceptance or

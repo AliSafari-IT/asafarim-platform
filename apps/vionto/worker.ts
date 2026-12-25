@@ -19,6 +19,7 @@ import { buildRenderCommand, buildConcatListContent, pickMotionPreset } from "./
 import { buildExportMetadata } from "./lib/server/export-metadata";
 import { synthesizeSpeech } from "./lib/server/tts";
 import { recordViontoCost, snapshotExportCostEvents } from "./lib/server/ai/cost-ledger";
+import { ViontoLimitError, estimateSpeechMicros, withAiSpend } from "./lib/server/ai/spend-guard";
 import { buildKey, downloadObjectToLocalFile, uploadLocalFileToStorage, createPresignedDownloadUrl, getStorageStatus } from "./lib/server/storage";
 import { QUEUE_NAME, getRenderQueue } from "./lib/server/queue";
 import { parseSrt, buildSrt, buildVtt, applyTransformToCues, wrapAllCues, generateSrtFromText } from "./lib/server/srt";
@@ -61,6 +62,8 @@ let isShuttingDown = false;
 
 /** Failure classification for telemetry and retry decisions. */
 function classifyError(err: unknown): { category: string; retryable: boolean } {
+  // Retrying can't help until an admin raises the limit or the month ends.
+  if (err instanceof ViontoLimitError) return { category: "AI_LIMIT", retryable: err.reason === "unavailable" };
   const msg = err instanceof Error ? err.message : String(err);
   if (msg.includes("ENOENT") || msg.includes("executable not found") || msg.includes("not recognized")) {
     return { category: "FFMPEG_NOT_FOUND", retryable: false };
@@ -337,30 +340,41 @@ async function processRenderJob(jobId: string, manifestRaw: unknown) {
       await downloadObjectToLocalFile(narrationTrack.storageKey, narrationWavPath);
       logLines.push(`Downloaded narration audio: ${narrationTrack.storageKey}`);
     } else if (manifest.narrationText) {
+      const narrationText = manifest.narrationText;
       logLines.push("Synthesizing narration…");
       const voiceId = narrationTrack?.voiceId ?? narrationTrack?.storageKey ?? "alloy";
-      const ttsResult = await synthesizeSpeech(manifest.narrationText, voiceId);
-      if (!ttsResult.ok) {
-        throw new Error(`TTS failed: ${ttsResult.error}`);
-      }
-      // Issue #588: narration synthesized for THIS render job. A retried job
-      // re-synthesizes and is billed again, so each synthesis is its own
-      // event (fresh stable id), grouped under the job's workflow.
-      await recordViontoCost({
-        userId: manifest.userId,
-        operation: "tts",
-        subjectType: "render_job",
-        subjectId: jobId,
-        projectId: manifest.projectId,
-        versionId: manifest.versionId ?? null,
-        renderJobId: jobId,
-        workflowId: jobId,
-        provider: ttsResult.provider,
-        responseModel: ttsResult.model ?? ttsResult.provider,
-        usage: [{ bucket: "tts_output", unit: "characters", quantity: manifest.narrationText.length }],
-        credentialSource: "platform",
-        latencyMs: ttsResult.latencyMs,
-      });
+      // Checked here as well as in /api/render: the budget can run out while
+      // the job waits in the queue.
+      const ttsResult = await withAiSpend(
+        { userId: manifest.userId, operation: "tts", amountMicros: estimateSpeechMicros(narrationText) },
+        async (recorded) => {
+          const speech = await synthesizeSpeech(narrationText, voiceId);
+          if (!speech.ok) {
+            throw new Error(`TTS failed: ${speech.error}`);
+          }
+          // Issue #588: narration synthesized for THIS render job. A retried job
+          // re-synthesizes and is billed again, so each synthesis is its own
+          // event (fresh stable id), grouped under the job's workflow.
+          recorded(
+            await recordViontoCost({
+              userId: manifest.userId,
+              operation: "tts",
+              subjectType: "render_job",
+              subjectId: jobId,
+              projectId: manifest.projectId,
+              versionId: manifest.versionId ?? null,
+              renderJobId: jobId,
+              workflowId: jobId,
+              provider: speech.provider,
+              responseModel: speech.model ?? speech.provider,
+              usage: [{ bucket: "tts_output", unit: "characters", quantity: narrationText.length }],
+              credentialSource: "platform",
+              latencyMs: speech.latencyMs,
+            })
+          );
+          return speech;
+        }
+      );
       narrationWavPath = join(workDir, "narration.mp3");
       await writeFile(narrationWavPath, ttsResult.audioBuffer);
       logLines.push(`TTS done (${ttsResult.provider}, ${ttsResult.latencyMs}ms)`);

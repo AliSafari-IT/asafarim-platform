@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { recordViontoCost, storyStableId } from "@/lib/server/ai/cost-ledger";
+import { estimateStoryMicros, limitResponse, releaseAiSpend, reserveAiSpend } from "@/lib/server/ai/spend-guard";
 import { prisma } from "@asafarim/db";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import {
@@ -26,6 +27,8 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ scriptId: string }> }
 ) {
+  /** Set while a provider call may still turn out to cost nothing. */
+  let openHold: string | null = null;
   try {
     const user = await getAuthedUser();
     if (!user) return unauthorized();
@@ -97,6 +100,11 @@ export async function POST(
     const startedAt = Date.now();
     const errors: string[] = [];
 
+    openHold = await reserveAiSpend({
+      userId: user.id,
+      operation: "story",
+      amountMicros: estimateStoryMicros(systemPrompt, userPrompt),
+    });
     const openAIResult = await generateWithOpenAI(systemPrompt, userPrompt);
     let success = "output" in openAIResult ? openAIResult : null;
     if (!success && "error" in openAIResult) errors.push(`OpenAI: ${openAIResult.error}`);
@@ -111,6 +119,8 @@ export async function POST(
     }
 
     if (!success) {
+      await releaseAiSpend(openHold);
+      openHold = null;
       return NextResponse.json(
         { error: errors.join(" | ") || "Failed to regenerate story." },
         { status: 502 }
@@ -151,7 +161,7 @@ export async function POST(
     // Issue #588: one story event per regenerated script, recorded before the
     // save because the provider has already billed the call.
     const newScriptId = randomUUID();
-    await recordViontoCost({
+    const ledger = await recordViontoCost({
       userId: user.id,
       operation: "story",
       subjectType: "script",
@@ -167,6 +177,9 @@ export async function POST(
       latencyMs: Date.now() - startedAt,
       stableId: storyStableId(newScriptId),
     });
+    // If the ledger write failed, the hold stays and keeps the money counted.
+    if (ledger.written) await releaseAiSpend(openHold);
+    openHold = null;
 
     const newScript = await prisma.viontoScript.create({
       data: {
@@ -195,6 +208,7 @@ export async function POST(
       previousScriptId: scriptId,
     });
   } catch (error) {
-    return serverError("story/[scriptId]/regenerate", error);
+    if (openHold) await releaseAiSpend(openHold);
+    return limitResponse(error) ?? serverError("story/[scriptId]/regenerate", error);
   }
 }

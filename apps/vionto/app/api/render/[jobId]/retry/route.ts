@@ -3,6 +3,7 @@ import { Prisma, prisma } from "@asafarim/db";
 import { parseUserAgent } from "@asafarim/auth";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import { getRenderQueue } from "@/lib/server/queue";
+import { createRenderJobWithinLimit, limitResponse } from "@/lib/server/ai/spend-guard";
 
 export const runtime = "nodejs";
 
@@ -48,14 +49,12 @@ export async function POST(
       assets: [], // caller should provide manifest in a future iteration
     };
 
-    const newJob = await prisma.viontoRenderJob.create({
-      data: {
-        projectId: existing.project.id,
-        userId: user.id,
-        state: "queued",
-        progressPercent: 0,
-        retryCount: (existing.retryCount ?? 0) + 1,
-      },
+    const newJob = await createRenderJobWithinLimit({
+      projectId: existing.project.id,
+      userId: user.id,
+      state: "queued",
+      progressPercent: 0,
+      retryCount: (existing.retryCount ?? 0) + 1,
     });
 
     // See app/api/render/route.ts's identical block for why this exists.
@@ -89,6 +88,6 @@ export async function POST(
       retryCount: newJob.retryCount,
     });
   } catch (error) {
-    return serverError("render/[jobId]/retry", error);
+    return limitResponse(error) ?? serverError("render/[jobId]/retry", error);
   }
 }

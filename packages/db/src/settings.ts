@@ -487,6 +487,49 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     unit: "answers",
     highImpact: true,
   },
+  // Vionto spend and load limits. Read by
+  // apps/vionto/lib/server/ai/spend-guard.ts before any call on the platform's
+  // own provider keys and before a render is queued; a change takes effect on
+  // the next request, with no redeploy.
+  {
+    key: "vionto.ai.enabled",
+    label: "Vionto AI",
+    description:
+      "Off switch for Vionto's AI on the platform's own keys: stories, captions, narration and motion clips. Off = no platform-paid AI calls. People using their own provider key are not affected. Takes effect on the next request.",
+    group: "ai",
+    scope: "vionto",
+    type: "boolean",
+    defaultValue: true,
+    highImpact: true,
+  },
+  {
+    key: "vionto.ai.monthlyBudgetUsd",
+    label: "Vionto AI monthly budget",
+    description:
+      "Ceiling per UTC month for Vionto's platform-paid AI. Every call reserves its worst-case cost first and is refused if that would exceed the budget. Calls without a known price count at a cautious estimate. 0 stops platform-paid AI.",
+    group: "ai",
+    scope: "vionto",
+    type: "number",
+    defaultValue: 25,
+    min: 0,
+    max: 10000,
+    unit: "USD",
+    highImpact: true,
+  },
+  {
+    key: "vionto.render.maxActivePerUser",
+    label: "Vionto active renders per user",
+    description:
+      "How many unfinished video renders one person may have at once. 0 stops new renders.",
+    group: "operations",
+    scope: "vionto",
+    type: "number",
+    defaultValue: 2,
+    min: 0,
+    max: 50,
+    unit: "renders",
+    highImpact: true,
+  },
   {
     key: "resumatch.ai.openaiModel",
     label: "ResuMatch — OpenAI model",

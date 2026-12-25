@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@asafarim/db";
 import { Prisma } from "@asafarim/db";
@@ -10,6 +11,14 @@ import {
   type AiProviderId,
 } from "@/lib/server/ai";
 import { recordClipCost } from "@/lib/server/ai/cost-ledger";
+import {
+  clipHoldId,
+  estimateClipMicros,
+  limitResponse,
+  releaseAiSpend,
+  reserveAiSpend,
+  settleClipSpend,
+} from "@/lib/server/ai/spend-guard";
 import {
   buildKey,
   createPresignedDownloadUrl,
@@ -175,11 +184,36 @@ export async function POST(
     // shares the same provider/model/duration, and the registry can't change
     // mid-request anyway.
     const costEstimate = estimateClipCostUsdMicros(provider, model, input.durationSeconds);
+    const clipMicros = estimateClipMicros(costEstimate?.amountMicros, input.durationSeconds);
+    const batch = input.items.map((item) => ({ item, clipId: randomUUID() }));
+    // Clips are billed on submission but reach the ledger only when they
+    // finish, so each hold stays until then. The whole batch is reserved
+    // first: it is either submitted in full or refused in full. A person's own
+    // key is theirs to spend and needs no hold.
+    if (cred.source === "env") {
+      const held: string[] = [];
+      try {
+        for (const { clipId } of batch) {
+          held.push(
+            await reserveAiSpend({
+              id: clipHoldId(clipId),
+              userId: user.id,
+              operation: "ai_motion_clip",
+              amountMicros: clipMicros,
+            })
+          );
+        }
+      } catch (error) {
+        await Promise.all(held.map(releaseAiSpend));
+        throw error;
+      }
+    }
     const created: Array<Record<string, unknown>> = [];
-    for (const item of input.items) {
+    for (const { item, clipId } of batch) {
       const asset = assetById.get(item.assetId)!;
       const clip = await prisma.viontoAiClip.create({
         data: {
+          id: clipId,
           projectId,
           userId: user.id,
           versionId: input.versionId ?? null,
@@ -201,6 +235,7 @@ export async function POST(
         select: CLIP_SELECT,
       });
 
+      let submitted = false;
       try {
         const imageUrl = await buildProviderImageInput(asset.storageKey!, provider);
         const { task } = await videoProvider.generateClip({
@@ -213,6 +248,7 @@ export async function POST(
           externalTaskId: clip.id,
           model,
         });
+        submitted = task.status !== "failed";
         const updated = await prisma.viontoAiClip.update({
           where: { id: clip.id },
           data: {
@@ -222,8 +258,10 @@ export async function POST(
           },
           select: CLIP_SELECT,
         });
+        if (!submitted) await releaseAiSpend(clipHoldId(clip.id));
         created.push(updated);
       } catch (error) {
+        if (!submitted) await releaseAiSpend(clipHoldId(clip.id));
         const message = error instanceof Error ? error.message : String(error);
         const failed = await prisma.viontoAiClip.update({
           where: { id: clip.id },
@@ -236,7 +274,7 @@ export async function POST(
 
     return NextResponse.json({ clips: created }, { status: 201 });
   } catch (error) {
-    return serverError("projects/[projectId]/ai-clips POST", error);
+    return limitResponse(error) ?? serverError("projects/[projectId]/ai-clips POST", error);
   }
 }
 
@@ -324,7 +362,8 @@ export async function GET(
           // Issue #588: a finished clip joins the normalized ledger, carrying
           // its own generation-time snapshot. Keyed by clip id, so a repeated
           // poll can never record it twice.
-          await recordClipCost(clip);
+          const { idempotencyKey } = await recordClipCost(clip);
+          await settleClipSpend(clip.id, idempotencyKey);
         } else if (task.status === "failed") {
           await prisma.viontoAiClip.update({
             where: { id: clip.id },
@@ -334,6 +373,8 @@ export async function GET(
               providerMetadata: task.raw as Prisma.InputJsonValue,
             },
           });
+          // fal and Kling don't bill a failed generation.
+          await releaseAiSpend(clipHoldId(clip.id));
         } else if (task.status === "processing") {
           await prisma.viontoAiClip.update({
             where: { id: clip.id },

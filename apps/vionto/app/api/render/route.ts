@@ -3,6 +3,12 @@ import { Prisma, prisma } from "@asafarim/db";
 import { parseUserAgent } from "@asafarim/auth";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import { getRenderQueue } from "@/lib/server/queue";
+import {
+  assertAiSpendAvailable,
+  createRenderJobWithinLimit,
+  estimateSpeechMicros,
+  limitResponse,
+} from "@/lib/server/ai/spend-guard";
 import { safeParseManifest, subtitleConfigSchema, type RenderAsset, type SubtitleStyle, type SubtitleConfig } from "@/lib/server/render-manifest";
 import { fetchPixabayMusicByCategory, selectTrackByDuration } from "@/lib/server/pixabay-music";
 import { analyzeProjectForPacing, applyPacingToAssets } from "@/lib/server/smart-pacing";
@@ -83,6 +89,7 @@ function resolveSubtitleConfig(
 
 /** POST /api/render — queue a new render job. */
 export async function POST(req: Request) {
+  let unqueuedJobId: string | null = null;
   try {
     const user = await getAuthedUser();
     if (!user) return unauthorized();
@@ -155,15 +162,14 @@ export async function POST(req: Request) {
     let manifest: unknown;
 
     // Create render job row
-    const job = await prisma.viontoRenderJob.create({
-      data: {
-        projectId: project.id,
-        versionId: resolvedVersionId,
-        userId: user.id,
-        state: "queued",
-        progressPercent: 0,
-      },
+    const job = await createRenderJobWithinLimit({
+      projectId: project.id,
+      versionId: resolvedVersionId,
+      userId: user.id,
+      state: "queued",
+      progressPercent: 0,
     });
+    unqueuedJobId = job.id;
 
     // Normalized browser/OS context for the superadmin User 360 view (issue
     // #349) — best-effort, on the existing generic ViontoAuditEvent model
@@ -267,6 +273,11 @@ export async function POST(req: Request) {
       if (!narrationTrack) {
         await prisma.viontoRenderJob.delete({ where: { id: job.id } }).catch(() => null);
         return badRequest("Select a narration voice before rendering.");
+      }
+      // Without recorded audio the worker pays for speech. Say no now rather
+      // than after the job has waited in the queue; the worker checks again.
+      if (!narrationTrack.storageKey) {
+        await assertAiSpendAvailable(estimateSpeechMicros(latestScript.narrationText ?? ""));
       }
 
       // Resolve the target duration. Project value is authoritative; fall back to
@@ -491,6 +502,7 @@ export async function POST(req: Request) {
       jobId: job.id,
       manifest,
     });
+    unqueuedJobId = null;
 
     return NextResponse.json({
       jobId: job.id,
@@ -498,6 +510,10 @@ export async function POST(req: Request) {
       queueId: job.id,
     });
   } catch (error) {
-    return serverError("render", error);
+    // A job that never reached the queue must not count as an active render.
+    if (unqueuedJobId) {
+      await prisma.viontoRenderJob.deleteMany({ where: { id: unqueuedJobId } }).catch(() => null);
+    }
+    return limitResponse(error) ?? serverError("render", error);
   }
 }
