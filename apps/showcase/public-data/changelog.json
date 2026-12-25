@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Deploy: check and free disk space before every VPS deploy",
+    "sha": "cc5aeaaf",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/cc5aeaaf"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Testora: staff-editable system e-mails via @asafarim/email-templates",
     "sha": "6cb0cef8",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/6cb0cef8"
@@ -112,11 +118,5 @@
     "title": "Testora: sessions on the shared @asafarim/auth-runtime adapter (1.2.0) (#994)",
     "sha": "c68c962e",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/c68c962e"
-  },
-  {
-    "date": "2026-12-04",
-    "title": "Hub: one-time account-link consent and PKCE code exchange for Testora (P3b PR B)",
-    "sha": "60b76d86",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/60b76d86"
   }
 ]
