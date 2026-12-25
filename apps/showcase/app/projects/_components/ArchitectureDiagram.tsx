@@ -2,7 +2,7 @@ import { PLATFORM_ELEMENTS, type PlatformTier, type ShowcaseProject } from "../d
 import styles from "./analysis.module.css";
 
 const TIERS: { id: PlatformTier; label: string; note: string }[] = [
-  { id: "experience", label: "Experience", note: "One Next.js app per product, behind a single reverse proxy." },
+  { id: "experience", label: "Experience", note: "The products and case studies built on the platform, behind a single reverse proxy." },
   { id: "shared", label: "Shared platform", note: "Built once in packages/*, consumed by every app above." },
   { id: "data", label: "State", note: "Where things are persisted, queued, and stored." },
 ];
@@ -88,8 +88,9 @@ export function ArchitectureDiagram({ projects }: { projects: ShowcaseProject[] 
       ))}
 
       <p className={styles.diagramFoot}>
-        {deployed.length} of {projects.length} projects are deployed and reachable today. Every app in the top
-        tier authenticates through the same identity package and renders with the same design system — the
+        {deployed.length} of {projects.length} platform projects are deployed and reachable today; apps with their own
+        repository are not drawn here. They all render with the
+        same design system, and those with accounts share one identity package — the
         reason a new product starts as a page, not a stack.
       </p>
     </div>

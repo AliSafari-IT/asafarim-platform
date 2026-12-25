@@ -7,13 +7,16 @@ port **3002**.
 
 ## What's here
 
-- **Project gallery** (`/projects`) — one card per project, each linking
-  to a detailed write-up and the live app when deployed. Projects include
-  Vionto, EduMatch, Testora, and an AI evaluation lab.
+- **Gallery** (`/`) — every app, in four rooms, each card linking to a
+  write-up and the live app. Includes apps from other repositories (RFFM,
+  ASafariM OS, Breinhap, IGS-Pharma, Knowledge, DevTools). To add one, follow
+  the note at the top of `app/projects/data.ts`.
+- **How it is built** (`/projects`) — statuses, stacks and the shared
+  platform elements behind each project.
 - **Project detail pages** (`/projects/[slug]`) — architecture diagrams,
   dependency matrices, stack breakdowns, and "what works vs what's
   synthetic" honesty sections driven by `ShowcaseAbout` from `@asafarim/ui`.
-- **Labs** (`/labs`) — experimental prototypes and explorations.
+- **Labs** (`/labs`) — index of the experiments on labs.asafarim.com.
 - **i18n** — full locale support via `@asafarim/shared-i18n` with
   dictionaries in `lib/i18n-dictionaries.ts` (en, nl, fr, de, lb).
 

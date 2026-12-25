@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     template: "%s | ASafariM Showcase",
   },
   description:
-    "Curated projects from the ASafariM Digital lab — demos, case studies, and experiments.",
+    "Every app from ASafariM Digital in one gallery: AI products, learning, science, and developer tools, with write-ups and live links.",
   icons: { icon: "/favicon.svg" },
 };
 

@@ -1,222 +1,103 @@
-.heroStage {
-  position: relative;
-  min-height: 32rem;
+.stage {
   display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: center;
-  isolation: isolate;
+  gap: var(--space-7);
+  padding-bottom: var(--space-5);
 }
 
-.heroStage :global(.ui-hero) {
-  position: relative;
-  z-index: 2;
-  max-width: 50rem;
+.wall {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.backdrop {
-  position: absolute;
-  z-index: 0;
-  inset: -1rem -2rem 0 39%;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0.9;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.28) 22%,
-    #000 48%,
-    #000 88%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.28) 22%,
-    #000 48%,
-    #000 88%,
-    transparent 100%
-  );
+/* 18 frames in fours leave two over; the first and last hang double-width. */
+.wall li:first-child,
+.wall li:last-child {
+  grid-column: span 2;
 }
 
-.constellation {
-  width: 100%;
-  height: 100%;
-  color: var(--line-strong);
+.wall li {
+  display: flex;
 }
 
-.mesh path {
-  stroke: var(--line);
-  stroke-width: 1;
-  stroke-dasharray: 1 13;
-  stroke-linecap: round;
-  opacity: 0.55;
+.wallFrame {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
 }
 
-.orbits ellipse {
-  stroke: color-mix(in srgb, var(--line-strong) 66%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 3 8;
+.wallFrame > svg {
+  max-width: 7rem;
 }
 
-.branch,
-.inputRail {
-  stroke: color-mix(in srgb, var(--line-strong) 76%, transparent);
-  stroke-width: 1.25;
+.wallFrame:hover {
+  border-color: var(--accent);
+  color: var(--ink);
 }
 
-.branch {
-  stroke-dasharray: 4 6;
+.wallFrame:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.signal {
-  stroke: url(#capability-signal);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 3 16;
-  animation: signalFlow 18s linear infinite;
+.wallName {
+  max-width: 100%;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-align: center;
 }
 
-.signalOut {
-  animation-delay: -6s;
+.room {
+  padding-top: var(--space-8);
+  scroll-margin-top: 4rem;
 }
 
-.signalOutAlt {
-  animation-delay: -12s;
+.roomHead {
+  margin-bottom: var(--space-5);
 }
 
-.inputNodes {
-  stroke: color-mix(in srgb, var(--accent-2) 72%, var(--line-strong));
-  stroke-width: 1.25;
-  fill: color-mix(in srgb, var(--surface) 74%, transparent);
+.roomHead h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
 }
 
-.appNode rect {
-  fill: color-mix(in srgb, var(--surface) 76%, transparent);
-  stroke: color-mix(in srgb, var(--line-strong) 80%, transparent);
-  stroke-width: 1.25;
-}
-
-.appNode path {
-  stroke: color-mix(in srgb, var(--muted) 72%, transparent);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-
-.appNode circle {
-  fill: var(--accent);
-  opacity: 0.9;
-}
-
-.core > path:first-child {
-  fill: color-mix(in srgb, var(--surface) 90%, transparent);
-  stroke: url(#capability-signal);
-  stroke-width: 1.75;
-}
-
-.coreSlash {
-  fill: var(--accent);
-  opacity: 0.95;
-}
-
-.coreCircuit {
-  fill: none;
-  stroke: var(--accent-2);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.gates circle {
-  fill: var(--bg);
-  stroke: var(--accent);
-  stroke-width: 1.5;
-}
-
-@keyframes signalFlow {
-  to {
-    stroke-dashoffset: -76;
-  }
-}
-
-:global(:root[data-theme="light"]) .backdrop {
-  opacity: 0.72;
+.roomHead p {
+  margin: var(--space-2) 0 0;
+  max-width: 46rem;
+  color: var(--muted);
 }
 
 @media (max-width: 960px) {
-  .backdrop {
-    inset-inline: 46% -2rem;
-    opacity: 0.64;
-  }
-
-  :global(:root[data-theme="light"]) .backdrop {
-    opacity: 0.48;
-  }
-}
-
-@media (max-width: 720px) {
-  .heroStage {
-    min-height: auto;
-    display: block;
-  }
-
-  .backdrop {
-    position: relative;
-    inset: auto;
-    width: calc(100% + 2rem);
-    height: 12.5rem;
-    margin: calc(var(--space-5) * -1) -1rem var(--space-3);
-    opacity: 0.7;
-    -webkit-mask-image: radial-gradient(
-      ellipse 74% 86% at 50% 50%,
-      #000 38%,
-      rgba(0, 0, 0, 0.66) 68%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      ellipse 74% 86% at 50% 50%,
-      #000 38%,
-      rgba(0, 0, 0, 0.66) 68%,
-      transparent 100%
-    );
-  }
-
-  :global(:root[data-theme="light"]) .backdrop {
-    opacity: 0.58;
-  }
-
-  .constellation {
-    width: 36rem;
-    max-width: none;
-    margin-left: calc((100% - 36rem) / 2);
-  }
-
-  .peripheral,
-  .orbits,
-  .signalOut,
-  .signalOutAlt {
-    display: none;
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
 
 @media (max-width: 540px) {
-  .backdrop {
-    height: 11rem;
-    margin-top: calc(var(--space-4) * -1);
-    opacity: 0.76;
+  .wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  :global(:root[data-theme="light"]) .backdrop {
-    opacity: 0.62;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .signal {
-    animation: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .backdrop {
-    display: none;
+  /* 18 divides by three. */
+  .wall li:first-child,
+  .wall li:last-child {
+    grid-column: auto;
   }
 }

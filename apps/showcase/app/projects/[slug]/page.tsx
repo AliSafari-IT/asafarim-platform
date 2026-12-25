@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   Badge,
-  Card,
   PageHeader,
   Panel,
   Section,
@@ -15,7 +14,9 @@ import {
   getServerTranslator,
 } from "@asafarim/shared-i18n/server";
 import showcaseDictionaries from "../../../lib/i18n-dictionaries";
-import { projects, getProject, getTranslatedProject, PLATFORM_ELEMENTS } from "../data";
+import { ProjectGalleryCard } from "../../_components/ProjectGalleryCard";
+import gallery from "../../_components/gallery.module.css";
+import { projects, getProject, getProjects, liveAddress, PLATFORM_ELEMENTS } from "../data";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -34,7 +35,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
   const { slug } = await params;
   const project = getProject(slug);
-  return { title: project?.title ?? "Project" };
+  return { title: project?.title ?? "Project", description: project?.summary };
 }
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
@@ -43,11 +44,16 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const cookieStore = await cookies();
   const locale = resolveLocaleFromCookie(cookieStore.toString());
   const t = getServerTranslator(locale, showcaseDictionaries);
-  const project = getTranslatedProject((key) => t(key as any), slug);
+  const all = getProjects((key) => t(key as any));
+  const project = all.find((candidate) => candidate.slug === slug);
 
   if (!project) {
     notFound();
   }
+
+  const neighbours = all.filter(
+    (candidate) => candidate.room === project.room && candidate.slug !== project.slug
+  );
 
   return (
     <>
@@ -63,9 +69,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           title={t("showcase.project.specSheet")}
           actions={<StatusBadge status={project.status} />}
         >
-          <p className="u-mono" style={{ marginBottom: "0.75rem" }}>
-            slug: {project.slug}
-          </p>
           <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
             {project.stack.map((tech) => (
               <Badge key={tech} tone="info">
@@ -76,17 +79,18 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           {project.externalUrl ? (
             <p style={{ marginTop: "1rem" }}>
               <a href={project.externalUrl} target="_blank" rel="noreferrer">
-                Open the live app ↗
+                {t("showcase.project.openLive", { host: liveAddress(project.externalUrl) })} ↗
               </a>
             </p>
           ) : (
             <p style={{ marginTop: "1rem" }} className="u-muted">
-              Not deployed yet.
+              {t("showcase.card.notDeployed")}
             </p>
           )}
         </Panel>
 
-        <Panel title="Built on">
+        <Panel title={t("showcase.project.builtOn")}>
+          {project.standalone ? <p className="u-muted">{t("showcase.project.standalone")}</p> : null}
           <ul style={{ margin: 0, paddingLeft: "1.1rem", lineHeight: 1.7 }}>
             {project.dependsOn.map((id) => {
               const element = PLATFORM_ELEMENTS.find((candidate) => candidate.id === id);
@@ -103,7 +107,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </Panel>
       </div>
 
-      <Section kicker="Detail" kickerIndex="01" title="What's notable">
+      <Section title={t("showcase.project.notable")}>
         <ul style={{ margin: 0, paddingLeft: "1.1rem", lineHeight: 1.8, maxWidth: "48rem" }}>
           {project.highlights.map((highlight) => (
             <li key={highlight}>{highlight}</li>
@@ -111,10 +115,12 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </ul>
       </Section>
 
-      <Section kicker="Next" kickerIndex="02" title={t("showcase.project.caseStudy")}>
-        <Card variant="gallery" title={t("showcase.project.caseStudy")}>
-          {t("showcase.project.caseStudyBody")}
-        </Card>
+      <Section title={t("showcase.project.sameRoom")}>
+        <div className={gallery.grid}>
+          {neighbours.map((neighbour) => (
+            <ProjectGalleryCard key={neighbour.slug} project={neighbour} t={t} />
+          ))}
+        </div>
       </Section>
     </>
   );

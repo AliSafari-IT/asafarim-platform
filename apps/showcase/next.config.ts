@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@asafarim/ui", "@asafarim/shared-i18n", "@asafarim/country-language-selector", "@asafarim/theme-toggle", "@asafarim/auth", "@asafarim/db"],
   // Hide the floating Next.js dev-tools indicator (dev-only overlay).
   devIndicators: false,
+  // TasksAI hung under its working title until it went live.
+  async redirects() {
+    return [{ source: "/projects/task-management", destination: "/projects/tasks-ai", permanent: true }];
+  },
 };
 
 export default nextConfig;

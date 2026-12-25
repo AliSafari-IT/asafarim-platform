@@ -3,6 +3,7 @@ import testoraDictionaries from "./testora-dictionaries";
 import aiEvalDictionaries from "./ai-eval-dictionaries";
 import edumatchDictionaries from "./edumatch-dictionaries";
 import viontoDictionaries from "./vionto-dictionaries";
+import wallDictionaries from "./wall-dictionaries";
 
 const showcaseBaseDictionaries: Dictionaries = {
   en: {
@@ -18,14 +19,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.status.beta": "beta",
     "showcase.status.planned": "planned",
     "showcase.status.archived": "archived",
-    "showcase.home.hero.kicker": "The exhibition",
-    "showcase.home.hero.title": "Curated projects from the ASafariM Digital lab.",
-    "showcase.home.hero.lede":
-      "Demos, case studies, and experiments — each piece on this wall is real software you can inspect and try.",
-    "showcase.home.hero.ctaPrimary": "Walk the gallery",
-    "showcase.home.hero.ctaSecondary": "Peek into Labs",
-    "showcase.home.featured.kicker": "On display",
-    "showcase.home.featured.title": "Featured pieces",
     "showcase.projects.kicker": "Gallery",
     "showcase.projects.title": "Projects",
     "showcase.projects.description":
@@ -34,11 +27,8 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.labs.title": "Labs",
     "showcase.labs.description":
       "Half-built ideas, prototypes, and things that might break.",
-    "showcase.labs.empty.title": "The shelf is empty — for now",
-    "showcase.labs.empty.description":
-      "Experiments from labs.asafarim.be will appear here as they are dusted off and rebuilt on the platform.",
-    "showcase.projects.task-management.title": "Task Management",
-    "showcase.projects.task-management.summary":
+    "showcase.projects.tasks-ai.title": "TasksAI",
+    "showcase.projects.tasks-ai.summary":
       "An AI-native work operating system that turns scattered intent into explainable, outcome-linked execution. Fifteen milestones shipped as a reviewed PR series; the creative & useful copilot epic is underway.",
     "showcase.projects.smart-operations.title": "Smart Operations Dashboard",
     "showcase.projects.smart-operations.summary":
@@ -61,9 +51,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.project.back": "← Back to the wall",
     "showcase.project.exhibit": "Exhibit №",
     "showcase.project.specSheet": "Spec sheet",
-    "showcase.project.caseStudy": "Case study",
-    "showcase.project.caseStudyBody":
-      "Full case study, screenshots, and a live demo link will be hung next to this piece when the showcase content is migrated.",
     "showcase.nav.overview": "Overview",
     "showcase.nav.leaderboard": "Leaderboard",
     "showcase.nav.results": "Results",
@@ -99,14 +86,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.status.beta": "beta",
     "showcase.status.planned": "gepland",
     "showcase.status.archived": "gearchiveerd",
-    "showcase.home.hero.kicker": "De tentoonstelling",
-    "showcase.home.hero.title": "Geselecteerde projecten uit het ASafariM Digital lab.",
-    "showcase.home.hero.lede":
-      "Demo's, case studies en experimenten — elk stuk op deze muur is echte software die je kunt inspecteren en uitproberen.",
-    "showcase.home.hero.ctaPrimary": "Door de galerij lopen",
-    "showcase.home.hero.ctaSecondary": "Kijk in Labs",
-    "showcase.home.featured.kicker": "Tentoongesteld",
-    "showcase.home.featured.title": "Uitgelichte stukken",
     "showcase.projects.kicker": "Galerij",
     "showcase.projects.title": "Projecten",
     "showcase.projects.description":
@@ -115,11 +94,8 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.labs.title": "Labs",
     "showcase.labs.description":
       "Half-afgewerkte ideeën, prototypes en dingen die kunnen breken.",
-    "showcase.labs.empty.title": "Het plankje is leeg — voor nu",
-    "showcase.labs.empty.description":
-      "Experimenten van labs.asafarim.be verschijnen hier zodra ze worden opgepoetst en op het platform herbouwd.",
-    "showcase.projects.task-management.title": "Task Management",
-    "showcase.projects.task-management.summary":
+    "showcase.projects.tasks-ai.title": "TasksAI",
+    "showcase.projects.tasks-ai.summary":
       "Een AI-natief werkplatform dat verspreide intenties omzet in uitlegbare, resultaatgerichte uitvoering. Vijftien mijlpalen geleverd als een gereviewde PR-serie; de 'creative & useful copilot'-epic is onderweg.",
     "showcase.projects.smart-operations.title": "Smart Operations Dashboard",
     "showcase.projects.smart-operations.summary":
@@ -142,9 +118,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.project.back": "← Terug naar de muur",
     "showcase.project.exhibit": "Exhibit №",
     "showcase.project.specSheet": "Spec sheet",
-    "showcase.project.caseStudy": "Case study",
-    "showcase.project.caseStudyBody":
-      "De volledige case study, screenshots en een live demo-link worden hiernaast opgehangen zodra de showcase-content is gemigreerd.",
     "showcase.nav.overview": "Overzicht",
     "showcase.nav.leaderboard": "Scorebord",
     "showcase.nav.results": "Resultaten",
@@ -180,14 +153,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.status.beta": "bêta",
     "showcase.status.planned": "planifié",
     "showcase.status.archived": "archivé",
-    "showcase.home.hero.kicker": "L'exposition",
-    "showcase.home.hero.title": "Projets sélectionnés du lab ASafariM Digital.",
-    "showcase.home.hero.lede":
-      "Démos, études de cas et expériences — chaque pièce sur ce mur est un logiciel réel que vous pouvez inspecter et essayer.",
-    "showcase.home.hero.ctaPrimary": "Parcourir la galerie",
-    "showcase.home.hero.ctaSecondary": "Coup d'œil dans Labs",
-    "showcase.home.featured.kicker": "À l'affiche",
-    "showcase.home.featured.title": "Pièces en vedette",
     "showcase.projects.kicker": "Galerie",
     "showcase.projects.title": "Projets",
     "showcase.projects.description":
@@ -196,11 +161,8 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.labs.title": "Labs",
     "showcase.labs.description":
       "Idées à moitié construites, prototypes et choses qui pourraient casser.",
-    "showcase.labs.empty.title": "L'étagère est vide — pour l'instant",
-    "showcase.labs.empty.description":
-      "Les expériences de labs.asafarim.be apparaîtront ici une fois dépoussiérées et reconstruites sur la plateforme.",
-    "showcase.projects.task-management.title": "Task Management",
-    "showcase.projects.task-management.summary":
+    "showcase.projects.tasks-ai.title": "TasksAI",
+    "showcase.projects.tasks-ai.summary":
       "Un système de gestion du travail natif IA qui transforme des intentions dispersées en une exécution explicable et orientée résultats. Quinze jalons livrés en série de PR relues ; l'épique « copilote créatif et utile » est en route.",
     "showcase.projects.smart-operations.title": "Smart Operations Dashboard",
     "showcase.projects.smart-operations.summary":
@@ -223,9 +185,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.project.back": "← Retour au mur",
     "showcase.project.exhibit": "Exhibit №",
     "showcase.project.specSheet": "Fiche technique",
-    "showcase.project.caseStudy": "Case study",
-    "showcase.project.caseStudyBody":
-      "L'étude de cas complète, les captures d'écran et le lien vers une démo en direct seront accrochés à côté de cette pièce une fois le contenu de la showcase migré.",
     "showcase.nav.overview": "Aperçu",
     "showcase.nav.leaderboard": "Classement",
     "showcase.nav.results": "Résultats",
@@ -261,14 +220,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.status.beta": "beta",
     "showcase.status.planned": "geplant",
     "showcase.status.archived": "archiviert",
-    "showcase.home.hero.kicker": "Die Ausstellung",
-    "showcase.home.hero.title": "Kuratierte Projekte aus dem ASafariM Digital Lab.",
-    "showcase.home.hero.lede":
-      "Demos, Fallstudien und Experimente — jedes Stück an dieser Wand ist echte Software, die du inspizieren und ausprobieren kannst.",
-    "showcase.home.hero.ctaPrimary": "Galerie durchlaufen",
-    "showcase.home.hero.ctaSecondary": "Labs erkunden",
-    "showcase.home.featured.kicker": "Ausgestellt",
-    "showcase.home.featured.title": "Vorgestellte Stücke",
     "showcase.projects.kicker": "Galerie",
     "showcase.projects.title": "Projekte",
     "showcase.projects.description":
@@ -277,11 +228,8 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.labs.title": "Labs",
     "showcase.labs.description":
       "Halb fertige Ideen, Prototypen und Dinge, die brechen könnten.",
-    "showcase.labs.empty.title": "Das Regal ist leer — vorerst",
-    "showcase.labs.empty.description":
-      "Experimente von labs.asafarim.be erscheinen hier, sobald sie aufpoliert und auf der Plattform neu aufgebaut werden.",
-    "showcase.projects.task-management.title": "Task Management",
-    "showcase.projects.task-management.summary":
+    "showcase.projects.tasks-ai.title": "TasksAI",
+    "showcase.projects.tasks-ai.summary":
       "Ein KI-natives Arbeitsmanagementsystem, das verstreute Absichten in nachvollziehbare, ergebnisorientierte Umsetzung verwandelt. Fünfzehn Meilensteine als geprüfte PR-Serie geliefert; die Epic „creative & useful copilot“ läuft.",
     "showcase.projects.smart-operations.title": "Smart Operations Dashboard",
     "showcase.projects.smart-operations.summary":
@@ -304,9 +252,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.project.back": "← Zurück zur Wand",
     "showcase.project.exhibit": "Exhibit №",
     "showcase.project.specSheet": "Datenblatt",
-    "showcase.project.caseStudy": "Case study",
-    "showcase.project.caseStudyBody":
-      "Die vollständige Fallstudie, Screenshots und ein Live-Demo-Link werden neben dieses Stück gehängt, sobald der Showcase-Inhalt migriert ist.",
     "showcase.nav.overview": "Übersicht",
     "showcase.nav.leaderboard": "Rangliste",
     "showcase.nav.results": "Ergebnisse",
@@ -342,14 +287,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.status.beta": "beta",
     "showcase.status.planned": "planned",
     "showcase.status.archived": "archived",
-    "showcase.home.hero.kicker": "The exhibition",
-    "showcase.home.hero.title": "Curated projects from the ASafariM Digital lab.",
-    "showcase.home.hero.lede":
-      "Demos, case studies, and experiments — each piece on this wall is real software you can inspect and try.",
-    "showcase.home.hero.ctaPrimary": "Walk the gallery",
-    "showcase.home.hero.ctaSecondary": "Peek into Labs",
-    "showcase.home.featured.kicker": "On display",
-    "showcase.home.featured.title": "Featured pieces",
     "showcase.projects.kicker": "Gallery",
     "showcase.projects.title": "Projects",
     "showcase.projects.description":
@@ -358,11 +295,8 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.labs.title": "Labs",
     "showcase.labs.description":
       "Half-built ideas, prototypes, and things that might break.",
-    "showcase.labs.empty.title": "The shelf is empty — for now",
-    "showcase.labs.empty.description":
-      "Experiments from labs.asafarim.be will appear here as they are dusted off and rebuilt on the platform.",
-    "showcase.projects.task-management.title": "Task Management",
-    "showcase.projects.task-management.summary":
+    "showcase.projects.tasks-ai.title": "TasksAI",
+    "showcase.projects.tasks-ai.summary":
       "An AI-native work operating system that turns scattered intent into explainable, outcome-linked execution. Fifteen milestones shipped as a reviewed PR series; the creative & useful copilot epic is underway.",
     "showcase.projects.smart-operations.title": "Smart Operations Dashboard",
     "showcase.projects.smart-operations.summary":
@@ -385,9 +319,6 @@ const showcaseBaseDictionaries: Dictionaries = {
     "showcase.project.back": "← Back to the wall",
     "showcase.project.exhibit": "Exhibit №",
     "showcase.project.specSheet": "Spec sheet",
-    "showcase.project.caseStudy": "Case study",
-    "showcase.project.caseStudyBody":
-      "Full case study, screenshots, and a live demo link will be hung next to this piece when the showcase content is migrated.",
     "showcase.nav.overview": "Overview",
     "showcase.nav.leaderboard": "Leaderboard",
     "showcase.nav.results": "Results",
@@ -413,14 +344,12 @@ const showcaseBaseDictionaries: Dictionaries = {
 };
 
 const showcaseDictionaries = mergeDictionaries(
-  mergeDictionaries(
-    mergeDictionaries(
-      mergeDictionaries(showcaseBaseDictionaries, testoraDictionaries),
-      aiEvalDictionaries
-    ),
-    edumatchDictionaries
-  ),
-  viontoDictionaries
+  showcaseBaseDictionaries,
+  testoraDictionaries,
+  aiEvalDictionaries,
+  edumatchDictionaries,
+  viontoDictionaries,
+  wallDictionaries
 );
 
 export default showcaseDictionaries;

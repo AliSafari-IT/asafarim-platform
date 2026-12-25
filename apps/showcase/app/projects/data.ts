@@ -1,7 +1,11 @@
 /**
- * Placeholder showcase entries. Real project content (from the dot-be
- * showcases and asafarim-digital products) is migrated in a later PR;
- * these prove the gallery structure.
+ * Every piece on the showcase wall: the apps in this monorepo, the ones that
+ * live in their own repository, and the public case studies. To hang a new
+ * app, add an entry here, a plate in app/_components/AppPlate.tsx and a
+ * `showcase.wall.<slug>` line per locale in lib/wall-dictionaries.ts; the type
+ * checker keeps the three in step.
+ *
+ * Addresses of standalone apps match apps/web/content/apps.ts.
  */
 import { getPlatformLinks } from "@asafarim/ui";
 
@@ -39,14 +43,31 @@ export const PLATFORM_ELEMENTS: PlatformElement[] = [
   { id: "ai", name: "AI boundary", package: "@asafarim/appbuilder-ai", tier: "shared", blurb: "Server-only provider boundary." },
   { id: "worker", name: "Job runner", package: "BullMQ worker", tier: "shared", blurb: "Durable background pipelines." },
   { id: "db", name: "Platform database", package: "@asafarim/db", tier: "data", blurb: "Shared Prisma schema on PostgreSQL." },
-  { id: "own-db", name: "Isolated database", package: "Drizzle + PostgreSQL", tier: "data", blurb: "App-private schema, separate instance." },
+  { id: "own-db", name: "Isolated database", package: "PostgreSQL per app", tier: "data", blurb: "App-private schema, separate instance." },
   { id: "storage", name: "Object storage", package: "@asafarim/storage", tier: "data", blurb: "S3-compatible media and exports." },
   { id: "redis", name: "Queue / cache", package: "Redis", tier: "data", blurb: "Job queues and rate limiting." },
 ];
 
+/** The rooms of the gallery, in walking order. */
+export const ROOMS = ["ai", "learning", "field", "platform"] as const;
+export type RoomId = (typeof ROOMS)[number];
+
+/** Wall order. Exhibit numbers follow from it, so they are never typed by hand. */
+const HANGING = {
+  ai: ["vionto", "timelineai", "tasks-ai", "resumatch", "appbuilder", "ai-workbench"],
+  learning: ["edumatch", "breinhap", "knowledge"],
+  field: ["rffm", "igs-pharma", "smart-operations"],
+  platform: ["os", "hub", "testora", "devtools", "labs", "ai-eval"],
+} as const satisfies Record<RoomId, readonly string[]>;
+
+export type ProjectSlug = (typeof HANGING)[RoomId][number];
+
 export interface ShowcaseProject {
-  slug: string;
+  slug: ProjectSlug;
+  room: RoomId;
   title: string;
+  /** One sentence for the gallery card; `summary` is the longer write-up. */
+  blurb: string;
   summary: string;
   tags: string[];
   /** Same words as the Web tool catalogue: `experiment` = usable, not yet promoted to beta. */
@@ -63,20 +84,27 @@ export interface ShowcaseProject {
   stack: string[];
   /** Shared platform elements this project builds on. */
   dependsOn: PlatformElementId[];
+  /**
+   * Lives in its own repository, outside this monorepo. It has no
+   * `dependsOn`, and the architecture views on /projects leave it out.
+   */
+  standalone?: true;
   /** Two to four concrete things worth knowing, for the details page. */
   highlights: string[];
 }
 
-export const projects: ShowcaseProject[] = [
+type ProjectEntry = Omit<ShowcaseProject, "room" | "index" | "blurb">;
+
+const ENTRIES: ProjectEntry[] = [
   {
-    slug: "task-management",
-    title: "Task Management",
+    slug: "tasks-ai",
+    title: "TasksAI",
     summary:
       "An AI-native work operating system that turns scattered intent into explainable, outcome-linked execution. Fifteen milestones shipped as a reviewed PR series; the creative & useful copilot epic is underway.",
     tags: ["Next.js", "TypeScript", "AI"],
     status: "beta",
-    glyph: "TM",
-    index: "01",
+    glyph: "TA",
+    externalUrl: platformLinks.tasksai,
     stack: [
       "Next.js",
       "TypeScript",
@@ -101,7 +129,6 @@ export const projects: ShowcaseProject[] = [
     tags: ["React", "Dashboards"],
     status: "beta",
     glyph: "SO",
-    index: "02",
     stack: ["React", "TypeScript", "Recharts", "PostgreSQL"],
     dependsOn: ["ui", "auth", "db"],
     highlights: [
@@ -117,7 +144,6 @@ export const projects: ShowcaseProject[] = [
     tags: ["Testing", "Automation", "TestCafe"],
     status: "live",
     glyph: "TS",
-    index: "03",
     externalUrl: platformLinks.testora,
     stack: ["Next.js", "TypeScript", "TestCafe", "Drizzle", "PostgreSQL"],
     dependsOn: ["ui", "auth", "own-db", "ai"],
@@ -136,7 +162,6 @@ export const projects: ShowcaseProject[] = [
     tags: ["AI", "Evaluation", "Benchmark"],
     status: "live",
     glyph: "AE",
-    index: "04",
     externalUrl: `${platformLinks.labs}/experiments/ai-eval-explorer`,
     stack: ["TypeScript", "Zod", "Vitest", "Provider-neutral adapters"],
     dependsOn: ["ui", "ai"],
@@ -152,10 +177,9 @@ export const projects: ShowcaseProject[] = [
     title: "EduMatch",
     summary:
       "An explainable tutor-matching benchmark: synthetic students and tutors, a transparent weighted-factor engine you can adjust live, and fairness/stability checks.",
-    tags: ["Matching", "Explainability", "Benchmark"],
+    tags: ["Tutoring", "Matching", "Explainability"],
     status: "live",
     glyph: "EM",
-    index: "05",
     externalUrl: platformLinks.edumatch,
     stack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL"],
     dependsOn: ["ui", "auth", "db"],
@@ -170,10 +194,9 @@ export const projects: ShowcaseProject[] = [
     title: "Vionto Studio",
     summary:
       "A transparent AI media-pipeline benchmark: a schema-validated brief-to-render pipeline with approval-gated retry, seeded stage failures, and cost estimation — no live providers, no real media.",
-    tags: ["Pipelines", "Reliability", "Benchmark"],
-    status: "live",
+    tags: ["AI", "Video", "Pipelines"],
+    status: "beta",
     glyph: "VS",
-    index: "06",
     externalUrl: platformLinks.vionto,
     stack: ["Next.js", "BullMQ", "FFmpeg", "Prisma", "S3", "Redis"],
     dependsOn: ["ui", "auth", "db", "storage", "redis", "worker", "ai"],
@@ -192,7 +215,6 @@ export const projects: ShowcaseProject[] = [
     tags: ["Visualization", "Next.js", "Export"],
     status: "live",
     glyph: "TL",
-    index: "07",
     externalUrl: platformLinks.timelineai,
     stack: ["Next.js", "TypeScript", "Prisma", "Puppeteer", "Playwright", "Redis"],
     dependsOn: ["ui", "auth", "db", "redis"],
@@ -211,7 +233,6 @@ export const projects: ShowcaseProject[] = [
     tags: ["AI", "CV Tailoring", "Privacy"],
     status: "beta",
     glyph: "RM",
-    index: "08",
     externalUrl: platformLinks.resumatch,
     stack: ["Next.js", "TypeScript", "Prisma", "PostgreSQL", "Zod", "S3-compatible storage"],
     dependsOn: ["ui", "auth", "own-db", "storage"],
@@ -230,7 +251,6 @@ export const projects: ShowcaseProject[] = [
     tags: ["AI", "Evaluation", "Next.js"],
     status: "experiment",
     glyph: "AW",
-    index: "09",
     externalUrl: `${platformLinks.web}/tools`,
     stack: ["Next.js", "TypeScript", "Zod", "Anthropic API (behind an eval gate)", "Vitest", "Playwright"],
     dependsOn: ["ui", "ai", "db"],
@@ -241,7 +261,180 @@ export const projects: ShowcaseProject[] = [
       "Experimental today: the examples run; live generation stays off until each tool's gate and launch checks pass.",
     ],
   },
+  {
+    slug: "appbuilder",
+    title: "AppBuilder",
+    summary:
+      "A metadata-driven AI application factory: describe an internal business application, get a versioned specification, refine it conversationally, validate it, and publish an immutable release.",
+    tags: ["AI", "Low-code", "Next.js"],
+    status: "beta",
+    glyph: "AB",
+    externalUrl: platformLinks.appbuilder,
+    stack: ["Next.js", "TypeScript", "Drizzle", "PostgreSQL", "BullMQ", "Zod", "OpenAI"],
+    dependsOn: ["ui", "auth", "ai", "worker", "own-db", "redis"],
+    highlights: [
+      "Every accepted change becomes one new immutable specification version, with compare, restore and undo.",
+      "Generation runs as a durable background job with schema-validated, structured output.",
+      "Previews render from an approved component registry, not from generated code.",
+    ],
+  },
+  {
+    slug: "hub",
+    title: "ASafariM Hub",
+    summary:
+      "The logged-in heart of the platform: one sign-in for every ASafariM app, a launcher for the apps you can use, and one place for your profile and settings.",
+    tags: ["Identity", "SSO", "Next.js"],
+    status: "live",
+    glyph: "HB",
+    externalUrl: platformLinks.hub,
+    stack: ["Next.js", "TypeScript", "Auth.js", "Prisma", "PostgreSQL"],
+    dependsOn: ["ui", "auth", "db", "storage"],
+    highlights: [
+      "Sign in with a password, an email code or Google; platform apps send you here and back.",
+      "The app launcher shows only what your roles give you access to.",
+      "One profile, shared by every app on asafarim.com.",
+    ],
+  },
+  {
+    slug: "labs",
+    title: "ASafariM Labs",
+    summary:
+      "The experimental workbench. Showcase explains what has been built; Labs lets you play with what is being explored next.",
+    tags: ["Experiments", "Interactive"],
+    status: "beta",
+    glyph: "LB",
+    externalUrl: platformLinks.labs,
+    stack: ["Next.js", "TypeScript"],
+    dependsOn: ["ui"],
+    highlights: [
+      "Eight interactive experiments, from timeline layouts to retrieval thresholds and agent routes.",
+      "Each one states its own limitations next to the canvas.",
+    ],
+  },
+  {
+    slug: "os",
+    title: "ASafariM OS",
+    summary:
+      "The next foundation: a base platform that apps plug into for sign-in, permissions, routing, events, lifecycle and monitoring, instead of building them each time.",
+    tags: ["Platform", "Next.js"],
+    status: "beta",
+    glyph: "OS",
+    externalUrl: "https://asafarim.site",
+    stack: ["Next.js", "React", "TypeScript"],
+    dependsOn: [],
+    standalone: true,
+    highlights: [
+      "Each app describes itself in a manifest: domains, health checks, permissions and launcher tile.",
+      "A drift report compares those manifests with what is actually deployed.",
+    ],
+  },
+  {
+    slug: "rffm",
+    title: "RFFM",
+    summary:
+      "River Flow & Flood Modelling: set up scenarios on a map, run the WetSpa hydrological model, and read depth and extent maps and hydrographs at gauges.",
+    tags: ["Hydrology", "Maps", "Simulation"],
+    status: "beta",
+    glyph: "RF",
+    externalUrl: "https://rffm.cloud",
+    stack: ["React", "TypeScript", "MapLibre GL", "WetSpa"],
+    dependsOn: [],
+    standalone: true,
+    highlights: [
+      "Puts the WetSpa river model from my research years on the web.",
+      "Scenarios, model runs and flood maps in one place.",
+    ],
+  },
+  {
+    slug: "breinhap",
+    title: "Breinhap",
+    summary:
+      "Learning in small bites: a calm, AI-assisted study companion for secondary-school students, Android first.",
+    tags: ["Android", "AI", "Education"],
+    status: "beta",
+    glyph: "BH",
+    externalUrl: "https://breinhap.com",
+    stack: ["React Native", "Expo", "TypeScript"],
+    dependsOn: [],
+    standalone: true,
+    highlights: [
+      "Built for the phone first, with short sessions instead of long ones.",
+      "The Android app is in Google Play testing; the website introduces it.",
+    ],
+  },
+  {
+    slug: "igs-pharma",
+    title: "IGS-Pharma",
+    summary:
+      "A Belgian online pharmacy with a back office for the pharmacy team and a companion mobile app.",
+    tags: ["E-commerce", "Android", "Healthcare"],
+    status: "beta",
+    glyph: "IG",
+    externalUrl: "https://igs-pharma.be",
+    stack: ["Next.js", "React Native", "TypeScript"],
+    dependsOn: [],
+    standalone: true,
+    highlights: [
+      "One product, three surfaces: the shop, the back office and the mobile app.",
+      "The Android app is in Google Play testing.",
+    ],
+  },
+  {
+    slug: "knowledge",
+    title: "ASafariM Knowledge",
+    summary: "A place to write, learn and share technical knowledge, with public reading, search and courses.",
+    tags: ["Writing", "Courses", "Next.js"],
+    status: "beta",
+    glyph: "KN",
+    externalUrl: "https://asafarim.dev",
+    stack: ["Next.js", "React"],
+    dependsOn: [],
+    standalone: true,
+    highlights: [
+      "Articles are open to read and search without an account.",
+      "Courses, assessments and a writing studio sit beside the articles.",
+    ],
+  },
+  {
+    slug: "devtools",
+    title: "ASafariM DevTools",
+    summary: "Live demos, documentation and install instructions for every @asafarim npm package.",
+    tags: ["npm", "Docs", "Open source"],
+    status: "live",
+    glyph: "DT",
+    externalUrl: platformLinks.devtools,
+    stack: [],
+    dependsOn: [],
+    standalone: true,
+    highlights: [
+      "Try a package in the browser before you install it.",
+      "Its own deployment on its own domain, separate from asafarim.com.",
+    ],
+  },
 ];
+
+const ROOM_OF = new Map<ProjectSlug, RoomId>(
+  ROOMS.flatMap((room) => HANGING[room].map((slug) => [slug, room] as const))
+);
+const ORDER = [...ROOM_OF.keys()];
+
+/** All pieces, in wall order. A slug in HANGING without an entry fails the build. */
+export const projects: ShowcaseProject[] = ORDER.map((slug, position) => {
+  const entry = ENTRIES.find((candidate) => candidate.slug === slug);
+  if (!entry) throw new Error(`projects/data.ts: "${slug}" is hung but has no entry`);
+  return {
+    ...entry,
+    room: ROOM_OF.get(slug)!,
+    index: String(position + 1).padStart(2, "0"),
+    blurb: entry.summary,
+  };
+});
+
+/** "https://rffm.cloud" → "rffm.cloud"; keeps a one-segment path like "/tools", drops longer ones. */
+export function liveAddress(url: string): string {
+  const { host, pathname } = new URL(url);
+  return /^\/[^/]+$/.test(pathname) ? `${host}${pathname}` : host;
+}
 
 export function getProject(slug: string): ShowcaseProject | undefined {
   return projects.find((project) => project.slug === slug);
@@ -252,22 +445,17 @@ function translateProject(t: (key: string) => string, project: ShowcaseProject):
   const summaryKey = `showcase.projects.${project.slug}.summary`;
   const title = t(titleKey);
   const summary = t(summaryKey);
+  const blurbKey = `showcase.wall.${project.slug}`;
+  const blurb = t(blurbKey);
 
   return {
     ...project,
     title: title === titleKey ? project.title : title,
     summary: summary === summaryKey ? project.summary : summary,
+    blurb: blurb === blurbKey ? project.blurb : blurb,
   };
 }
 
 export function getProjects(t: (key: string) => string): ShowcaseProject[] {
   return projects.map((project) => translateProject(t, project));
-}
-
-export function getTranslatedProject(
-  t: (key: string) => string,
-  slug: string
-): ShowcaseProject | undefined {
-  const project = projects.find((item) => item.slug === slug);
-  return project ? translateProject(t, project) : undefined;
 }
