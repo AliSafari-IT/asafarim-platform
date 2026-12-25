@@ -110,6 +110,14 @@ async function createLoginCode(email: string): Promise<string> {
 
 // ─── Delivery ───────────────────────────────────────────────────────────────
 
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 function loginCodeEmail(input: { name?: string | null; code: string; expiresInMinutes: number }) {
   const greeting = input.name?.trim() || "there";
   const platformName = process.env.NEXT_PUBLIC_PLATFORM_NAME || "ASafariM Platform";
@@ -135,7 +143,7 @@ function loginCodeEmail(input: { name?: string | null; code: string; expiresInMi
       <span style="font:700 12px/1 ui-monospace,monospace;letter-spacing:0.2em;color:#f59e0b;text-transform:uppercase;">${platformName}</span>
     </td></tr>
     <tr><td style="background:#171d26;border:1px solid #232b36;border-radius:12px;padding:28px;text-align:center;">
-      <p style="margin:0 0 16px;color:#e6edf3;font-size:14px;">Hi ${greeting}, here is your sign-in code:</p>
+      <p style="margin:0 0 16px;color:#e6edf3;font-size:14px;">Hi ${escapeHtml(greeting)}, here is your sign-in code:</p>
       <p style="margin:0 0 16px;font:700 32px/1 ui-monospace,monospace;letter-spacing:0.3em;color:#f59e0b;">${input.code}</p>
       <p style="margin:0;color:#8b98a5;font-size:12px;">Expires in ${input.expiresInMinutes} minute${input.expiresInMinutes === 1 ? "" : "s"}. If you didn't request this, ignore this email.</p>
     </td></tr>
@@ -152,9 +160,10 @@ async function sendEmailLoginCode(input: {
   code: string;
   expiresInMinutes: number;
 }): Promise<void> {
-  const { transporter, from, bcc } = await createTransport();
+  const { transporter, from } = await createTransport();
   const { subject, text, html } = loginCodeEmail(input);
-  await transporter.sendMail({ from, to: input.to, bcc, subject, text, html });
+  // A sign-in code goes to its owner only, so SMTP_BCC is not applied here.
+  await transporter.sendMail({ from, to: input.to, subject, text, html });
 }
 
 // ─── Public entry point ─────────────────────────────────────────────────────
