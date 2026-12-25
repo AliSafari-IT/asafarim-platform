@@ -1,0 +1,25 @@
+# Shared by every app: public addresses, the platform session, analytics
+NODE_ENV
+NEXT_PUBLIC_*
+UMAMI_*
+AUTH_SECRET
+NEXTAUTH_SECRET
+AUTH_URL
+NEXTAUTH_URL
+AUTH_TRUST_HOST
+AUTH_COOKIE_DOMAIN
+HUB_URL
+LOG_LEVEL
+# Admin's internal API: account status, activity
+INTERNAL_API_SECRET
+# TasksAI
+TASKSAI_*
+OPENAI_*
+ANTHROPIC_*
+STRIPE_*
+DO_SPACES_*
+STORAGE_*
+# Creating test projects in Testora and reading their results
+TESTORA_PROVISION_TOKEN
+TESTORA_BUNDLE_READ_TOKEN
+TESTORA_APP_URL

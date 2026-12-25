@@ -16,12 +16,30 @@ on:
     paths:
       - "docker-compose.yml"
       - "docker-compose.prod.yml"
+      - "infra/app-env/**"
+      - "infra/scripts/lib/app-env.sh"
+      - "infra/scripts/app-env.test.mjs"
+      - "infra/scripts/vps-deploy.sh"
+      # A new variable in an isolated app has to be allowed or withheld.
+      - "apps/resumatch/**"
+      - "apps/tasks-ai/**"
+      - "apps/testora/**"
+      - "packages/**"
       - ".github/workflows/compose-validate.yml"
   push:
     branches: [main]
     paths:
       - "docker-compose.yml"
       - "docker-compose.prod.yml"
+      - "infra/app-env/**"
+      - "infra/scripts/lib/app-env.sh"
+      - "infra/scripts/app-env.test.mjs"
+      - "infra/scripts/vps-deploy.sh"
+      # A new variable in an isolated app has to be allowed or withheld.
+      - "apps/resumatch/**"
+      - "apps/tasks-ai/**"
+      - "apps/testora/**"
+      - "packages/**"
       - ".github/workflows/compose-validate.yml"
   workflow_dispatch: {}
 
@@ -40,8 +58,15 @@ jobs:
       # (#735: red on every run since #651). An empty file in this throwaway
       # workspace lets the schema check run. The env_file stays required in
       # the compose file itself, so a VPS without it still fails loudly.
+      # The isolated apps' files are written from it, as in vps-deploy.sh.
       - name: Create an empty .env.production (CI workspace only)
-        run: ": > .env.production"
+        run: |
+          : > .env.production
+          source infra/scripts/lib/app-env.sh
+          write_all_app_envs "$PWD"
 
       - name: Validate docker-compose.prod.yml
         run: docker compose -f docker-compose.prod.yml config -q
+
+      - name: Isolated apps receive only their own variables
+        run: node --test infra/scripts/app-env.test.mjs

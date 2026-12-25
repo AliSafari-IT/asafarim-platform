@@ -66,6 +66,44 @@ describe("an existing session", () => {
     error.mockRestore();
   });
 
+  describe("in an app that can only ask Admin", () => {
+    const answer = (account: unknown) => vi.fn(async (_url: URL) => Response.json({ account }));
+    const withAdmin = async (fetchMock: ReturnType<typeof vi.fn>) => {
+      vi.stubEnv("DATABASE_URL", "");
+      vi.stubEnv("INTERNAL_API_SECRET", "s");
+      vi.stubEnv("NEXT_PUBLIC_ADMIN_URL", "https://admin.test");
+      vi.stubGlobal("fetch", fetchMock);
+      vi.resetModules(); // a fresh answer cache
+      const fresh = (await import("./config")).authConfig;
+      return () => fresh.callbacks!.jwt!({ token: oldCookie() } as never);
+    };
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("takes the live roles, and asks once a minute at most", async () => {
+      const fetchMock = answer({ isActive: true, roles: ["guest"] });
+      const read = await withAdmin(fetchMock);
+      expect(await read()).toMatchObject({ sub: "u1", roles: ["guest"] });
+      await read();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(db.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it("ends when the account is deactivated or deleted", async () => {
+      expect(await (await withAdmin(answer({ isActive: false, roles: ["guest"] })))()).toBeNull();
+      expect(await (await withAdmin(answer(null)))()).toBeNull();
+    });
+
+    it("keeps the session while Admin is down, without waiting on every request", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const fetchMock = vi.fn(async () => { throw new Error("down"); });
+      const read = await withAdmin(fetchMock);
+      expect(await read()).toEqual(oldCookie());
+      expect(await read()).toEqual(oldCookie());
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      log.mockRestore();
+    });
+  });
+
   it("survives a database outage", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     db.user.findUnique.mockRejectedValue(new Error("db down"));

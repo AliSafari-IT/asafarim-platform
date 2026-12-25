@@ -165,6 +165,13 @@ if env_has TESTORA_RUNNER_TOKEN; then
   TESTORA_RUNNER_ENABLED=true
 fi
 
+# Apps with their own database get their own env file, without the platform's
+# database password or another app's secrets (infra/app-env/README.md).
+echo "[deploy $(date -Is)] Writing the env files of the isolated apps..."
+# shellcheck source=lib/app-env.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/app-env.sh"
+write_all_app_envs "${PWD}"
+
 as_root() { if (( EUID == 0 )); then "$@"; else sudo -n "$@"; fi; }
 
 # The runner's host egress filter goes in BEFORE any container starts, and on
