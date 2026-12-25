@@ -1,0 +1,9 @@
+# Installed by infra/scripts/vps-deploy.sh. See disk-guard.sh.
+[Unit]
+Description=Check free disk space and remove old deploy images when it is low
+After=docker.service
+
+[Service]
+Type=oneshot
+# A root-owned copy: root must not run code from the checkout, which the deploy user can write.
+ExecStart=/usr/local/lib/asafarim-disk-guard/disk-guard.sh

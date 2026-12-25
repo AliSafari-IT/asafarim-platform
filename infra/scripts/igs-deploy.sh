@@ -74,6 +74,13 @@ export IGS_IMAGE_TAG="$SHA"
 COMPOSE=(docker compose -p igs -f "${STACK_DIR}/docker-compose.yml" --env-file "$ENV_FILE")
 ensure_edge_net
 
+# Disk space first: check, free old images if it's low, stop if it still isn't enough.
+# shellcheck source=lib/prune-release-images.sh
+source "${LIB}/prune-release-images.sh"
+# shellcheck source=lib/disk-space.sh
+source "${LIB}/disk-space.sh"
+ensure_deploy_space "${DEPLOY_MIN_FREE_GB:-10}" reclaim_docker_space || exit 1
+
 # 2. Images.
 log "Pulling igs-pharma-{web,platform,worker}:${SHA:0:12}..."
 "${COMPOSE[@]}" pull --quiet igs-postgres-tls igs-postgres igs-migrate igs-web igs-platform igs-worker

@@ -1,9 +1,11 @@
+# shellcheck shell=bash
 # Shared by vps-deploy.sh and cleanup-docker.sh — sourced, not executed.
 #
 # Defines prune_superseded_platform_images(), which removes every ASafariM
 # platform image (label com.asafarim.platform=true) except the ones recorded
 # in .deploy/current-release and .deploy/previous-release. Callers must `cd`
-# to the repo root first so those paths resolve.
+# to the repo root first so those paths resolve. An optional argument is one
+# more release (commit SHA) to keep, e.g. the one being deployed.
 #
 # If both marker files are missing (e.g. before this pipeline's first
 # successful deploy), nothing is excluded and every labeled image becomes a
@@ -12,6 +14,7 @@
 prune_superseded_platform_images() {
   local keep_current=""
   local keep_previous=""
+  local keep_extra="${1:-}"
   local ref
   local -a removable=()
 
@@ -24,6 +27,9 @@ prune_superseded_platform_images() {
       continue
     fi
     if [[ -n "$keep_previous" && "$ref" == *"-${keep_previous}" ]]; then
+      continue
+    fi
+    if [[ -n "$keep_extra" && "$ref" == *"-${keep_extra}" ]]; then
       continue
     fi
     removable+=("$ref")

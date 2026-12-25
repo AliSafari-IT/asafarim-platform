@@ -75,6 +75,12 @@ ensure_edge_net
 COMPOSE=(docker compose -p testora-qa -f "${STACK_DIR}/docker-compose.yml" --env-file "$ENV_FILE")
 
 # 3. Images, database, migrations, catalog.
+# Disk space first: check, free old images if it's low, stop if it still isn't enough.
+# shellcheck source=lib/prune-release-images.sh
+source "${LIB}/prune-release-images.sh"
+# shellcheck source=lib/disk-space.sh
+source "${LIB}/disk-space.sh"
+ensure_deploy_space "${DEPLOY_MIN_FREE_GB:-10}" reclaim_docker_space || fatal "not enough disk space."
 log "Pulling testora-${SHA:0:12} and testora-migrator-${SHA:0:12}..."
 "${COMPOSE[@]}" pull --quiet || fatal "the pull failed (docker login ghcr.io?). Nothing was changed."
 log "Starting testora-qa-postgres..."

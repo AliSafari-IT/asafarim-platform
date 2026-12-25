@@ -921,9 +921,12 @@ function fakeHost({ dockerScript = "", allow = "192.0.2.10/32" } = {}) {
   );
   writeFileSync(
     path.join(bin, "docker"),
-    `#!/bin/sh\necho "docker $*" >>"${calls}"\n${dockerScript}\nexit 0\n`
+    `#!/bin/sh\necho "docker $*" >>"${calls}"\n[ "$1" = info ] && { echo /; exit 0; }\n${dockerScript}\nexit 0\n`
   );
-  for (const tool of ["age", "docker"]) chmodSync(path.join(bin, tool), 0o755);
+  // Plenty of space for lib/disk-space.sh, whatever this machine has.
+  writeFileSync(path.join(bin, "df"), "#!/bin/sh\necho Avail\necho 50G\n");
+  for (const tool of ["age", "docker", "df"])
+    chmodSync(path.join(bin, tool), 0o755);
   const run = (script, args, env = {}) =>
     spawnSync("bash", [script, ...args], {
       encoding: "utf8",

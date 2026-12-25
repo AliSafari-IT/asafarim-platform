@@ -41,11 +41,80 @@ if [[ -n "${IMAGE_TAG:-}" ]]; then
     echo "FATAL: image commit ${IMAGE_TAG} is not present in the repository." >&2
     exit 1
   fi
-  git reset --hard "${IMAGE_TAG}"
 else
-  git reset --hard "origin/${BRANCH}"
-  IMAGE_TAG="$(git rev-parse HEAD)"
+  IMAGE_TAG="$(git rev-parse "origin/${BRANCH}")"
 fi
+
+# Failure notice for the deploy gates below. The message is fixed text from
+# this script (no quotes or backslashes), so it needs no JSON escaping.
+notify_discord() {
+  local webhook=""
+  webhook="$(grep -E '^WEBHOOK_SECRET_DISCORD=' .env.production | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")" || true
+  if [[ -n "${webhook}" && "${webhook}" == https://discord.com/api/webhooks/* ]]; then
+    curl -sS --max-time 15 -X POST -H "Content-Type: application/json" \
+      -d '{"content":"'"$1"'"}' "${webhook}" >/dev/null || echo "Webhook notification failed (non-fatal)." >&2
+  fi
+}
+
+# Disk space comes first: before the checkout, the decrypted env or any image
+# changes, because writing those on a full disk can leave them cut off. The
+# checkout is still the previous release here, so read the helpers from the
+# commit being deployed.
+#
+# Always remove what failed or cancelled deploys left behind (everything except
+# the live, the previous and this release), then check. If that isn't enough,
+# free more; if it still isn't, stop with the running release untouched.
+for lib in prune-release-images disk-space; do
+  lib_source="$(git show "${IMAGE_TAG}:infra/scripts/lib/${lib}.sh")"
+  eval "$lib_source"
+done
+unset lib_source
+MIN_PULL_FREE_GB="${DEPLOY_MIN_FREE_GB:-20}"
+reclaim_platform_space() {
+  prune_superseded_platform_images "${IMAGE_TAG}"
+  prune_old_igs_images
+  prune_old_build_cache
+}
+DEPLOY_DOCKER_CONFIG=""
+
+# Runs on every exit, including a cancelled GitHub run (its SSH session closes,
+# so this script gets HUP, TERM or PIPE). A failed deploy has already pulled up
+# to 20 images. Keep this release's images for a retry only while there is
+# enough space; the live and previous releases always stay.
+cleanup_on_exit() {
+  local exit_code=$?
+  trap '' HUP INT TERM PIPE
+  stop_guarded_command
+  rm -f -- .env.production.tmp
+  if [[ -n "${DEPLOY_DOCKER_CONFIG}" && -d "${DEPLOY_DOCKER_CONFIG}" ]]; then
+    rm -f -- "${DEPLOY_DOCKER_CONFIG}/config.json"
+    rmdir -- "${DEPLOY_DOCKER_CONFIG}" 2>/dev/null || true
+  fi
+  if (( exit_code != 0 )); then
+    # The output may be gone after a cancelled run; that must not stop the clean-up.
+    echo "[deploy $(date -Is)] Deploy did not finish — removing leftover images and build cache..." 2>/dev/null || true
+    prune_superseded_platform_images "${IMAGE_TAG}"
+    prune_old_build_cache
+    if (( $(disk_available_gb) < MIN_PULL_FREE_GB )); then
+      prune_superseded_platform_images
+    fi
+  fi
+  exit "${exit_code}"
+}
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 141' PIPE
+trap cleanup_on_exit EXIT
+
+echo "[deploy $(date -Is)] Checking disk space..."
+prune_superseded_platform_images "${IMAGE_TAG}"
+if ! ensure_deploy_space "${MIN_PULL_FREE_GB}" reclaim_platform_space; then
+  notify_discord "❌ ASafariM deploy ${IMAGE_TAG:0:12} stopped: not enough disk space on the VPS, even after cleaning up. The running release is unchanged."
+  exit 1
+fi
+
+git reset --hard "${IMAGE_TAG}"
 export IMAGE_TAG
 export IMAGE_REPOSITORY="${IMAGE_REPOSITORY:-ghcr.io/alisafari-it/asafarim-platform}"
 
@@ -54,8 +123,10 @@ if [[ ! -f .age/key.txt ]]; then
   echo "FATAL: .age/key.txt missing on server. Provision it once (chmod 600)." >&2
   exit 1
 fi
-age -d -i .age/key.txt .env.production.age > .env.production
-chmod 600 .env.production
+# Written next to it and moved into place, so a failed write never leaves a
+# cut-off .env.production behind.
+(umask 077 && age -d -i .age/key.txt .env.production.age > .env.production.tmp)
+mv -f .env.production.tmp .env.production
 
 echo "[deploy $(date -Is)] Validating required environment variables..."
 # TIMELINEAI_GUEST_IP_HASH_KEY is listed here because a blank value does not
@@ -128,31 +199,6 @@ fi
 # Use the workflow's short-lived GITHUB_TOKEN without persisting it in the
 # deploy user's normal Docker configuration. Manual deploys can instead rely
 # on an existing `docker login ghcr.io` session on the VPS.
-DEPLOY_DOCKER_CONFIG=""
-
-# Runs on every exit, success or failure — a deploy that fails partway
-# through (bad migration, invalid Caddyfile) has already pulled up to 20
-# fresh images before it aborts. Without this, a repeatedly-failing deploy
-# re-pulls and accumulates disk usage on every retry with nothing reclaiming
-# it in between, which is the same chronic disk-exhaustion failure mode this
-# script was rewritten to avoid — just moved from the build step to the pull
-# step. `docker image prune -f` (no `-a`) only removes dangling/untagged
-# layers, never the tagged current/previous release images a retry needs.
-cleanup_on_exit() {
-  local exit_code=$?
-  if [[ -n "${DEPLOY_DOCKER_CONFIG}" && -d "${DEPLOY_DOCKER_CONFIG}" ]]; then
-    rm -f -- "${DEPLOY_DOCKER_CONFIG}/config.json"
-    rmdir -- "${DEPLOY_DOCKER_CONFIG}" 2>/dev/null || true
-  fi
-  if (( exit_code != 0 )); then
-    echo "[deploy $(date -Is)] Deploy exited with an error — pruning dangling images and build cache..."
-    docker image prune -f >/dev/null 2>&1 || true
-    docker builder prune -f --filter until=24h >/dev/null 2>&1 || true
-  fi
-  exit "${exit_code}"
-}
-trap cleanup_on_exit EXIT
-
 if [[ -n "${GHCR_TOKEN:-}" ]]; then
   if [[ -z "${GHCR_USERNAME:-}" ]]; then
     echo "FATAL: GHCR_TOKEN was provided without GHCR_USERNAME." >&2
@@ -176,25 +222,6 @@ if [[ "${TESTORA_RUNNER_ENABLED}" == true ]]; then
   RELEASE_SERVICES+=(testora-runner)
 fi
 
-# Failure notice for the deploy gates below. The message is fixed text from
-# this script (no quotes or backslashes), so it needs no JSON escaping.
-notify_discord() {
-  local webhook=""
-  webhook="$(grep -E '^WEBHOOK_SECRET_DISCORD=' .env.production | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")" || true
-  if [[ -n "${webhook}" && "${webhook}" == https://discord.com/api/webhooks/* ]]; then
-    curl -sS -X POST -H "Content-Type: application/json" \
-      -d '{"content":"'"$1"'"}' "${webhook}" >/dev/null || echo "Webhook notification failed (non-fatal)." >&2
-  fi
-}
-
-available_gb() {
-  local docker_root
-  docker_root="$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)"
-  df -BG --output=avail "$docker_root" 2>/dev/null | tail -n1 | tr -dc '0-9' || true
-}
-
-# shellcheck source=lib/prune-release-images.sh
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/prune-release-images.sh"
 # shellcheck source=lib/verify-caddy.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/verify-caddy.sh"
 # shellcheck source=lib/edge.sh
@@ -217,21 +244,17 @@ if (( ${#LEGACY_IMAGES[@]} > 0 )); then
   docker image rm "${LEGACY_IMAGES[@]}" >/dev/null 2>&1 || true
 fi
 
-MIN_PULL_FREE_GB="${DEPLOY_MIN_FREE_GB:-20}"
-AVAIL_GB="$(available_gb)"; AVAIL_GB="${AVAIL_GB:-0}"
-if (( AVAIL_GB < MIN_PULL_FREE_GB )); then
-  echo "[deploy $(date -Is)] Only ${AVAIL_GB}GB free; pruning platform images except the current and previous releases..."
-  prune_superseded_platform_images
-  AVAIL_GB="$(available_gb)"; AVAIL_GB="${AVAIL_GB:-0}"
-fi
-if (( AVAIL_GB < MIN_PULL_FREE_GB )); then
-  echo "FATAL: only ${AVAIL_GB}GB free; ${MIN_PULL_FREE_GB}GB is required for a safe image pull." >&2
-  echo "No volumes were removed. Inspect Docker images, backups, and /var/lib/containerd before retrying." >&2
+# Check again right before the pull: another stack may have used the space since.
+if ! ensure_deploy_space "${MIN_PULL_FREE_GB}" reclaim_platform_space; then
+  notify_discord "❌ ASafariM deploy ${IMAGE_TAG:0:12} stopped: not enough disk space on the VPS, even after cleaning up. The running release is unchanged."
   exit 1
 fi
 
-echo "[deploy $(date -Is)] Pulling ${#RELEASE_SERVICES[@]} service images for ${IMAGE_TAG} (${AVAIL_GB}GB free)..."
-"${COMPOSE[@]}" pull "${RELEASE_SERVICES[@]}"
+echo "[deploy $(date -Is)] Pulling ${#RELEASE_SERVICES[@]} service images for ${IMAGE_TAG} ($(disk_available_gb)GB free)..."
+if ! run_with_disk_floor "${DEPLOY_DISK_FLOOR_GB:-5}" "${COMPOSE[@]}" pull "${RELEASE_SERVICES[@]}"; then
+  notify_discord "❌ ASafariM deploy ${IMAGE_TAG:0:12} stopped while downloading images. The running release is unchanged. See the deploy log."
+  exit 1
+fi
 
 mapfile -t STALE_REPLACEMENT_CONTAINERS < <(
   docker ps -a \
@@ -423,6 +446,20 @@ printf '%s\n' "${IMAGE_TAG}" > .deploy/current-release
 
 echo "[deploy $(date -Is)] Retaining only the current and previous platform image sets..."
 prune_superseded_platform_images
+FREE_GB="$(disk_available_gb)"
+echo "[deploy $(date -Is)] ${FREE_GB}GB free after clean-up."
+if (( FREE_GB < MIN_PULL_FREE_GB )); then
+  notify_discord "⚠️ VPS disk: only ${FREE_GB}GB free after the deploy of ${IMAGE_TAG:0:12}. The next deploy needs ${MIN_PULL_FREE_GB}GB."
+fi
+
+# Daily check between deploys, for every stack on this server.
+as_root install -d -m 0755 /usr/local/lib/asafarim-disk-guard/lib
+as_root install -m 0755 infra/scripts/disk-guard.sh /usr/local/lib/asafarim-disk-guard/disk-guard.sh
+as_root install -m 0644 infra/scripts/lib/disk-space.sh infra/scripts/lib/prune-release-images.sh /usr/local/lib/asafarim-disk-guard/lib/
+as_root install -m 0644 infra/scripts/disk-guard.service /etc/systemd/system/disk-guard.service
+as_root install -m 0644 infra/scripts/disk-guard.timer /etc/systemd/system/disk-guard.timer
+as_root systemctl daemon-reload
+as_root systemctl enable --quiet --now disk-guard.timer || echo "WARNING: could not enable disk-guard.timer." >&2
 
 echo "[deploy $(date -Is)] Sending deployment notification..."
 DISCORD_WEBHOOK=""
@@ -431,7 +468,7 @@ if [[ -f ".env.production" ]]; then
 fi
 if [[ -n "${DISCORD_WEBHOOK}" && "${DISCORD_WEBHOOK}" == https://discord.com/api/webhooks/* ]]; then
   HOSTNAME="${HOSTNAME:-$(hostname)}"
-  curl -sS -X POST -H "Content-Type: application/json" \
+  curl -sS --max-time 15 -X POST -H "Content-Type: application/json" \
     -d '{"content":"✅ ASafariM Platform deployed successfully on '"${HOSTNAME}"'."}' \
     "${DISCORD_WEBHOOK}" || echo "Webhook notification failed (non-fatal)." >&2
 else
