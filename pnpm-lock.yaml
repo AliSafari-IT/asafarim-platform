@@ -1275,6 +1275,9 @@ importers:
       '@asafarim/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@asafarim/gdpr-be':
+        specifier: file:../../vendor/asafarim-gdpr-be-0.1.0.tgz
+        version: file:vendor/asafarim-gdpr-be-0.1.0.tgz(react@19.3.0)
       '@asafarim/shared-i18n':
         specifier: workspace:*
         version: link:../../packages/shared-i18n
@@ -1952,6 +1955,17 @@ packages:
     resolution: {integrity: sha512-J0LkAA+QYp2nd9txLWea/HnQbjusS+MaGcG45Q3EmbQFRNK0IS9yzJ185+DfReKH8Tnnc8eFTZw/zzqNkjXBWw==}
     engines: {node: '>=20.0.0'}
     hasBin: true
+
+  '@asafarim/gdpr-be@file:vendor/asafarim-gdpr-be-0.1.0.tgz':
+    resolution: {integrity: sha512-4LSeIlk1poKqiwywD2/VhSD0rZXkXxAPEvzQEEOh2BYTwrBGTrFQW9NIbbrT5Ilpx8ZHeauWmbXynXLvg7zvOQ==, tarball: file:vendor/asafarim-gdpr-be-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=20'}
+    hasBin: true
+    peerDependencies:
+      react: '>=18'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@asafarim/smtp@file:vendor/asafarim-smtp-0.1.0.tgz':
     resolution: {integrity: sha512-Etf4MXzDS4wKd95Qu9GnibGAc5nB6z7dsqCnrb7XlgbnYeATWm3SlN1UxX2dzcP97tpVHdHzmGvJ06xpvBwXVw==, tarball: file:vendor/asafarim-smtp-0.1.0.tgz}
@@ -8829,6 +8843,10 @@ snapshots:
       age-encryption: 0.3.0
       chalk: 5.6.2
       commander: 12.1.0
+
+  '@asafarim/gdpr-be@file:vendor/asafarim-gdpr-be-0.1.0.tgz(react@19.3.0)':
+    optionalDependencies:
+      react: 19.3.0
 
   '@asafarim/smtp@file:vendor/asafarim-smtp-0.1.0.tgz': {}
 

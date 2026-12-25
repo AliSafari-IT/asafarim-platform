@@ -27,7 +27,11 @@ import { person } from "../content/profile";
 import { site } from "../content/site";
 import { footerNavItems, primaryNavItems } from "../lib/nav";
 import { hasListedTools } from "../lib/tools/catalogue";
-import { UmamiScript } from "@asafarim/ui/analytics";
+import { umamiConfig } from "@asafarim/ui/analytics";
+import { consentConfig } from "@asafarim/gdpr-be/consent";
+import { CookieSettingsButton, GdprConsent } from "@asafarim/gdpr-be/react";
+import { gdpr, legalLanguage } from "../content/gdpr";
+import { ConsentedAnalytics } from "../components/ConsentedAnalytics";
 import "@asafarim/ui/styles.css";
 import "@asafarim/country-language-selector/styles.css";
 import { portfolioFontVars } from "./_portfolio/fonts";
@@ -62,6 +66,9 @@ export const metadata: Metadata = {
   },
 };
 
+/** Only what the banner needs: the full config also describes our security measures. */
+const consent = consentConfig(gdpr);
+
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -92,11 +99,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
-        <UmamiScript app="web" />
       </head>
       <body data-app="web" className={portfolioFontVars}>
         <I18nProvider initialLocale={initialLocale}>
         <ThemeProvider defaultTheme="light">
+        <GdprConsent config={consent} language={legalLanguage(initialLocale)}>
+        <ConsentedAnalytics umami={umamiConfig("web")} />
         <AppShell
           product="Digital"
           brand={
@@ -163,6 +171,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               {footerNavItems(t, { showTools: hasListedTools() }).map((item) => (
                 <a key={item.href} href={item.href}>{item.label}</a>
               ))}
+              <CookieSettingsButton className="web-footer-button">{t("web.nav.cookieSettings")}</CookieSettingsButton>
               <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
               <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a>
             </nav>
@@ -170,6 +179,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           {children}
         </AppShell>
+        </GdprConsent>
         </ThemeProvider>
         </I18nProvider>
       </body>

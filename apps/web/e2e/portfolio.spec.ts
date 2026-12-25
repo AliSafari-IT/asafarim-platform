@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { refuseCookies } from "./refuse-cookies";
 
 const PAGES = [
   "/",
@@ -22,7 +23,8 @@ const PAGES = [
   "/contact",
 ];
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context, baseURL }) => {
+  await refuseCookies(context, baseURL!);
   await page.route("https://analytics.asafarim.site/**", (route) => route.abort());
 });
 

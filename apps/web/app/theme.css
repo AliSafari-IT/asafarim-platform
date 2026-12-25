@@ -81,3 +81,54 @@ body[data-app="web"] {
   flex-wrap: wrap;
   gap: 0.35rem 1.1rem;
 }
+
+/* The cookie settings must be a button, but it sits between links. */
+.web-footer-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+.web-footer-button:hover {
+  text-decoration: underline;
+}
+
+/* Privacy notice and cookie policy (components/LegalDocument.tsx). */
+.web-legal {
+  max-width: 46rem;
+  margin-top: var(--space-5);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.web-legal h2 {
+  margin-top: 2.2rem;
+}
+.web-legal h3 {
+  margin-top: 1.6rem;
+}
+.web-legal dt {
+  margin-top: 0.7rem;
+  font-weight: 600;
+}
+.web-legal dd {
+  margin: 0;
+}
+.web-legal table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.web-legal th,
+.web-legal td {
+  padding: 0.5rem 0.6rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+@media (min-width: 40rem) {
+  .web-legal table {
+    overflow-wrap: break-word;
+  }
+}

@@ -29,6 +29,7 @@ export function footerNavItems(t: Translate, { showTools }: { showTools: boolean
     { label: t("portal.nav.studio"), href: "/studio" },
     ...(showTools ? [{ label: t("web.nav.tools"), href: "/tools" }] : []),
     { label: t("portal.footer.privacy"), href: "/privacy" },
+    { label: t("web.nav.cookies"), href: "/cookies" },
     { label: t("portal.footer.terms"), href: "/terms" },
   ];
 }
