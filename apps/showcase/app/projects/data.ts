@@ -332,17 +332,17 @@ const ENTRIES: ProjectEntry[] = [
     slug: "rffm",
     title: "RFFM",
     summary:
-      "River Flow & Flood Modelling: set up scenarios on a map, run the WetSpa hydrological model, and read depth and extent maps and hydrographs at gauges.",
-    tags: ["Hydrology", "Maps", "Simulation"],
+      "River Flow & Flood Modelling: a research platform in development. Run and calibrate the WetSpa-based prototype on your own computer and explore the results in the browser.",
+    tags: ["Hydrology", "Calibration", "Simulation"],
     status: "beta",
     glyph: "RF",
     externalUrl: "https://rffm.cloud",
-    stack: ["React", "TypeScript", "MapLibre GL", "WetSpa"],
+    stack: ["Python", "PEST++", "React", "TypeScript"],
     dependsOn: [],
     standalone: true,
     highlights: [
-      "Puts the WetSpa river model from my research years on the web.",
-      "Scenarios, model runs and flood maps in one place.",
+      "Continues the WetSpa river model from my research years as installable software.",
+      "Calibrates with built-in search methods or PEST++. Maps, scenarios and flood extents are planned.",
     ],
   },
   {
