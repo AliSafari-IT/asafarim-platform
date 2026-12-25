@@ -53,12 +53,15 @@ on:
 
 concurrency:
   group: vps-deploy
-  # main is linear: a newer revision already contains every earlier commit, so
-  # do not spend another full build deploying an obsolete revision. The VPS
-  # script also holds an exclusive lock, which prevents overlapping remote
-  # deploys if a canceled SSH process takes time to exit. A canceled run never
-  # becomes the plan job's base, so the next run rebuilds what it changed.
-  cancel-in-progress: true
+  # A running deploy always finishes; a newer push waits for it. Cancelling
+  # one halfway left its images on the VPS and could stop it mid-rollout.
+  # GitHub keeps one waiting run per group and replaces it when a newer push
+  # arrives. That loses nothing: main is linear, so the newest revision already
+  # contains the replaced one, and a replaced run never becomes the plan job's
+  # base, so the next run rebuilds what it changed. For an urgent fix, cancel
+  # the running deploy by hand in the Actions tab; the VPS script cleans up and
+  # its exclusive lock keeps the next deploy from overlapping it.
+  cancel-in-progress: false
 
 permissions:
   contents: read
