@@ -20,7 +20,14 @@ export function hasRole(
   session: Session | null,
   role: string | string[]
 ): boolean {
-  const userRoles = session?.user?.roles ?? [];
+  return rolesInclude(session?.user?.roles ?? [], role);
+}
+
+/** `hasRole` for a bare list of role names. Superadmin always passes. */
+export function rolesInclude(
+  userRoles: readonly string[],
+  role: string | string[]
+): boolean {
   if (userRoles.includes(ROLES.SUPERADMIN)) return true;
 
   const wanted = Array.isArray(role) ? role : [role];

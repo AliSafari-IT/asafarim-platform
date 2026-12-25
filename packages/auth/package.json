@@ -11,6 +11,7 @@
     "./types": "./src/types.ts",
     "./mailer": "./src/mailer.ts",
     "./roles": "./src/roles.ts",
+    "./account-status": "./src/account-status.ts",
     "./apps": "./src/apps.ts",
     "./callback-url": "./src/callback-url.ts",
     "./legal": "./src/legal.ts",

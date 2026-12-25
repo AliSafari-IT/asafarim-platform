@@ -1,4 +1,5 @@
-import { isAdmin } from "@asafarim/auth/roles";
+import { hasCurrentRole, type AccountStatusLookup } from "@asafarim/auth/account-status";
+import { ROLES } from "@asafarim/auth/roles";
 import type { EmailActor } from "@asafarim/email-templates/server";
 import type { Session } from "next-auth";
 
@@ -7,11 +8,21 @@ export const EMAIL_ADMIN_API_BASE = "/api/admin/emails";
 
 /**
  * Who may edit ResuMatch's e-mails: platform admins (and superadmins), by
- * the roles on their Hub session. A deactivated account is refused even
- * while its JWT is still valid, as at the workspace boundary.
+ * the account's current roles and active status, not the ones frozen into
+ * the Hub session at sign-in. A demoted or deactivated admin loses access
+ * within the lookup's cache TTL. If the platform can't say (Admin's API is
+ * down or misconfigured), access is refused.
  */
-export function emailAdminActor(session: Session | null): EmailActor | null {
-  const id = session?.user?.id;
-  if (!id || session.user.isActive === false || !isAdmin(session)) return null;
-  return { type: "platform_user", id };
+export async function emailAdminActor(
+  session: Session | null,
+  lookup: AccountStatusLookup,
+): Promise<EmailActor | null> {
+  const allowed = await hasCurrentRole(session, ROLES.ADMIN, lookup, {
+    onError: (error) =>
+      console.warn(
+        "[resumatch] could not confirm e-mail admin access, refusing:",
+        error instanceof Error ? error.message : error,
+      ),
+  });
+  return allowed && session?.user?.id ? { type: "platform_user", id: session.user.id } : null;
 }
