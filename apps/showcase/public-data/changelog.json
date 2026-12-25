@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Web: remove the newsletter form and the PDF guide email",
+    "sha": "a974bac0",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a974bac0"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Web: screen bots out of the newsletter form",
     "sha": "de892804",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/de892804"
@@ -112,11 +118,5 @@
     "title": "Testora: switch testora.cloud to app-auth (1.6.0)",
     "sha": "20042a7d",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/20042a7d"
-  },
-  {
-    "date": "2026-12-06",
-    "title": "Testora: QA strip on qa.testora.cloud linking to testora.cloud (1.5.0)",
-    "sha": "361e4387",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/361e4387"
   }
 ]
