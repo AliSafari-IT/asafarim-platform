@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Web: confirm newsletter signups by email and rate limit them",
+    "sha": "a4c2e073",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a4c2e073"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Resumatch: staff-editable welcome e-mail via @asafarim/email-templates",
     "sha": "a59d4212",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a59d4212"
@@ -112,11 +118,5 @@
     "title": "Analytics: count every app on our own Umami at analytics.asafarim.site",
     "sha": "ec9de272",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ec9de272"
-  },
-  {
-    "date": "2026-11-28",
-    "title": "Analytics: one shared Umami script for every app, now in ResuMatch and Tasks AI too",
-    "sha": "0a89e286",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/0a89e286"
   }
 ]

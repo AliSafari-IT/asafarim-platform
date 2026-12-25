@@ -126,10 +126,10 @@
       "kind": "package",
       "folder": "packages/db",
       "description": "Shared PostgreSQL/Prisma database package for the ASafariM Platform",
-      "sha": "42e954e7",
+      "sha": "a4c2e073",
       "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 65,
+      "commits": 66,
       "dependents": 10
     },
     {
@@ -313,10 +313,10 @@
       "kind": "app",
       "folder": "apps/web",
       "description": "Public ASafariM Digital website (asafarim.com)",
-      "sha": "08a26e5e",
-      "date": "2026-12-24",
+      "sha": "a4c2e073",
+      "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 100,
+      "commits": 101,
       "dependents": 0
     },
     {
