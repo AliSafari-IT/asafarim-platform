@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { createCallbackUrlNormalizer } from "@asafarim/auth/callback-url";
+import { SIGN_IN_ERROR_CODES } from "@asafarim/auth/sign-in-errors";
 import {
   Alert,
   Button,
@@ -47,7 +48,11 @@ function SignInForm({
 
     if (result?.error) {
       setError(
-        "That username/email and password combination was not accepted."
+        result.code === SIGN_IN_ERROR_CODES.TOO_MANY_ATTEMPTS
+          ? "Too many failed attempts. Try again in 15 minutes."
+          : result.code === SIGN_IN_ERROR_CODES.EMAIL_UNVERIFIED
+            ? "Sign in on the Hub once to confirm your email address, then try again."
+            : "That username/email and password combination was not accepted."
       );
       onStateChange("error");
       return;
