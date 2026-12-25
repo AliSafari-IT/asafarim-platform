@@ -1,30 +1,17 @@
 import type { Metadata } from "next";
-import { Alert, Card, PageHeader } from "@asafarim/ui";
-import { legalDisclaimer, privacySections } from "../../content/legal";
+import { cookies } from "next/headers";
+import { privacyNotice } from "@asafarim/gdpr-be/documents";
+import { resolveLocaleFromCookie } from "@asafarim/shared-i18n/server";
+import { LegalDocument } from "../../components/LegalDocument";
+import { gdpr, legalLanguage } from "../../content/gdpr";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description:
-    "How ASafariM Digital and the ASafariM Platform handle personal data, cookies, and contact messages.",
+  description: "How ASafariM Digital and the ASafariM Platform handle personal data, and your rights under the GDPR.",
   alternates: { canonical: "/privacy" },
 };
 
-export default function PrivacyPage() {
-  return (
-    <>
-      <PageHeader
-        kicker="Legal"
-        title="Privacy Policy"
-        description="How the studio and the platform handle your data."
-      />
-      <Alert tone="info">{legalDisclaimer}</Alert>
-      <div style={{ display: "grid", gap: "var(--space-4)", maxWidth: "46rem" }}>
-        {privacySections.map((section) => (
-          <Card key={section.title} title={section.title}>
-            {section.body}
-          </Card>
-        ))}
-      </div>
-    </>
-  );
+export default async function Page() {
+  const locale = resolveLocaleFromCookie((await cookies()).toString());
+  return <LegalDocument document={privacyNotice(gdpr, legalLanguage(locale))} />;
 }

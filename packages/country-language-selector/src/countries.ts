@@ -7,10 +7,22 @@ export type CountryDefinition = {
   name: string; // English name
   nativeName: string; // common native label
   flag: string; // emoji flag (fallback)
-  flagUrl: string; // flag image URL
+  flagUrl: string; // flag image, embedded: a flag from another site would send that site every visitor's IP address
   /** Languages offered in this country, ordered by preference. */
   languages: Locale[];
 };
+
+/** A three-stripe flag as a data URL. */
+function stripes(colours: [string, string, string], direction: "horizontal" | "vertical"): string {
+  const bars = colours
+    .map((colour, i) =>
+      direction === "horizontal"
+        ? `<path fill="${colour}" d="M0 ${i * 9}h40v9H0z"/>`
+        : `<path fill="${colour}" d="M${i * 13.34} 0h13.34v27H${i * 13.34}z"/>`,
+    )
+    .join("");
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 27">${bars}</svg>`)}`;
+}
 
 /** Benelux country → supported locales. English is always available. */
 export const BENELUX_COUNTRIES: Record<CountryCode, CountryDefinition> = {
@@ -19,7 +31,7 @@ export const BENELUX_COUNTRIES: Record<CountryCode, CountryDefinition> = {
     name: "Netherlands",
     nativeName: "Nederland",
     flag: "🇳🇱",
-    flagUrl: "https://flagcdn.com/w40/nl.png",
+    flagUrl: stripes(["#ae1c28", "#ffffff", "#21468b"], "horizontal"),
     languages: ["nl-NL", "en"],
   },
   BE: {
@@ -27,7 +39,7 @@ export const BENELUX_COUNTRIES: Record<CountryCode, CountryDefinition> = {
     name: "Belgium",
     nativeName: "België / Belgique / Belgien",
     flag: "🇧🇪",
-    flagUrl: "https://flagcdn.com/w40/be.png",
+    flagUrl: stripes(["#000000", "#fdda25", "#ef3340"], "vertical"),
     languages: ["nl-BE", "fr-BE", "de-BE", "en"],
   },
   LU: {
@@ -35,7 +47,7 @@ export const BENELUX_COUNTRIES: Record<CountryCode, CountryDefinition> = {
     name: "Luxembourg",
     nativeName: "Luxembourg / Luxemburg",
     flag: "🇱🇺",
-    flagUrl: "https://flagcdn.com/w40/lu.png",
+    flagUrl: stripes(["#ef3340", "#ffffff", "#00a3e0"], "horizontal"),
     languages: ["lb-LU", "fr-LU", "de-LU", "en"],
   },
 };

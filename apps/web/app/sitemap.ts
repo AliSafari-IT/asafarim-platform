@@ -22,6 +22,7 @@ const routes = [
   "/studio/services",
   "/contact",
   "/privacy",
+  "/cookies",
   "/terms",
 ];
 

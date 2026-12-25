@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
+import { refuseCookies } from "./refuse-cookies";
 
 /**
  * AI Workbench launch gate (#684), fixture mode, no provider keys.
@@ -40,7 +41,8 @@ const TOOLS = [
   },
 ] as const;
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context, baseURL }) => {
+  await refuseCookies(context, baseURL!);
   // Analytics unavailable in every test: the tools must not depend on it.
   await page.route("https://analytics.asafarim.site/**", (route) => route.abort());
 });

@@ -78,7 +78,7 @@ describe("centralized instrumentation", () => {
   const files = ["app", "components", "lib"].flatMap((dir) => walk(path.join(root, dir)));
 
   it("only lib/tools/analytics.ts talks to Umami (the layout only loads its script)", () => {
-    const allowed = [path.join("lib", "tools", "analytics.ts"), path.join("app", "layout.tsx")];
+    const allowed = [path.join("components", "ConsentedAnalytics.tsx"), path.join("lib", "tools", "analytics.ts"), path.join("app", "layout.tsx")];
     const offenders = files.filter((f) => !allowed.some((a) => f.endsWith(a)) && !/\.test\.tsx?$/.test(f) && /\bumami\b/.test(fs.readFileSync(f, "utf8")));
     expect(offenders.map((f) => path.relative(root, f))).toEqual([]);
   });

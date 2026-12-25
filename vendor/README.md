@@ -30,3 +30,7 @@ commit `e07534fd4f9ca728707250e97d3598d044c04e84` (the merge of PR #512)
 vendors). The staff-editable automatic e-mails of ResuMatch (`apps/resumatch/lib/systemEmail`, edited at
 `/admin/emails`) and Testora (`apps/testora/src/lib/system-email`, edited at `/settings/emails`).
 Same rule: a pre-release artifact, replaced by the registry version when it exists.
+
+`asafarim-gdpr-be-0.1.0.tgz` is `pnpm pack` of AliSafari-IT/asafarim-gdpr-be at commit `6c9be5190f1aeeae8e2f822438a2a53de6c4c3ec`
+(sha256 `b479f563321be316bcda2173466b33dcbb980846309f76000c6a7832efe29455`). The privacy notice, cookie policy and cookie consent of
+`apps/web` (`content/gdpr.ts`). Same rule: a pre-release artifact, replaced by the registry version when it exists.
