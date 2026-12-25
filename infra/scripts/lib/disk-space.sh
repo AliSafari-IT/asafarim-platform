@@ -12,11 +12,19 @@
 # Nothing here ever removes a volume, a container or a log. Docker also refuses
 # to remove an image that any container, running or stopped, still uses.
 
+# Asked once per script: a slow Docker must not make a running pull look out of space.
+DISK_DOCKER_ROOT=""
+disk_find_docker_root() {
+  [[ -z "$DISK_DOCKER_ROOT" ]] || return 0
+  DISK_DOCKER_ROOT="$(timeout 20 docker info -f '{{.DockerRootDir}}' 2>/dev/null)" || DISK_DOCKER_ROOT=""
+  [[ -d "$DISK_DOCKER_ROOT" ]] || DISK_DOCKER_ROOT=""
+}
+
 disk_available_gb() {
-  local docker_root avail
-  docker_root="$(timeout 10 docker info -f '{{.DockerRootDir}}' 2>/dev/null)" || docker_root=""
-  [[ -d "$docker_root" ]] || docker_root=/
-  avail="$(df -BG --output=avail "$docker_root" 2>/dev/null | tail -n1 | tr -dc '0-9')" || avail=""
+  local avail
+  disk_find_docker_root
+  if [[ -z "$DISK_DOCKER_ROOT" ]]; then printf 0; return 0; fi
+  avail="$(df -BG --output=avail "$DISK_DOCKER_ROOT" 2>/dev/null | tail -n1 | tr -dc '0-9')" || avail=""
   printf '%s' "${avail:-0}"
 }
 
@@ -50,6 +58,7 @@ reclaim_docker_space() {
 
 ensure_deploy_space() {
   local min="$1" reclaim="$2" avail
+  disk_find_docker_root
   avail="$(disk_available_gb)"
   echo "[disk] ${avail}GB free, ${min}GB needed."
   if (( avail < min )); then
@@ -65,24 +74,37 @@ ensure_deploy_space() {
 }
 
 DISK_GUARDED_PID=""
+# Stops the guarded command and its direct children (`docker` runs Compose as a child).
+stop_guarded_command() {
+  local children
+  [[ -n "$DISK_GUARDED_PID" ]] || return 0
+  children="$(pgrep -P "$DISK_GUARDED_PID" 2>/dev/null)" || children=""
+  # shellcheck disable=SC2086 # one PID per word
+  kill "$DISK_GUARDED_PID" $children 2>/dev/null || true
+  wait "$DISK_GUARDED_PID" 2>/dev/null || true
+  DISK_GUARDED_PID=""
+}
 run_with_disk_floor() {
   local floor="$1" rc=0 low=false avail ticks=0
   shift
+  disk_find_docker_root
   "$@" &
   DISK_GUARDED_PID=$!
   while kill -0 "$DISK_GUARDED_PID" 2>/dev/null; do
     avail="$(disk_available_gb)"
     if (( avail < floor )); then
       low=true
-      kill "$DISK_GUARDED_PID" 2>/dev/null || true
+      stop_guarded_command
       break
     fi
     # The heartbeat also makes a cancelled deploy notice that its SSH session is gone.
     if (( ++ticks % 6 == 0 )); then echo "[disk] ${avail}GB free, still working..."; fi
     sleep "${DISK_POLL_SECONDS:-5}"
   done
-  wait "$DISK_GUARDED_PID" || rc=$?
-  DISK_GUARDED_PID=""
+  if [[ -n "$DISK_GUARDED_PID" ]]; then
+    wait "$DISK_GUARDED_PID" || rc=$?
+    DISK_GUARDED_PID=""
+  fi
   if [[ "$low" == true ]]; then
     echo "FATAL: stopped at ${avail}GB free (floor ${floor}GB) before the disk filled up." >&2
     return 1

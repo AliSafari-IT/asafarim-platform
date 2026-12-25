@@ -16,7 +16,7 @@ if ensure_deploy_space "$MIN" reclaim_docker_space; then exit 0; fi
 
 webhook="$(grep -E '^WEBHOOK_SECRET_DISCORD=' .env.production | tail -n1 | cut -d= -f2- | tr -d "\"'")" || true
 if [[ "$webhook" == https://discord.com/api/webhooks/* ]]; then
-  curl -sS -X POST -H "Content-Type: application/json" \
+  curl -sS --max-time 15 -X POST -H "Content-Type: application/json" \
     -d '{"content":"⚠️ VPS disk: only '"$(disk_available_gb)"'GB free, even after cleaning up. Deploys need '"$MIN"'GB."}' \
     "$webhook" >/dev/null || echo "Webhook notification failed." >&2
 fi

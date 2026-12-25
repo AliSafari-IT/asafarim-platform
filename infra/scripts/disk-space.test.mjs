@@ -139,7 +139,7 @@ test("a failed deploy cleans up; this release stays for a retry only while there
 test("a cancelled deploy (closed output, then TERM or HUP) stops the pull and cleans up", async () => {
   for (const [signal, code] of [["SIGTERM", 143], ["SIGHUP", 129]]) {
     setup(2, all);
-    const child = spawn("bash", ["-c", deployBody("run_with_disk_floor 1 sleep 47.11")], { cwd: dir, env: env(), stdio: ["ignore", "pipe", "ignore"] });
+    const child = spawn("bash", ["-c", deployBody("run_with_disk_floor 1 bash -c 'sleep 47.11; true'")], { cwd: dir, env: env(), stdio: ["ignore", "pipe", "ignore"] });
     child.stdout.destroy();
     await new Promise((r) => setTimeout(r, 400));
     child.kill(signal);
@@ -166,6 +166,25 @@ test("every deploy script on the VPS checks space before it pulls", () => {
     const check = script.indexOf("\nensure_deploy_space ");
     assert.ok(check > 0 && check < script.indexOf('"${COMPOSE[@]}" pull'), name);
   }
+});
+
+test("the exit handler is in place before the first check and the first temporary file", () => {
+  const trap = deploy.indexOf("trap cleanup_on_exit EXIT");
+  assert.ok(trap > 0 && trap < deploy.indexOf("ensure_deploy_space ") && trap < deploy.indexOf("> .env.production.tmp"));
+});
+
+test("a retry stopped for lack of space also lets go of its own images", () => {
+  setup(2, all);
+  const r = spawnSync("bash", ["-c", deployBody("reclaim() { prune_superseded_platform_images $IMAGE_TAG; }; ensure_deploy_space 20 reclaim || exit 1")], { cwd: dir, env: env() });
+  assert.equal(r.status, 1);
+  assert.deepEqual(images(), [all[0], all[1]]);
+});
+
+test("Docker not answering counts as no space, not as the space on /", () => {
+  setup(30, all);
+  const r = run("docker() { return 1; }; timeout() { return 1; }; ensure_deploy_space 20 true");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /only 0GB free/);
 });
 
 test("the daily root job runs root-owned copies, and works from there", () => {

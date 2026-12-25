@@ -51,7 +51,7 @@ notify_discord() {
   local webhook=""
   webhook="$(grep -E '^WEBHOOK_SECRET_DISCORD=' .env.production | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")" || true
   if [[ -n "${webhook}" && "${webhook}" == https://discord.com/api/webhooks/* ]]; then
-    curl -sS -X POST -H "Content-Type: application/json" \
+    curl -sS --max-time 15 -X POST -H "Content-Type: application/json" \
       -d '{"content":"'"$1"'"}' "${webhook}" >/dev/null || echo "Webhook notification failed (non-fatal)." >&2
   fi
 }
@@ -75,6 +75,38 @@ reclaim_platform_space() {
   prune_old_igs_images
   prune_old_build_cache
 }
+DEPLOY_DOCKER_CONFIG=""
+
+# Runs on every exit, including a cancelled GitHub run (its SSH session closes,
+# so this script gets HUP, TERM or PIPE). A failed deploy has already pulled up
+# to 20 images. Keep this release's images for a retry only while there is
+# enough space; the live and previous releases always stay.
+cleanup_on_exit() {
+  local exit_code=$?
+  trap '' HUP INT TERM PIPE
+  stop_guarded_command
+  rm -f -- .env.production.tmp
+  if [[ -n "${DEPLOY_DOCKER_CONFIG}" && -d "${DEPLOY_DOCKER_CONFIG}" ]]; then
+    rm -f -- "${DEPLOY_DOCKER_CONFIG}/config.json"
+    rmdir -- "${DEPLOY_DOCKER_CONFIG}" 2>/dev/null || true
+  fi
+  if (( exit_code != 0 )); then
+    # The output may be gone after a cancelled run; that must not stop the clean-up.
+    echo "[deploy $(date -Is)] Deploy did not finish — removing leftover images and build cache..." 2>/dev/null || true
+    prune_superseded_platform_images "${IMAGE_TAG}"
+    prune_old_build_cache
+    if (( $(disk_available_gb) < MIN_PULL_FREE_GB )); then
+      prune_superseded_platform_images
+    fi
+  fi
+  exit "${exit_code}"
+}
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 141' PIPE
+trap cleanup_on_exit EXIT
+
 echo "[deploy $(date -Is)] Checking disk space..."
 prune_superseded_platform_images "${IMAGE_TAG}"
 if ! ensure_deploy_space "${MIN_PULL_FREE_GB}" reclaim_platform_space; then
@@ -167,41 +199,6 @@ fi
 # Use the workflow's short-lived GITHUB_TOKEN without persisting it in the
 # deploy user's normal Docker configuration. Manual deploys can instead rely
 # on an existing `docker login ghcr.io` session on the VPS.
-DEPLOY_DOCKER_CONFIG=""
-
-# Runs on every exit, including a cancelled GitHub run (its SSH session closes,
-# so this script gets HUP, TERM or PIPE). A failed deploy has already pulled up
-# to 20 images. Keep this release's images for a retry only while there is
-# enough space; the live and previous releases always stay.
-cleanup_on_exit() {
-  local exit_code=$?
-  trap '' HUP INT TERM PIPE
-  if [[ -n "${DISK_GUARDED_PID}" ]]; then
-    kill "${DISK_GUARDED_PID}" 2>/dev/null || true
-    wait "${DISK_GUARDED_PID}" 2>/dev/null || true
-  fi
-  rm -f -- .env.production.tmp
-  if [[ -n "${DEPLOY_DOCKER_CONFIG}" && -d "${DEPLOY_DOCKER_CONFIG}" ]]; then
-    rm -f -- "${DEPLOY_DOCKER_CONFIG}/config.json"
-    rmdir -- "${DEPLOY_DOCKER_CONFIG}" 2>/dev/null || true
-  fi
-  if (( exit_code != 0 )); then
-    # The output may be gone after a cancelled run; that must not stop the clean-up.
-    echo "[deploy $(date -Is)] Deploy did not finish — removing leftover images and build cache..." 2>/dev/null || true
-    prune_superseded_platform_images "${IMAGE_TAG}"
-    prune_old_build_cache
-    if (( $(disk_available_gb) < MIN_PULL_FREE_GB )); then
-      prune_superseded_platform_images
-    fi
-  fi
-  exit "${exit_code}"
-}
-trap 'exit 129' HUP
-trap 'exit 130' INT
-trap 'exit 143' TERM
-trap 'exit 141' PIPE
-trap cleanup_on_exit EXIT
-
 if [[ -n "${GHCR_TOKEN:-}" ]]; then
   if [[ -z "${GHCR_USERNAME:-}" ]]; then
     echo "FATAL: GHCR_TOKEN was provided without GHCR_USERNAME." >&2
@@ -471,7 +468,7 @@ if [[ -f ".env.production" ]]; then
 fi
 if [[ -n "${DISCORD_WEBHOOK}" && "${DISCORD_WEBHOOK}" == https://discord.com/api/webhooks/* ]]; then
   HOSTNAME="${HOSTNAME:-$(hostname)}"
-  curl -sS -X POST -H "Content-Type: application/json" \
+  curl -sS --max-time 15 -X POST -H "Content-Type: application/json" \
     -d '{"content":"✅ ASafariM Platform deployed successfully on '"${HOSTNAME}"'."}' \
     "${DISCORD_WEBHOOK}" || echo "Webhook notification failed (non-fatal)." >&2
 else
