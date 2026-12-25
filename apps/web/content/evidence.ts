@@ -39,14 +39,6 @@ export const workByProblem: ProblemSolved[] = [
     confidentiality: "described",
   },
   {
-    problem: "An operations team had no real-time visibility into IoT device state.",
-    solution:
-      "Delivered a live dashboard with SignalR push updates, role-based access control, and device management built for concurrent, always-on use.",
-    result: "Device status pushed to the browser as it changes.",
-    technologies: ["React", ".NET 8", "SignalR", "PostgreSQL"],
-    confidentiality: "described",
-  },
-  {
     problem: "Students and tutors had no structured way to find and book each other.",
     solution:
       "Built an AI-assisted matching platform handling inquiries, quotes, bookings, wallets, and tutor verification end to end.",

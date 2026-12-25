@@ -71,7 +71,7 @@ export const capabilities: Capability[] = [
     id: "dashboard",
     ...service("Dashboards & internal tools"),
     glyph: "dashboard",
-    proofs: [app("appbuilder"), { name: "Real-time IoT ops dashboard (client work)" }],
+    proofs: [app("appbuilder")],
   },
   {
     id: "deploy",
@@ -83,7 +83,7 @@ export const capabilities: Capability[] = [
     id: "rescue",
     ...service("Code rescue & refactoring"),
     glyph: "rescue",
-    proofs: [{ name: "Client codebases (under NDA)" }],
+    proofs: [{ name: "Seven ResuMatch AI modules moved to one shared runtime", href: `${PLATFORM_REPO}/pull/861` }],
   },
 ];
 
