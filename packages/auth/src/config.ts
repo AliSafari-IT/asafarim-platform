@@ -237,8 +237,13 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
       dbUser.name || dbUser.email?.split("@")[0] || "user"
     );
   }
-  if (!dbUser.emailVerified) {
+  // Google vouches for the address. A password proves nothing about it, and an
+  // email code has already marked it verified (providers.ts).
+  if (!dbUser.emailVerified && account?.provider === "google") {
     updates.emailVerified = new Date();
+    // Whoever signed up with this address never confirmed it, so their
+    // password must not keep working on the real owner's account.
+    if (dbUser.password) updates.password = null;
   }
   if (user.name && user.name !== dbUser.name) {
     updates.name = user.name;
@@ -291,7 +296,9 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
   }
 
   await ensureDefaultRole(dbUser.id);
-  await applySuperadminAllowlist(dbUser.id, dbUser.email);
+  if (dbUser.emailVerified) {
+    await applySuperadminAllowlist(dbUser.id, dbUser.email);
+  }
   await recordSignInEvent(dbUser.id, account?.provider);
 
   return prisma.user.findUnique({
@@ -300,10 +307,29 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
   });
 }
 
-function applyDbUserToToken(
-  token: Record<string, unknown>,
-  dbUser: Awaited<ReturnType<typeof ensureAuthUser>>
-) {
+/**
+ * What an existing session is allowed to be right now, or null when the
+ * account is gone or deactivated. Throws when the database can't answer.
+ */
+async function loadSessionUser(userId: string) {
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      image: true,
+      username: true,
+      emailVerified: true,
+      isActive: true,
+      userRoles: { select: { role: { select: { name: true } } } },
+    },
+  });
+  return dbUser?.isActive ? dbUser : null;
+}
+
+type SessionUser = NonNullable<Awaited<ReturnType<typeof loadSessionUser>>>;
+
+function applyDbUserToToken(token: Record<string, unknown>, dbUser: SessionUser | null) {
   if (!dbUser) return;
   token.sub = dbUser.id;
   token.roles = dbUser.userRoles.map(
@@ -470,7 +496,7 @@ export const authConfig: NextAuthConfig = {
       return resolveRedirect(url, baseUrl, getTrustedOrigins);
     },
 
-    async jwt({ token, user, account, trigger }) {
+    async jwt({ token, user, account }) {
       if (user) {
         const dbUser = await ensureAuthUser(user, account);
         applyDbUserToToken(token, dbUser);
@@ -490,29 +516,20 @@ export const authConfig: NextAuthConfig = {
         }
       }
 
-      if (trigger === "update") {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.sub! },
-          select: {
-            name: true,
-            image: true,
-            username: true,
-            emailVerified: true,
-            isActive: true,
-            userRoles: { select: { role: { select: { name: true } } } },
-          },
-        });
-
-        if (dbUser) {
-          token.roles = dbUser.userRoles.map(
-            (ur: { role: { name: string } }) => ur.role.name
-          );
-          token.name = dbUser.name;
-          token.picture = dbUser.image;
-          token.username = dbUser.username;
-          token.emailVerified = dbUser.emailVerified?.toISOString() ?? null;
-          token.isActive = dbUser.isActive;
+      // Every later read of the session re-checks the account, so removing a
+      // role or deactivating someone takes effect on their next request
+      // instead of when the 30-day cookie expires. Returning null signs out.
+      if (!user && token.sub) {
+        let dbUser: SessionUser | null;
+        try {
+          dbUser = await loadSessionUser(token.sub);
+        } catch (error) {
+          // A database outage must not sign everyone out.
+          console.error("[auth] could not re-check the session:", error);
+          return token;
         }
+        if (!dbUser) return null;
+        applyDbUserToToken(token, dbUser);
       }
 
       return token;

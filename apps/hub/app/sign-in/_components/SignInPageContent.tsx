@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { Alert, Button, FormRow, Input, Kicker, Label } from "@asafarim/ui";
+import { SIGN_IN_ERROR_CODES } from "@asafarim/auth/sign-in-errors";
 import { normalizeCallbackUrl } from "@/lib/callback-url";
 import { navigateAfterSignIn } from "./navigate-after-sign-in";
 import { GoogleButton } from "./GoogleButton";
@@ -26,7 +27,6 @@ function SignInPageContentInner() {
 
   const callbackUrl = normalizeCallbackUrl(searchParams.get("callbackUrl"));
   const urlError = searchParams.get("error");
-  const justCreated = searchParams.get("created") === "1";
   // Account linking asks for a fresh password or email-code sign-in; Google does not count there (enforced server-side).
   const credentialReauth = searchParams.get("reauth") === "1";
   const signUpHref = `/sign-up?callbackUrl=${encodeURIComponent(callbackUrl)}`;
@@ -34,6 +34,8 @@ function SignInPageContentInner() {
   const [method, setMethod] = useState<SignInMethod>("password");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  // The password was right, but the account's address was never confirmed.
+  const [needsEmailCode, setNeedsEmailCode] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [sceneState, setSceneState] = useState<AuthCheckpointState>("idle");
@@ -52,6 +54,7 @@ function SignInPageContentInner() {
 
   async function handleMethodChange(m: SignInMethod) {
     setMethod(m);
+    setNeedsEmailCode(false);
     setError("");
     setSceneState("idle");
   }
@@ -67,8 +70,17 @@ function SignInPageContentInner() {
         password,
         redirect: false,
       });
+      if (result?.code === SIGN_IN_ERROR_CODES.EMAIL_UNVERIFIED) {
+        setNeedsEmailCode(true);
+        setSceneState("idle");
+        return;
+      }
       if (result?.error) {
-        setError("Invalid username/email or password.");
+        setError(
+          result.code === SIGN_IN_ERROR_CODES.TOO_MANY_ATTEMPTS
+            ? "Too many failed attempts. Try again in 15 minutes, or sign in with an email code."
+            : "Invalid username/email or password."
+        );
         setSceneState("error");
         return;
       }
@@ -142,9 +154,6 @@ function SignInPageContentInner() {
               </div>
             </div>
 
-            {justCreated ? (
-              <Alert tone="info">Account created — sign in below.</Alert>
-            ) : null}
             {error ? <Alert tone="error">{error}</Alert> : null}
 
             {credentialReauth ? (
@@ -175,7 +184,21 @@ function SignInPageContentInner() {
               disabled={globalDisabled}
             />
 
-            {method === "password" ? (
+            {needsEmailCode ? (
+              <>
+                <Alert tone="info">
+                  Confirm your email address to finish setting up your account.
+                  We&apos;ll send a code to the address you signed up with.
+                </Alert>
+                <EmailCodeForm
+                  callbackUrl={callbackUrl}
+                  disabled={globalDisabled}
+                  onAuthStateChange={setSceneState}
+                  initialEmail={identifier.includes("@") ? identifier.trim() : ""}
+                  password={password}
+                />
+              </>
+            ) : method === "password" ? (
               <form onSubmit={handlePasswordSubmit}>
                 <div className={styles.formGrid}>
                   <FormRow>

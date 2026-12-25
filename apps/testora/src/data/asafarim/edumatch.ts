@@ -35,7 +35,7 @@ export const edumatchFR: FunctionalRequirementDefinition = {
  * Sign in to EduMatch via Hub SSO. Starts on the EduMatch home (public)
  * so we can capture its origin, then navigates to a protected page to trigger
  * the redirect. Logs in; if that fails (account missing) it registers on the
- * Hub and logs in again. Leaves the browser authenticated and on `triggerPath`.
+ * Hub and stops, because a new account needs its emailed code first. Leaves the browser authenticated and on `triggerPath`.
  */
 function edumatchAuth(
   emailEnv: string,
@@ -82,10 +82,8 @@ if (path.indexOf('/sign-in') !== -1) {
     await t.click('#accept-terms');
     await t.click(Selector('button[type="submit"]').filterVisible());
     await t.wait(5000);
-    // Registering doesn't sign in: Hub opens its sign-in page instead.
-    path = await t.eval(() => window.location.pathname);
-    await t.expect(path).contains('/sign-in', 'Hub should create the account and open its sign-in page (ended on ' + path + ')');
-    await submitSignIn();
+    // Hub now wants the code it emailed to the new account, which this script can't read.
+    await t.expect(false).ok('Created the account for ${emailEnv}. Confirm its email address once by signing in on the Hub with the emailed code, then run this test again.');
   }
 }
 // Back to the target page, now authenticated.

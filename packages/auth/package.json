@@ -13,7 +13,8 @@
     "./roles": "./src/roles.ts",
     "./apps": "./src/apps.ts",
     "./callback-url": "./src/callback-url.ts",
-    "./legal": "./src/legal.ts"
+    "./legal": "./src/legal.ts",
+    "./sign-in-errors": "./src/sign-in-errors.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

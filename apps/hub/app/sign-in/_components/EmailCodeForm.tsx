@@ -14,19 +14,31 @@ import styles from "./auth.module.css";
  * NextAuth's "email-code" credentials provider (packages/auth) is the
  * canonical security gate for the verify step — this component only calls
  * the request API and then signIn("email-code", ...).
+ *
+ * It also confirms the address of a new account: pass the `password` the
+ * person just typed so it stays on the account once the code is accepted.
  */
 export function EmailCodeForm({
   callbackUrl,
   disabled,
   onAuthStateChange,
+  initialEmail = "",
+  codeSent = false,
+  password,
 }: {
   callbackUrl: string;
   disabled: boolean;
   onAuthStateChange?: (state: AuthCheckpointState) => void;
+  initialEmail?: string;
+  /** A code is already on its way to `initialEmail`. */
+  codeSent?: boolean;
+  password?: string;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<"request" | "verify">("request");
-  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<"request" | "verify">(
+    codeSent ? "verify" : "request"
+  );
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -79,6 +91,7 @@ export function EmailCodeForm({
       const result = await signIn("email-code", {
         email,
         code,
+        ...(password ? { password } : {}),
         redirect: false,
       });
       if (result?.error) {

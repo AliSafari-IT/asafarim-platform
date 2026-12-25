@@ -2,8 +2,10 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Alert, Button, FormRow, Input, Kicker, Label } from "@asafarim/ui";
+import { normalizeCallbackUrl } from "@/lib/callback-url";
+import { EmailCodeForm } from "../sign-in/_components/EmailCodeForm";
 import { PasswordField } from "../_components/PasswordField";
 import {
   AddressFields,
@@ -19,9 +21,8 @@ import { PrivacyLink, TermsLink } from "../_components/LegalLinks";
 import styles from "../sign-in/_components/auth.module.css";
 
 function SignUpPageContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  const callbackUrl = normalizeCallbackUrl(searchParams.get("callbackUrl"));
   const signInHref = `/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`;
 
   const [name, setName] = useState("");
@@ -32,6 +33,8 @@ function SignUpPageContent() {
   const [showAddress, setShowAddress] = useState(false);
   const [address, setAddress] = useState<AddressFieldsValue>(EMPTY_ADDRESS);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  // Set once the account exists; the address still has to be confirmed.
+  const [created, setCreated] = useState<{ codeSent: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [sceneState, setSceneState] = useState<AuthCheckpointState>("idle");
@@ -69,8 +72,16 @@ function SignUpPageContent() {
         setSceneState("error");
         return;
       }
-      setSceneState("success");
-      router.push(`${signInHref}&created=1`);
+      const codeSent = await fetch("/api/auth/email-code/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      }).then(
+        (r) => r.ok,
+        () => false
+      );
+      setCreated({ codeSent });
+      setSceneState("idle");
     } catch {
       setError("Something went wrong. Please try again.");
       setSceneState("error");
@@ -135,111 +146,129 @@ function SignUpPageContent() {
 
             {error ? <Alert tone="error">{error}</Alert> : null}
 
-            <form onSubmit={handleSubmit}>
-              <div className={styles.formGrid}>
+            {created ? (
+              <>
+                <Alert tone="info">
+                  {created.codeSent
+                    ? "Account created. Enter the code we emailed you to confirm your address."
+                    : "Account created, but we couldn't send the confirmation code. Request a new one below."}
+                </Alert>
+                <EmailCodeForm
+                  callbackUrl={callbackUrl}
+                  disabled={isLoading}
+                  onAuthStateChange={setSceneState}
+                  initialEmail={email.trim()}
+                  codeSent={created.codeSent}
+                  password={password}
+                />
+              </>
+            ) : (
+              <form onSubmit={handleSubmit}>
+                <div className={styles.formGrid}>
+                  <FormRow>
+                    <Label htmlFor="name">Full name</Label>
+                    <Input
+                      id="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      autoComplete="name"
+                    />
+                  </FormRow>
+                  <FormRow>
+                    <Label htmlFor="username">Username</Label>
+                    <Input
+                      id="username"
+                      required
+                      minLength={3}
+                      maxLength={24}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      autoComplete="username"
+                    />
+                  </FormRow>
+                </div>
                 <FormRow>
-                  <Label htmlFor="name">Full name</Label>
+                  <Label htmlFor="email">Email</Label>
                   <Input
-                    id="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoComplete="name"
-                  />
-                </FormRow>
-                <FormRow>
-                  <Label htmlFor="username">Username</Label>
-                  <Input
-                    id="username"
+                    id="email"
+                    type="email"
                     required
-                    minLength={3}
-                    maxLength={24}
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
                   />
                 </FormRow>
-              </div>
-              <FormRow>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                />
-              </FormRow>
-              <div className={styles.formGrid}>
-                <PasswordField
-                  id="password"
-                  label="Password"
-                  value={password}
-                  onChange={setPassword}
-                  autoComplete="new-password"
-                  required
-                />
-                <PasswordField
-                  id="confirm-password"
-                  label="Confirm password"
-                  value={confirmPassword}
-                  onChange={setConfirmPassword}
-                  autoComplete="new-password"
-                  required
-                />
-              </div>
+                <div className={styles.formGrid}>
+                  <PasswordField
+                    id="password"
+                    label="Password"
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <PasswordField
+                    id="confirm-password"
+                    label="Confirm password"
+                    value={confirmPassword}
+                    onChange={setConfirmPassword}
+                    autoComplete="new-password"
+                    required
+                  />
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setShowAddress((v) => !v)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--accent)",
-                  fontWeight: 600,
-                  fontSize: "var(--text-sm)",
-                  cursor: "pointer",
-                  padding: 0,
-                  margin: "0.5rem 0 1rem",
-                }}
-              >
-                {showAddress
-                  ? "− Hide address (optional)"
-                  : "+ Add your address (optional)"}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddress((v) => !v)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "var(--accent)",
+                    fontWeight: 600,
+                    fontSize: "var(--text-sm)",
+                    cursor: "pointer",
+                    padding: 0,
+                    margin: "0.5rem 0 1rem",
+                  }}
+                >
+                  {showAddress
+                    ? "− Hide address (optional)"
+                    : "+ Add your address (optional)"}
+                </button>
 
-              {showAddress ? (
-                <AddressFields
-                  value={address}
-                  onChange={setAddress}
-                  idPrefix="signup-addr"
-                />
-              ) : null}
+                {showAddress ? (
+                  <AddressFields
+                    value={address}
+                    onChange={setAddress}
+                    idPrefix="signup-addr"
+                  />
+                ) : null}
 
-              <div className={styles.termsRow}>
-                <input
-                  id="accept-terms"
-                  type="checkbox"
-                  required
-                  checked={acceptTerms}
-                  onChange={(e) => setAcceptTerms(e.target.checked)}
-                />
-                <label htmlFor="accept-terms">
-                  I agree to the <TermsLink />
-                </label>
-              </div>
-              <p className={styles.legalNote}>
-                Read how we use your data in our <PrivacyLink />.
-              </p>
+                <div className={styles.termsRow}>
+                  <input
+                    id="accept-terms"
+                    type="checkbox"
+                    required
+                    checked={acceptTerms}
+                    onChange={(e) => setAcceptTerms(e.target.checked)}
+                  />
+                  <label htmlFor="accept-terms">
+                    I agree to the <TermsLink />
+                  </label>
+                </div>
+                <p className={styles.legalNote}>
+                  Read how we use your data in our <PrivacyLink />.
+                </p>
 
-              <Button
-                type="submit"
-                disabled={isLoading}
-                style={{ width: "100%", marginTop: "0.5rem" }}
-              >
-                {isLoading ? "Creating account…" : "Create account →"}
-              </Button>
-            </form>
+                <Button
+                  type="submit"
+                  disabled={isLoading}
+                  style={{ width: "100%", marginTop: "0.5rem" }}
+                >
+                  {isLoading ? "Creating account…" : "Create account →"}
+                </Button>
+              </form>
+            )}
           </div>
         </div>
       </div>
