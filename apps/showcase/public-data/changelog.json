@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "title": "Web: professional portfolio for Ali Safari, PhD",
+    "sha": "3ba12bfa",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/3ba12bfa"
+  },
+  {
+    "date": "2026-12-25",
     "title": "Web: remove the newsletter form and the PDF guide email",
     "sha": "a974bac0",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a974bac0"
@@ -112,11 +118,5 @@
     "title": "Testora: send a Cloudflare Access service token to the run's target (1.6.3)",
     "sha": "20a3f94c",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/20a3f94c"
-  },
-  {
-    "date": "2026-12-06",
-    "title": "Testora: switch testora.cloud to app-auth (1.6.0)",
-    "sha": "20042a7d",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/20042a7d"
   }
 ]

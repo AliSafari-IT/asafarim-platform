@@ -291,10 +291,10 @@
       "kind": "package",
       "folder": "packages/ui",
       "description": "ASafariM Platform design system: tokens, brand, and creative building blocks",
-      "sha": "7ef00dad",
-      "date": "2026-12-20",
+      "sha": "3ba12bfa",
+      "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 80,
+      "commits": 81,
       "dependents": 13
     },
     {
@@ -313,10 +313,10 @@
       "kind": "app",
       "folder": "apps/web",
       "description": "Public ASafariM Digital website (asafarim.com)",
-      "sha": "a974bac0",
+      "sha": "3ba12bfa",
       "date": "2026-12-25",
       "since": "2026-07-04",
-      "commits": 104,
+      "commits": 105,
       "dependents": 0
     },
     {
