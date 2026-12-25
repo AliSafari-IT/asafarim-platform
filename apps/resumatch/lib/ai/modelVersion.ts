@@ -16,7 +16,11 @@ const MODEL_SETTING_KEYS: Partial<Record<ResuMatchAiProvider, string>> = {
  *
  * Unchanged, never sent to settings: `fixture` (a fixed test double) and a
  * step's `*-unconfigured` placeholder (a provider that step has no adapter
- * for). Degrades to `envDefault` on any settings-API failure.
+ * for).
+ *
+ * On a settings-API failure the client keeps serving its last good
+ * snapshot, so an admin override fetched earlier stays in effect; only a
+ * failure with no snapshot yet (or no override set) yields `envDefault`.
  */
 export async function resolveModelVersion(provider: ResuMatchAiProvider, envDefault: string): Promise<string> {
   const settingKey = MODEL_SETTING_KEYS[provider];
