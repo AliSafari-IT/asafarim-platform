@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
+import { refusedCookies } from './e2e/refuse-cookies';
 
 export default defineConfig({
   testDir: './e2e',
@@ -17,6 +18,7 @@ export default defineConfig({
     // at 3000 (apps/web) before, so no spec in this suite could ever have
     // actually run against this app.
     baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3009',
+    storageState: { cookies: [refusedCookies], origins: [] },
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

@@ -212,6 +212,8 @@ export const edumatchDictionaries: Dictionaries = {
     "edumatch.footer.legal": "Legal",
     "edumatch.footer.privacy": "Privacy",
     "edumatch.footer.terms": "Terms",
+    "edumatch.footer.cookies": "Cookies",
+    "edumatch.footer.cookieSettings": "Cookie settings",
     "edumatch.footer.rights": "All rights reserved.",
 
     // Dashboard
@@ -1009,7 +1011,7 @@ export const edumatchDictionaries: Dictionaries = {
       "Type a question, or upload a photo of the exercise you're stuck on. No forms, no sign-up questions first.",
     "edumatch.learn.answerPrompt": "Answer below, or tell us something else",
     "edumatch.learn.privacyNote":
-      "Only you can see this until you choose to share it.",
+      "Tutors see this only when you choose to share it. An AI service reads it to help you, so leave out names, addresses and phone numbers.",
     "edumatch.learn.startBtn": "Get help",
     "edumatch.learn.sendBtn": "Send",
     "edumatch.learn.thinking": "Reading what you sent…",
@@ -1844,6 +1846,8 @@ export const edumatchDictionaries: Dictionaries = {
     "edumatch.footer.legal": "Juridisch",
     "edumatch.footer.privacy": "Privacy",
     "edumatch.footer.terms": "Voorwaarden",
+    "edumatch.footer.cookies": "Cookies",
+    "edumatch.footer.cookieSettings": "Cookie-instellingen",
     "edumatch.footer.rights": "Alle rechten voorbehouden.",
 
     // Dashboard
@@ -2453,7 +2457,7 @@ export const edumatchDictionaries: Dictionaries = {
       "Typ een vraag, of upload een foto van de oefening waar je vastloopt. Geen formulieren of registratievragen vooraf.",
     "edumatch.learn.answerPrompt": "Antwoord hieronder, of vertel ons iets anders",
     "edumatch.learn.privacyNote":
-      "Alleen jij ziet dit, tot je zelf kiest om het te delen.",
+      "Tutors zien dit pas als je zelf kiest om het te delen. Een AI-dienst leest het om je te helpen, dus laat namen, adressen en telefoonnummers weg.",
     "edumatch.learn.startBtn": "Hulp krijgen",
     "edumatch.learn.sendBtn": "Versturen",
     "edumatch.learn.thinking": "We lezen wat je stuurde…",
@@ -3297,6 +3301,8 @@ export const edumatchDictionaries: Dictionaries = {
     "edumatch.footer.legal": "Légal",
     "edumatch.footer.privacy": "Confidentialité",
     "edumatch.footer.terms": "Conditions",
+    "edumatch.footer.cookies": "Cookies",
+    "edumatch.footer.cookieSettings": "Paramètres des cookies",
     "edumatch.footer.rights": "Tous droits réservés.",
 
     // Dashboard
@@ -4450,6 +4456,8 @@ export const edumatchDictionaries: Dictionaries = {
     "edumatch.footer.legal": "Rechtliches",
     "edumatch.footer.privacy": "Datenschutz",
     "edumatch.footer.terms": "Bedingungen",
+    "edumatch.footer.cookies": "Cookies",
+    "edumatch.footer.cookieSettings": "Cookie-Einstellungen",
     "edumatch.footer.rights": "Alle Rechte vorbehalten.",
 
     // Dashboard

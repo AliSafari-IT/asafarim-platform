@@ -7,7 +7,11 @@ import { EduFooter } from "@/components/EduFooter";
 import { I18nProvider } from "@asafarim/shared-i18n";
 import { resolveLocaleFromCookie } from "@asafarim/shared-i18n/server";
 import { edumatchDictionaries } from "@/lib/i18n-dictionaries";
-import { UmamiScript } from "@asafarim/ui/analytics";
+import { umamiConfig } from "@asafarim/ui/analytics";
+import { consentConfig } from "@asafarim/gdpr-be/consent";
+import { GdprConsent } from "@asafarim/gdpr-be/react";
+import { ConsentedAnalytics } from "@/components/ConsentedAnalytics";
+import { gdpr, legalLanguage } from "@/content/gdpr";
 // @asafarim/ui/styles.css must load before ./globals.css: its base.css sets
 // an unscoped `body { color: var(--ink); background-color: var(--bg) }` for
 // apps that opt into the shared `data-app` mood system. EduMatch uses its
@@ -41,6 +45,9 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+/** Only what the banner needs: the full config also describes our security measures. */
+const consent = consentConfig(gdpr);
+
 export default async function RootLayout({
   children,
 }: {
@@ -56,19 +63,19 @@ export default async function RootLayout({
       suppressHydrationWarning
       data-theme={initialTheme}
     >
-      <head>
-        <UmamiScript app="edumatch" />
-      </head>
       <body className="flex min-h-screen flex-col bg-[var(--color-bg)] text-[var(--color-text)] antialiased">
         <I18nProvider
           initialLocale={initialLocale}
           dictionaries={edumatchDictionaries}
         >
-          <SessionProvider>
-            <EduNav />
-            <main className="flex-1">{children}</main>
-            <EduFooter />
-          </SessionProvider>
+          <GdprConsent config={consent} language={legalLanguage(initialLocale)}>
+            <ConsentedAnalytics umami={umamiConfig("edumatch")} />
+            <SessionProvider>
+              <EduNav />
+              <main className="flex-1">{children}</main>
+              <EduFooter />
+            </SessionProvider>
+          </GdprConsent>
         </I18nProvider>
       </body>
     </html>
