@@ -30,6 +30,10 @@ export const privacySections: LegalSection[] = [
     body: "When you send a message through the contact page or by email, we keep the message and your contact details for as long as needed to handle the conversation.",
   },
   {
+    title: "Newsletter",
+    body: "When you enter your email address in the newsletter form, we store it and send you one message with a confirmation link. You are subscribed only after you confirm. To limit abuse, your IP address is turned into a salted one-way hash that is kept in server memory only and never stored or logged.",
+  },
+  {
     title: "AI Workbench tools",
     body: "The tools at /tools work without an account. Text you paste is sent to our server to produce a result and is not stored in a database, written to logs, or sent to analytics. While a run is in progress, and for up to two minutes afterwards, the result is kept in server memory only so a dropped connection can get it back without running it twice. When a tool's live generation is switched on, your text is also sent to Anthropic, the AI provider, which processes it to draft the result under its API terms; when it's off, only prepared examples run and no provider is involved. For each live run we keep an operational record without any of your text: which tool ran, the outcome, timing, token counts, and estimated cost. To limit abuse, your IP address is turned into a salted one-way hash that is kept in server memory for at most an hour after your last run and never stored or logged. Please don't paste passwords, secrets, or sensitive personal information; a result you download is created in your browser and not uploaded.",
   },
