@@ -14,6 +14,7 @@ import { ThemeScript } from "@asafarim/theme-toggle/script";
 import {
   AppShell,
   AppSwitcher,
+  LogoMark,
   appSwitcherLabelsFrom,
   Button,
   ButtonLink,
@@ -22,12 +23,15 @@ import {
   getPlatformLinks,
   toAppSwitcherLinks,
 } from "@asafarim/ui";
+import { person } from "../content/profile";
 import { site } from "../content/site";
-import { primaryNavItems } from "../lib/nav";
+import { footerNavItems, primaryNavItems } from "../lib/nav";
 import { hasListedTools } from "../lib/tools/catalogue";
 import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "@asafarim/country-language-selector/styles.css";
+import { portfolioFontVars } from "./_portfolio/fonts";
+import "./theme.css";
 
 const links = getPlatformLinks();
 const siteUrl = links.web;
@@ -36,7 +40,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: site.title,
-    template: "%s — ASafariM Digital",
+    template: `%s | ${person.name}`,
   },
   description: site.description,
   alternates: { canonical: "/" },
@@ -61,10 +65,11 @@ export const metadata: Metadata = {
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: site.organization.name,
-  description: site.organization.jobTitle,
-  url: siteUrl,
-  sameAs: [site.contact.github],
+  name: site.studio.name,
+  description: site.studio.jobTitle,
+  url: `${siteUrl}/studio`,
+  founder: { "@type": "Person", "@id": `${siteUrl}/#person`, name: person.shortName },
+  sameAs: [person.links.github],
   address: {
     "@type": "PostalAddress",
     addressLocality: "Hasselt",
@@ -81,7 +86,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={initialLocale} suppressHydrationWarning>
       <head>
-        <ThemeScript defaultTheme="system" />
+        <ThemeScript defaultTheme="light" />
         <script
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
@@ -89,28 +94,39 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
         <UmamiScript app="web" />
       </head>
-      <body data-app="web">
+      <body data-app="web" className={portfolioFontVars}>
         <I18nProvider initialLocale={initialLocale}>
         <ThemeProvider defaultTheme="light">
         <AppShell
           product="Digital"
-          nav={
-            <TopNav items={primaryNavItems(t, { showTools: hasListedTools() })} />
+          brand={
+            <>
+              <LogoMark accent />
+              <span className="ui-wordmark web-brand">
+                <span className="ui-wordmark__name">{person.name}</span>
+                <span className="web-brand__studio">{site.studio.name}</span>
+              </span>
+            </>
           }
+          nav={<TopNav items={primaryNavItems(t)} />}
+          tagline={t("web.portfolio.footer.tagline")}
           user={
             <>
               <ThemeToggle />
               <CountryLanguageSelector lockCountry="BE" />
-              <AppSwitcher
-                links={toAppSwitcherLinks(
-                  getAppSwitcherApps("web", {
-                    roles: session?.user?.roles ?? [],
-                    authenticated: Boolean(session?.user),
-                  }),
-                  links
-                )}
-                labels={appSwitcherLabelsFrom(t)}
-              />
+              {/* Visitors find every app on /studio; the launcher is for signed-in users. */}
+              {session?.user ? (
+                <AppSwitcher
+                  links={toAppSwitcherLinks(
+                    getAppSwitcherApps("web", {
+                      roles: session.user.roles ?? [],
+                      authenticated: true,
+                    }),
+                    links
+                  )}
+                  labels={appSwitcherLabelsFrom(t)}
+                />
+              ) : null}
               {session?.user ? (
                 <UserMenu
                   name={session.user.name}
@@ -134,20 +150,22 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <ButtonLink
                   href={`${links.hub}/sign-in?callbackUrl=${encodeURIComponent(`${links.web}/`)}`}
                   size="sm"
+                  variant="ghost"
                 >
                   {t("common.signIn")}
                 </ButtonLink>
               )}
             </>
           }
+          footerMeta={`© ${new Date().getFullYear()}`}
           footer={
-            <span>
-              <a href="/privacy">{t("portal.footer.privacy")}</a> ·{" "}
-              <a href="/terms">{t("portal.footer.terms")}</a> ·{" "}
-              <a href={site.contact.github} target="_blank" rel="noreferrer">
-                GitHub
-              </a>
-            </span>
+            <nav aria-label="Footer" className="web-footer-nav">
+              {footerNavItems(t, { showTools: hasListedTools() }).map((item) => (
+                <a key={item.href} href={item.href}>{item.label}</a>
+              ))}
+              <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+              <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a>
+            </nav>
           }
         >
           {children}

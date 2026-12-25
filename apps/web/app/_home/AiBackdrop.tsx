@@ -1,4 +1,4 @@
-import styles from "../page.module.css";
+import styles from "../_studio/home.module.css";
 
 /**
  * Decorative "neural network" backdrop for the hero: pulsing nodes joined by

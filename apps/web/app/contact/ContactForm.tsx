@@ -64,11 +64,11 @@ export function ContactForm() {
         />
       </FormRow>
       <FormRow>
-        <Label htmlFor="message">Project details</Label>
+        <Label htmlFor="message">Message</Label>
         <Textarea
           id="message"
           name="message"
-          placeholder="What are you building, roughly when, and what does done look like?"
+          placeholder="The role, research question or project, and how to reach you."
           required
           minLength={10}
           maxLength={5000}

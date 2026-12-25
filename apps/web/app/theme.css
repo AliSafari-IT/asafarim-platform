@@ -1,0 +1,79 @@
+/*
+ * asafarim.com palette and type: slate, navy, research teal and blue.
+ * Overrides the "Studio" mood of @asafarim/ui for this app only, through the
+ * shared tokens, so every page and ui-* component follows. Values are chosen
+ * for WCAG AA: --muted and --accent are a step darker than the brand slate
+ * (#64748b) and blue (#2563eb), which fall short on tinted surfaces.
+ */
+body[data-app="web"] {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-source-serif), Georgia, serif;
+
+  --bg: #f8fafc;
+  --bg-deco: none;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --ink: #0f172a;
+  --muted: #526077;
+  --line: #dbe3ec;
+  --line-strong: #b6c3d3;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.09);
+  --accent-2: #0e7490;
+
+  /* The deep section and the solid buttons. */
+  --deep: #0f172a;
+  --deep-ink: #f1f5f9;
+  --deep-muted: #a9b8cb;
+  --deep-line: #2b3a55;
+  --deep-accent: #67d3e8;
+}
+
+:root[data-theme="dark"] body[data-app="web"] {
+  --bg: #0b1220;
+  --bg-deco: none;
+  --surface: #121b2d;
+  --surface-2: #182338;
+  --surface-3: #213049;
+  --ink: #e8eef6;
+  --muted: #a0afc3;
+  --line: #24324a;
+  --line-strong: #3d4f6d;
+  --accent: #8ab4ff;
+  --accent-ink: #0b1220;
+  --accent-soft: rgba(138, 180, 255, 0.13);
+  --accent-2: #5cc8de;
+
+  --deep: #121b2d;
+}
+
+/* Portfolio pages set their own gutters. */
+.ui-shell__main:has([data-portfolio]) {
+  max-width: none;
+  padding: 0;
+}
+
+@media print {
+  .ui-shell__header,
+  .ui-shell__footer {
+    display: none;
+  }
+}
+
+/* ── Header and footer of the portfolio ────────────────────────── */
+.ui-wordmark.web-brand {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+.web-brand__studio {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.web-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}

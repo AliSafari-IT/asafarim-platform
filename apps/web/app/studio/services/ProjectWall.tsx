@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { ProjectGroup } from "../../content/projects";
-import { ArrowUpRight } from "../_home/icons";
-import s from "../_studio/studio.module.css";
+import type { ProjectGroup } from "../../../content/projects";
+import { ArrowUpRight } from "../../_home/icons";
+import s from "../../_studio/studio.module.css";
 
 const ALL = "All";
 
