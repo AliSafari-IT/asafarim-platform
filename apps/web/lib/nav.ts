@@ -5,17 +5,30 @@ export interface NavItem {
   href: string;
 }
 
-/**
- * Primary navigation for the public site. Services and projects share one
- * page, /work (the old /services and /projects redirect there). The AI Workbench entry appears
- * only once the catalogue lists at least one public tool.
- */
-export function primaryNavItems(t: Translate, { showTools }: { showTools: boolean }): NavItem[] {
+/** Header navigation: what a recruiter or research group looks for, and no more. */
+export function primaryNavItems(t: Translate): NavItem[] {
   return [
-    { label: t("portal.nav.studio"), href: "/" },
     { label: t("portal.nav.about"), href: "/about" },
-    { label: t("web.nav.work"), href: "/work" },
-    ...(showTools ? [{ label: t("web.nav.tools"), href: "/tools" }] : []),
+    { label: t("web.nav.expertise"), href: "/expertise" },
+    { label: t("web.nav.projects"), href: "/work" },
+    { label: t("web.nav.research"), href: "/research" },
+    { label: t("web.nav.cv"), href: "/cv" },
     { label: t("portal.nav.contact"), href: "/contact" },
+  ];
+}
+
+/**
+ * Footer navigation: every other public page. The AI Workbench appears only
+ * once the catalogue lists at least one public tool.
+ */
+export function footerNavItems(t: Translate, { showTools }: { showTools: boolean }): NavItem[] {
+  return [
+    { label: t("web.nav.experience"), href: "/experience" },
+    { label: t("web.nav.publications"), href: "/publications" },
+    { label: t("web.nav.career"), href: "/career" },
+    { label: t("portal.nav.studio"), href: "/studio" },
+    ...(showTools ? [{ label: t("web.nav.tools"), href: "/tools" }] : []),
+    { label: t("portal.footer.privacy"), href: "/privacy" },
+    { label: t("portal.footer.terms"), href: "/terms" },
   ];
 }

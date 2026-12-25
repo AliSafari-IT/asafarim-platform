@@ -1,0 +1,805 @@
+/* Portfolio pages. Colours and fonts come from app/theme.css. */
+
+.page {
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --measure: 72rem;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+.page h1,
+.page h2,
+.page h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
+  text-wrap: balance;
+  margin: 0;
+}
+
+.page p {
+  margin: 0;
+}
+
+.page h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.95rem);
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+}
+
+.page :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero,
+.opportunity,
+.pageHead,
+.section,
+.facts,
+.deepInner {
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ── Home hero ─────────────────────────────────────────────────── */
+.hero {
+  display: grid;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+  padding-block: clamp(2.25rem, 5vw, 4.5rem) clamp(2rem, 4vw, 3.5rem);
+}
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+.name {
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.role {
+  color: var(--accent-2);
+  font-weight: 550;
+}
+.hero h1 {
+  font-size: clamp(2.1rem, 1.3rem + 2.9vw, 3.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+  margin-top: 1.35rem;
+}
+.lede {
+  color: var(--muted);
+  max-width: 62ch;
+  font-size: 1.1rem;
+}
+.hero .lede {
+  margin-top: 1.25rem;
+}
+.availability {
+  margin-top: 1.5rem !important;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0.55rem 1.3rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+.primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.secondary {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.secondary:hover {
+  background: var(--surface-2);
+  text-decoration: none;
+}
+.page :is(a, button):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ── Hydrograph ────────────────────────────────────────────────── */
+.figure {
+  margin: 0;
+}
+.hydrograph {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gridLine {
+  stroke: var(--line);
+}
+.axis {
+  stroke: var(--line-strong);
+}
+.rain {
+  fill: var(--accent);
+  opacity: 0.75;
+}
+.flowArea {
+  fill: var(--accent-2);
+  opacity: 0.12;
+}
+.observed,
+.simulated {
+  fill: none;
+  stroke-width: 2.5;
+}
+.observed {
+  stroke: var(--accent-2);
+}
+.simulated {
+  stroke: var(--ink);
+  stroke-dasharray: 5 5;
+  stroke-width: 1.75;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.8rem !important;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.keyRain {
+  width: 0.65rem;
+  height: 0.65rem;
+  background: var(--accent);
+  opacity: 0.75;
+}
+.keyObserved,
+.keySimulated {
+  width: 1.4rem;
+  border-top: 3px solid var(--accent-2);
+}
+.keySimulated {
+  border-top: 2px dashed var(--ink);
+}
+.figure figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* ── Key facts ─────────────────────────────────────────────────── */
+.facts {
+  padding-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+.facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1.5rem 2rem;
+  margin: 0;
+  padding-block: 1.6rem;
+  border-block: 1px solid var(--line);
+}
+.facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.facts dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: lining-nums;
+}
+.facts dt {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* ── Sections ──────────────────────────────────────────────────── */
+.section {
+  display: grid;
+  gap: 1.5rem clamp(2rem, 5vw, 4rem);
+  padding-block: clamp(2rem, 4.5vw, 3.75rem);
+}
+@media (min-width: 900px) {
+  .section {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+}
+/* Case studies and profiles: many short sections, so closer together. */
+.dense .section {
+  padding-block: clamp(1.1rem, 2.2vw, 1.75rem);
+}
+.dense .section:last-child {
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+.sectionHead p {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.sectionBody {
+  min-width: 0;
+}
+.sectionBody > * + * {
+  margin-top: 1.5rem !important;
+}
+.prose {
+  max-width: 68ch;
+}
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.prose + .prose {
+  margin-top: 1rem !important;
+}
+.textLink {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.textLink:hover {
+  text-decoration-thickness: 2px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+}
+
+.pageHead {
+  padding-block: clamp(2.25rem, 5vw, 4rem) clamp(0.75rem, 2vw, 1.5rem);
+}
+.pageHead h1 {
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  max-width: 24ch;
+}
+.pageHead .lede {
+  margin-top: 1rem;
+}
+
+/* ── Expertise ─────────────────────────────────────────────────── */
+.areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.75rem 2.5rem;
+}
+.areas h3,
+.rowTitle {
+  font-size: 1.2rem !important;
+  line-height: 1.35;
+}
+.areas p {
+  margin-top: 0.35rem;
+  color: var(--muted);
+}
+
+/* ── Rows: experience, publications, competencies ──────────────── */
+.row {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 5rem;
+}
+.rows > .row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 640px) {
+  .row {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+  }
+}
+.rowAside {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
+}
+.rowMeta {
+  color: var(--muted);
+}
+.rowMeta strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.rowText {
+  margin-top: 0.6rem !important;
+  max-width: 68ch;
+}
+.points {
+  max-width: 70ch;
+}
+.row .points {
+  margin-top: 0.7rem;
+}
+.points li {
+  position: relative;
+  padding-left: 1.2rem;
+}
+.points li + li {
+  margin-top: 0.4rem;
+}
+.points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.75em;
+  width: 0.55rem;
+  border-top: 2px solid var(--accent-2);
+}
+.paperTitle {
+  font-size: 1.15rem !important;
+  line-height: 1.4;
+}
+.paperTitle a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.paperTitle a:hover {
+  text-decoration-color: currentColor;
+}
+.doi {
+  margin-top: 0.35rem !important;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.tags li {
+  padding: 0.12rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+/* One column at every width, for .section and .row. */
+.section.single,
+.row.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── Case studies ──────────────────────────────────────────────── */
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.cases > li {
+  display: flex;
+}
+.case {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1.35rem 1.4rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-1) var(--ease);
+}
+.case:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.caseTopic {
+  color: var(--accent-2);
+  font-size: 0.92rem;
+  font-weight: 550;
+}
+.case h3 {
+  margin-top: 0.15rem;
+  font-size: 1.4rem;
+  line-height: 1.3;
+}
+.case p {
+  margin: 0.4rem 0 1.1rem;
+  color: var(--muted);
+}
+.caseFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: auto;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.caseLink {
+  font-weight: 600;
+  color: var(--accent);
+}
+.caseNote {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  max-width: 68ch;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+  margin: 1.5rem 0 0;
+}
+.meta dt {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.meta dd {
+  margin: 0;
+  font-weight: 550;
+}
+.meta .metaNote {
+  max-width: 26rem;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.stageLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.stage {
+  padding: 0.05rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+.stage_production {
+  color: var(--accent-2);
+}
+.stage_beta {
+  color: var(--accent);
+}
+.stage_experimental {
+  color: var(--muted);
+}
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.noShot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 8 / 5;
+  padding: 1.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.case .shot,
+.case .noShot {
+  margin-bottom: 1rem;
+}
+.flagship {
+  display: grid;
+  gap: 1.25rem;
+}
+.flagship h3 {
+  font-size: 1.9rem;
+  line-height: 1.25;
+}
+.flagshipText {
+  max-width: 62ch;
+  margin: 0.4rem 0 0.9rem !important;
+}
+.flagship .actions {
+  margin-top: 1.1rem;
+}
+.shots {
+  display: grid;
+  gap: 1.5rem;
+}
+.shots figure {
+  margin: 0;
+}
+.shots figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.decisions {
+  margin: 0;
+}
+.decisions div {
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.decisions dt {
+  font-weight: 600;
+}
+.decisions dd {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  max-width: 68ch;
+}
+
+/* ── Closing call to action ────────────────────────────────────── */
+.opportunity {
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+.opportunity h2 {
+  font-size: clamp(1.7rem, 1.3rem + 1.6vw, 2.5rem);
+  max-width: 26ch;
+}
+.opportunity .lede {
+  margin-top: 0.9rem;
+}
+.opportunity .choices {
+  margin-top: 1.75rem;
+  max-width: 46rem;
+}
+.milestones {
+  margin-top: 1.75rem !important;
+}
+.milestones a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.milestones a:hover {
+  color: var(--accent);
+}
+
+/* ── Deep section (research on the home page) ──────────────────── */
+.deep {
+  --ink: var(--deep-ink);
+  --muted: var(--deep-muted);
+  --line: var(--deep-line);
+  --line-strong: #5a6d8c;
+  --accent: var(--deep-accent);
+  --accent-2: var(--deep-accent);
+  background: var(--deep);
+  color: var(--deep-ink);
+  margin-block: clamp(1.5rem, 4vw, 3rem);
+}
+.deepInner {
+  display: grid;
+  gap: 2.5rem clamp(2rem, 6vw, 5rem);
+  padding-block: clamp(2.75rem, 6vw, 5rem);
+}
+@media (min-width: 900px) {
+  .deepInner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+}
+.deep h2 {
+  margin-bottom: 1.25rem;
+}
+.deep .textLink {
+  margin-top: 1.5rem;
+}
+.deep .row {
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+}
+.deepText {
+  color: var(--deep-muted);
+}
+
+/* ── Career choices ────────────────────────────────────────────── */
+.choices {
+  border-bottom: 1px solid var(--line);
+}
+.choices a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.choices a:hover {
+  color: var(--accent);
+}
+.choices small {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* ── CV ────────────────────────────────────────────────────────── */
+.cv {
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) 4rem;
+}
+.cvBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2.25rem;
+}
+.cvProfiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.cvProfiles a {
+  display: block;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.cvProfiles a:hover {
+  border-color: var(--line-strong);
+}
+.cvProfiles a[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.cvHead h1 {
+  font-size: 2.4rem;
+  line-height: 1.15;
+}
+.cvHead .role {
+  font-size: 1.1rem;
+}
+.cvContact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.25rem;
+  margin-top: 0.6rem !important;
+  font-size: 0.95rem;
+}
+.cvContact a {
+  color: var(--accent);
+}
+.cv section {
+  margin-top: 2.25rem;
+}
+.cv section > h2 {
+  font-size: 1.4rem;
+  margin-bottom: 0.75rem;
+}
+.cvSkills {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+.cvSkills dt {
+  font-weight: 600;
+}
+.cvSkills dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+@media print {
+  .page {
+    font-size: 9.5pt;
+    line-height: 1.42;
+    --ink: #0f172a;
+    --muted: #3b475a;
+    --line: #c9d2de;
+    --accent: #0f172a;
+    --accent-2: #0e7490;
+    color: #0f172a;
+  }
+  .cvBar {
+    display: none;
+  }
+  .cv {
+    max-width: none;
+    padding: 0;
+  }
+  .cv section {
+    margin-top: 0.9rem;
+  }
+  .rowAside {
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .row .points {
+    margin-top: 0.2rem;
+  }
+  .cvSkills {
+    gap: 0.2rem;
+  }
+  .cvSkills :is(dt, dd) {
+    display: inline;
+  }
+  .cvSkills dt::after {
+    content: ": ";
+  }
+  .cv section > h2 {
+    font-size: 13pt;
+    margin-bottom: 0.3rem;
+    break-after: avoid;
+  }
+  .row {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    padding-block: 0.35rem;
+    break-inside: avoid;
+  }
+  .rowTitle,
+  .paperTitle {
+    font-size: 11pt !important;
+  }
+  .points li + li {
+    margin-top: 0.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    transition: none !important;
+  }
+}

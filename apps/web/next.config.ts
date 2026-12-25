@@ -12,11 +12,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@asafarim/ui", "@asafarim/shared-i18n", "@asafarim/country-language-selector", "@asafarim/theme-toggle", "@asafarim/auth", "@asafarim/db", "@asafarim/storage", "@asafarim/timeline-contract", "@asafarim/tool-handoff"],
   // Hide the floating Next.js dev-tools indicator (dev-only overlay).
   devIndicators: false,
-  // Services and projects now share one page.
+  // Old addresses: the studio's services moved to /studio/services, projects are case studies on /work.
   async redirects() {
     return [
-      { source: "/services", destination: "/work#services", permanent: true },
-      { source: "/projects", destination: "/work#wall", permanent: true },
+      { source: "/services", destination: "/studio/services", permanent: true },
+      { source: "/projects", destination: "/work", permanent: true },
     ];
   },
 };

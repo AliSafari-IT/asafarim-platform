@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { auth } from "@asafarim/auth";
 import { prisma } from "@asafarim/db";
 import { Card, Kicker, PageHeader } from "@asafarim/ui";
+import { person } from "../../content/profile";
 import { site } from "../../content/site";
 import { ContactForm } from "./ContactForm";
 import { ContactWorkspace } from "./ContactWorkspace";
 import type { InboxMessage } from "./types";
+import { pageMetadata } from "../../lib/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
   description:
-    "Contact ASafariM Digital about full-stack web applications, APIs, dashboards, deployments, or data-driven software. Replies within 24–48 hours.",
-  alternates: { canonical: "/contact" },
-};
+    "Contact Ali Safari about roles in research, IT and software engineering, research collaboration, or a software project.",
+  path: "/contact",
+});
 
 // Signed-in users get a live inbox, so the page must never be statically cached.
 export const dynamic = "force-dynamic";
@@ -26,12 +28,15 @@ function DirectContact() {
         </p>
         <p>{site.contact.location}</p>
         <p>{site.contact.availability}</p>
+        <p>
+          <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+        </p>
         <span className="u-mono">{site.contact.responseTime.toLowerCase()}</span>
       </Card>
       <div style={{ marginTop: "var(--space-5)" }}>
-        <Kicker>Good fits</Kicker>
+        <Kicker>What to write about</Kicker>
         <ul style={{ margin: 0, paddingLeft: "1.2rem", lineHeight: 2 }}>
-          {site.contact.projectTypes.map((type) => (
+          {site.contact.topics.map((type) => (
             <li key={type}>{type}</li>
           ))}
         </ul>
@@ -49,10 +54,8 @@ export default async function ContactPage() {
     return (
       <>
         <PageHeader
-          kicker="Open door"
-          kickerIndex="04"
-          title="Start a conversation"
-          description="Have a project in mind? Describe it briefly — you will hear back within 24–48 hours. Sign in to attach files and keep a tracked copy in your inbox."
+          title="Get in touch"
+          description="Have a vacancy, a research question or a project? Describe it briefly and I'll reply within 24–48 hours. Sign in to attach files and keep a copy of your message."
         />
         <div
           style={{
@@ -62,7 +65,7 @@ export default async function ContactPage() {
             alignItems: "start",
           }}
         >
-          <Card variant="studio" title="Project inquiry">
+          <Card variant="studio" title="Send a message">
             <ContactForm />
           </Card>
           <DirectContact />

@@ -1,6 +1,6 @@
 # ASafariM Web (asafarim.com)
 
-The public **ASafariM Digital** website — the marketing-facing, systems-minded studio site that introduces the platform, showcases work, and explains the full-stack & AI application studio offering. Copy and branding are centralized in `content/site.ts`; translations live in `lib/i18n-dictionaries.ts`.
+The professional portfolio of **Ali Safari, PhD**: profile, case studies, research, publications and CV. The software brand **ASafariM Digital**, with its full application directory and services, lives under `/studio`.
 
 ## Development
 
@@ -16,15 +16,25 @@ The app reads shared environment variables from the repo-root `.env`/`.env.local
 
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS
 - **Auth:** Auth.js v5 (shared via `@asafarim/auth` for any protected pages)
-- **Content:** `apps/web/content/site.ts` for global copy, `apps/web/lib/i18n-dictionaries.ts` for locale strings
+- **Content:** typed files in `apps/web/content`, locale strings in `apps/web/lib`
 - **Shared packages:** `@asafarim/ui`, `@asafarim/auth`, `@asafarim/shared-i18n`, `@asafarim/theme-toggle`, `@asafarim/storage`
 
 ## Content Structure
 
-- `content/site.ts` — site name, title, description, hero, principles, and SEO defaults
-- `app/page.tsx` — homepage with hero, projects, stats, and call-to-action sections
-- `lib/i18n-dictionaries.ts` — `en`, `nl`, `fr`, `de`, `lb` locale dictionaries for the web app
-- `app/about`, `app/contact`, `app/projects`, `app/services`, `app/privacy`, `app/terms` — public pages
+- `content/profile.ts` — the single source for the CV: experience, education, competencies, publications, research
+- `content/case-studies.ts` — the case studies on `/work` and `/work/[slug]`
+- `content/shots` — real screenshots of the public project sites, 1440×900 WebP; none of employer products
+- `content/projects.ts` — the full directory on `/studio/projects`
+- `content/career.ts` — career profiles; they only select from the two files above and also drive `/cv?profile=<slug>`
+- `content/site.ts` — page metadata, studio and public contact details
+- `lib/portfolio-dictionaries.ts` — navigation, footer and home page copy (`en`, `nl`, `fr`, `de`; `lb` falls back to `en`). The longer pages are English only
+- `lib/i18n-dictionaries.ts` — the other locale strings (studio, AI Workbench)
+- `app/theme.css` — the site's palette and fonts, as overrides of the `@asafarim/ui` tokens
+- `app/_portfolio` — shared parts of the portfolio pages; `app/_studio` and `app/_home` belong to `/studio`
+
+Only publish what the CV or the product itself supports. Keep phone numbers, private addresses and vacancy-specific CVs out of this repository.
+
+Browser tests: `pnpm --filter @asafarim/web build`, then `pnpm --filter @asafarim/web e2e`.
 
 ## Deployment
 

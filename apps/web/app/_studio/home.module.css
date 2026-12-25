@@ -1002,6 +1002,7 @@
   background-size: 24px 24px;
 }
 .ctaTitle {
+  color: #fff;
   position: relative;
   font-family: var(--font-syne), "Syne", sans-serif;
   font-weight: 700;

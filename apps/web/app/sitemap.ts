@@ -1,9 +1,29 @@
 import type { MetadataRoute } from "next";
 import { getPlatformLinks } from "@asafarim/ui";
+import { careerProfiles } from "../content/career";
+import { caseStudies } from "../content/case-studies";
 import { getIndexableTools, hasListedTools } from "../lib/tools/catalogue";
 import { toolSitemapEntries } from "../lib/tools/sitemap";
 
-const routes = ["", "/about", "/work", "/contact", "/privacy", "/terms"];
+const routes = [
+  "",
+  "/about",
+  "/expertise",
+  "/experience",
+  "/work",
+  ...caseStudies.map((c) => `/work/${c.slug}`),
+  "/research",
+  "/publications",
+  "/career",
+  ...careerProfiles.map((p) => `/career/${p.slug}`),
+  "/cv",
+  "/studio",
+  "/studio/projects",
+  "/studio/services",
+  "/contact",
+  "/privacy",
+  "/terms",
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const { web } = getPlatformLinks();

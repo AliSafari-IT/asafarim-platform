@@ -5,6 +5,9 @@ import { MenuOutsideClick } from "./MenuOutsideClick";
 export interface AppShellProps {
   /** Product suffix in the brand chip (Hub, Admin, ...). */
   product: ProductName;
+  /** Replaces the logo and wordmark inside the home link, for a site whose
+   *  identity isn't the ASafariM name (the asafarim.com portfolio). */
+  brand?: ReactNode;
   /** Top navigation, usually a <TopNav />. */
   nav?: ReactNode;
   /** Header actions: <AppSwitcher />, <UserMenu />, or a sign-in button. */
@@ -24,6 +27,7 @@ export interface AppShellProps {
 
 export function AppShell({
   product,
+  brand,
   nav,
   user,
   sideNav,
@@ -37,8 +41,12 @@ export function AppShell({
       <MenuOutsideClick />
       <header className="ui-shell__header">
         <a href="/" className="ui-shell__brand">
-          <LogoMark accent />
-          <BrandWordmark product={product} />
+          {brand ?? (
+            <>
+              <LogoMark accent />
+              <BrandWordmark product={product} />
+            </>
+          )}
         </a>
         <div className="ui-shell__nav">{nav}</div>
         {user ? <div className="ui-shell__actions">{user}</div> : null}
