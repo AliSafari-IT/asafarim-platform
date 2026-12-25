@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { Badge, StatusBadge } from "@asafarim/ui";
-import type { ShowcaseProject } from "../projects/data";
+import { StatusBadge } from "@asafarim/ui";
+import { liveAddress, type ShowcaseProject } from "../projects/data";
+import { AppPlate } from "./AppPlate";
 import styles from "./gallery.module.css";
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 /**
  * Gallery piece with TWO destinations: the details page and, when the project
@@ -13,14 +16,13 @@ import styles from "./gallery.module.css";
  * users) the card body is plain markup and the two links sit in a footer as
  * peers.
  */
-export function ProjectGalleryCard({ project }: { project: ShowcaseProject }) {
+export function ProjectGalleryCard({ project, t }: { project: ShowcaseProject; t: Translate }) {
   const detailsHref = `/projects/${project.slug}`;
-  const deployed = Boolean(project.externalUrl);
 
   return (
-    <article className={styles.card}>
-      <div className={styles.frame} aria-hidden="true">
-        <span>{project.glyph}</span>
+    <article className={styles.card} id={project.slug}>
+      <div className={styles.frame}>
+        <AppPlate slug={project.slug} />
       </div>
 
       <div className={styles.body}>
@@ -30,43 +32,32 @@ export function ProjectGalleryCard({ project }: { project: ShowcaseProject }) {
         </div>
 
         {/* The heading holds the details link, so the accessible name of the
-            primary action is the project title rather than "Project details".
+            primary action is the project title rather than "Details".
             The ::after overlay makes the whole card clickable without nesting
-            the "Open live" anchor inside it. */}
+            the live link inside it. */}
         <h3 className={styles.title}>
           <Link href={detailsHref} className={styles.titleLink}>
             {project.title}
           </Link>
         </h3>
 
-        <p className={styles.summary}>{project.summary}</p>
-
-        <div className={styles.tags}>
-          {project.tags.map((tag) => (
-            <Badge key={tag} tone="info">
-              {tag}
-            </Badge>
-          ))}
-        </div>
+        <p className={styles.summary}>{project.blurb}</p>
+        <p className={styles.tags}>{project.tags.join(", ")}</p>
       </div>
 
       <footer className={styles.actions}>
-        <Link href={detailsHref} className={styles.actionPrimary}>
-          Project details →
-        </Link>
-        {deployed ? (
-          <a
-            href={project.externalUrl}
-            className={styles.actionLive}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className={styles.liveDot} aria-hidden="true" />
-            Open live ↗<span className={styles.srOnly}> — opens {project.title} in a new tab</span>
+        {project.externalUrl ? (
+          <a href={project.externalUrl} className={styles.actionLive} target="_blank" rel="noreferrer">
+            {liveAddress(project.externalUrl)} <span aria-hidden="true">↗</span>
+            <span className={styles.srOnly}>, {t("showcase.card.opens", { title: project.title })}</span>
           </a>
         ) : (
-          <span className={styles.actionDisabled}>Not deployed yet</span>
+          <span className={styles.actionDisabled}>{t("showcase.card.notDeployed")}</span>
         )}
+        {/* Same destination as the title link, so it stays out of the tab order. */}
+        <Link href={detailsHref} className={styles.actionDetails} tabIndex={-1} aria-hidden="true">
+          {t("showcase.card.details")}
+        </Link>
       </footer>
     </article>
   );

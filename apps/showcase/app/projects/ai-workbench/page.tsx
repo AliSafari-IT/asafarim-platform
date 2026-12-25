@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getProject } from "../data";
 import { Alert, PageHeader, Panel, Section, StatusBadge } from "@asafarim/ui";
 import { FlowDiagram } from "./_components/FlowDiagram";
 import { contactUrl, platformEvidence, report, toolUrl, tools, workbenchUrl, type ToolCaseStudy } from "./_data/workbench";
@@ -31,7 +32,7 @@ export default function AiWorkbenchPage() {
   return (
     <div lang="en">
       <PageHeader
-        kicker="Exhibit 09"
+        kicker={`Exhibit ${getProject("ai-workbench")?.index}`}
         title="AI Workbench"
         description="Three narrow public AI tools, built so every item shows where it came from and the server removes what the input doesn't support. This page shows how, with links to the code."
         actions={<StatusBadge status="experiment" />}

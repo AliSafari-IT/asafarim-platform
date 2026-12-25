@@ -1,3 +1,10 @@
+/* Three across, so rooms of three and six fill their rows. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+}
+
 /* Gallery card for the exhibition home page. Colors come from the app's
    mood tokens (tokens.css, [data-app="showcase"]) so the card follows the
    theme rather than pinning its own palette. */
@@ -15,12 +22,18 @@
   content-visibility: auto;
   contain-intrinsic-size: 320px;
   contain: layout style paint;
+  scroll-margin-top: 6rem;
 }
 
 .card:hover {
   border-color: var(--line-strong);
   transform: translateY(-2px);
   box-shadow: var(--shadow-2);
+}
+
+/* Reached from a frame on the hero wall. */
+.card:target {
+  border-color: var(--accent);
 }
 
 /* The card lifts on hover, which is motion some people ask the OS to stop. */
@@ -41,16 +54,9 @@
 }
 
 .frame {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 7rem;
+  padding: var(--space-3) var(--space-6);
   background: var(--surface-2);
   border-bottom: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 1.75rem;
-  letter-spacing: 0.08em;
-  color: var(--accent);
 }
 
 .body {
@@ -113,11 +119,10 @@
 }
 
 .tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: auto;
+  margin: auto 0 0;
   padding-top: var(--space-2);
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
 .actions {
@@ -127,52 +132,37 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
-  padding: var(--space-3) var(--space-4);
+  padding: 0 var(--space-4);
   border-top: 1px solid var(--line);
-  background: var(--surface-2);
   font-size: 0.85rem;
 }
 
-.actionPrimary {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.actionPrimary:hover {
-  text-decoration: underline;
-}
-
 .actionLive {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink);
-  text-decoration: none;
+  min-width: 0;
+  padding: var(--space-3) 0;
+  color: var(--accent);
   font-weight: 600;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .actionLive:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  text-decoration: underline;
 }
 
-.liveDot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+.actionDetails {
+  padding: var(--space-3) 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.actionDetails:hover {
+  color: var(--ink);
 }
 
 .actionDisabled {
+  padding: var(--space-3) 0;
   color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .srOnly {

@@ -32,8 +32,10 @@ export default async function ProjectsPage() {
 
   const deployed = projects.filter((project) => project.externalUrl);
   const distinctTech = new Set(projects.flatMap((project) => project.stack));
+  // Standalone apps run on their own stack, so they would only dilute the reuse figures.
+  const onPlatform = projects.filter((project) => !project.standalone);
   const reuse =
-    projects.reduce((total, project) => total + project.dependsOn.length, 0) / (projects.length || 1);
+    onPlatform.reduce((total, project) => total + project.dependsOn.length, 0) / (onPlatform.length || 1);
 
   return (
     <>
@@ -51,7 +53,7 @@ export default async function ProjectsPage() {
           <Metric label="Deployed" value={deployed.length} hint="reachable right now" />
           <Metric label="Distinct technologies" value={distinctTech.size} hint="across every stack" />
           <Metric
-            label="Shared elements per project"
+            label="Shared elements per platform project"
             value={reuse.toFixed(1)}
             hint={`of ${PLATFORM_ELEMENTS.length} available`}
           />
@@ -72,11 +74,11 @@ export default async function ProjectsPage() {
         kickerIndex="03"
         title="How the pieces connect"
       >
-        <ArchitectureDiagram projects={projects} />
+        <ArchitectureDiagram projects={onPlatform} />
       </Section>
 
       <Section kicker="Coverage" kickerIndex="04" title="Who builds on what">
-        <CoverageMatrix projects={projects} />
+        <CoverageMatrix projects={onPlatform} />
       </Section>
 
       <Section kicker="Detail" kickerIndex="05" title="Project by project">
