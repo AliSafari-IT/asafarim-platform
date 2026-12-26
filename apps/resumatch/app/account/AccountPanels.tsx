@@ -18,11 +18,11 @@ export function AccountSecurity({ locale }: { locale: UiLocale }) {
 function SignOutEverywhere() {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<"failed" | "expired" | null>(null);
 
   async function signOut() {
     setBusy(true);
-    setFailed(false);
+    setProblem(null);
     const response = await fetch("/api/auth/logout", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -32,13 +32,9 @@ function SignOutEverywhere() {
       window.location.assign("/");
       return;
     }
-    // This session ended already, so the others were not signed out either.
-    if (response?.status === 401) {
-      window.location.assign("/login?callbackUrl=/account");
-      return;
-    }
     setBusy(false);
-    setFailed(true);
+    // 401: this session ended already, so the others were not signed out either.
+    setProblem(response?.status === 401 ? "expired" : "failed");
   }
 
   return (
@@ -46,7 +42,12 @@ function SignOutEverywhere() {
       <Button variant="secondary" disabled={busy} onClick={() => void signOut()}>
         {t("resumatch.account.signOutEverywhere")}
       </Button>
-      {failed ? <Alert tone="error">{t("resumatch.account.signOutEverywhere.failed")}</Alert> : null}
+      {problem ? (
+        <Alert tone="error">
+          {t(`resumatch.account.signOutEverywhere.${problem}`)}{" "}
+          {problem === "expired" ? <a href="/login?callbackUrl=/account">{t("resumatch.login.title")}</a> : null}
+        </Alert>
+      ) : null}
     </>
   );
 }
