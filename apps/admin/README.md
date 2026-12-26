@@ -7,7 +7,10 @@ port **3003**. Access requires `admin` or `superadmin` role.
 
 ## What's here
 
-- **Dashboard** (`/`) — live platform counts (users, active users, roles,
+- **Overview** (`/`, superadmin only) — the control station: every app's health,
+  user totals and AI cost, and what needs attention. `/apps/<key>` shows one app.
+  See [Control station](#control-station).
+- **System** (`/system`) — live platform counts (users, active users, roles,
   permissions, audit events today) and Redis queue depth probes for
   background workers.
 - **Users** (`/users`) — user directory with search, role assignment,
@@ -28,6 +31,27 @@ port **3003**. Access requires `admin` or `superadmin` role.
   tailnet, fetched from the Tailscale API. See
   [Tailscale (Devices page)](#tailscale-devices-page).
 - **Subscriptions** (`/subscriptions`) — subscription overview.
+
+## Control station
+
+Totals only: an app's users, their names and their addresses stay in that app's own admin area (ADR 0005 in
+`asafarim-docs`). The code is in `lib/control-station/` and `lib/server/control-station.ts`.
+
+- **Health** comes from each app's public `/api/status` or `/api/health`.
+- **Totals** come from `GET /api/internal/admin-summary` in each app. The contract is `@asafarim/admin-summary`; an
+  answer with any other field is refused.
+- **AI cost** comes from the totals, or else from the cost sources of the AI Costs page.
+
+To connect an app:
+
+1. Serve the summary there, checked with a key of its own.
+2. Name the key's variable in `lib/control-station/catalog.ts` (`summaryKeyVar`).
+3. Make a key with `openssl rand -hex 32` and set it in the app and in the console, with the same value.
+
+| App | Variable | Where |
+| --- | --- | --- |
+| ResuMatch | `RESUMATCH_ADMIN_SUMMARY_KEY` | `.env.production`, read by both |
+| RFFM | `RFFM_ADMIN_SUMMARY_KEY` | `.env.production` here, and `/opt/rffm-api/.env` on the server |
 
 ## Stack
 

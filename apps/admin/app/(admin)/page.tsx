@@ -1,344 +1,204 @@
-import { prisma } from "@asafarim/db";
-import {
-  PLATFORM_APPS,
-  ROLES,
-  getAppAccessDecision,
-  requireRole,
-  type PlatformApp,
-} from "@asafarim/auth";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { ROLES, hasRole, requireRole } from "@asafarim/auth";
 import {
   Badge,
+  ButtonLink,
   DataTable,
   EmptyState,
   Metric,
   PageHeader,
-  Panel,
   Section,
-  getPlatformLinks,
-  type BadgeTone,
   type ColumnDef,
 } from "@asafarim/ui";
-import { getQueueDepths, type QueueDepth } from "../../lib/server/queue-depth";
+import { HealthBadge, aiHint, usd } from "../../lib/control-station/cells";
+import {
+  attentionList,
+  totals,
+  type AppStatus,
+  type AttentionItem,
+} from "../../lib/control-station/view";
+import { loadStation } from "../../lib/server/control-station";
 
-/** The board reflects live counts and a live queue probe on every load. */
+export const metadata: Metadata = { title: "Control station" };
+/** Asks every app on each load. */
 export const dynamic = "force-dynamic";
 
-interface PlatformCounts {
-  users: number;
-  activeUsers: number;
-  roles: number;
-  permissions: number;
-  auditEvents: number;
-  auditToday: number;
-  online: boolean;
-}
-
-async function getPlatformCounts(): Promise<PlatformCounts> {
-  const startOfDay = new Date();
-  startOfDay.setUTCHours(0, 0, 0, 0);
-
-  try {
-    const [users, activeUsers, roles, permissions, auditEvents, auditToday] =
-      await Promise.all([
-        prisma.user.count(),
-        prisma.user.count({ where: { isActive: true } }),
-        prisma.role.count(),
-        prisma.permission.count(),
-        prisma.auditLog.count(),
-        prisma.auditLog.count({ where: { createdAt: { gte: startOfDay } } }),
-      ]);
-    return {
-      users,
-      activeUsers,
-      roles,
-      permissions,
-      auditEvents,
-      auditToday,
-      online: true,
-    };
-  } catch {
-    return {
-      users: 0,
-      activeUsers: 0,
-      roles: 0,
-      permissions: 0,
-      auditEvents: 0,
-      auditToday: 0,
-      online: false,
-    };
-  }
-}
-
-async function getRecentActivity() {
-  try {
-    return await prisma.auditLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 8,
-      select: {
-        id: true,
-        action: true,
-        entity: true,
-        createdAt: true,
-        user: { select: { email: true } },
-      },
-    });
-  } catch {
-    return null;
-  }
-}
-
-function statusTone(app: PlatformApp): BadgeTone {
-  if (app.status !== "active") return "neutral";
-  return "success";
-}
-
-/** Plain-language summary of the registry's access rule for an app. */
-function accessSummary(app: PlatformApp): string {
-  if (app.access === null) return "closed";
-  if (app.access === "public") return "public";
-  if (app.access === "authenticated") return "signed in";
-  return app.access.join(", ");
-}
-
-function relativeTime(date: Date): string {
-  const minutes = Math.floor((Date.now() - date.getTime()) / 60_000);
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
-}
-
-export default async function AdminOverviewPage() {
+/** Every other route of the console refuses with /denied. This one is where signing in lands, so admins move on. */
+async function requireSuperadmin() {
   const session = await requireRole([ROLES.ADMIN]);
-  const roles = session.user.roles ?? [];
+  if (!hasRole(session, ROLES.SUPERADMIN)) redirect("/system");
+}
 
-  const [counts, activity, queues] = await Promise.all([
-    getPlatformCounts(),
-    getRecentActivity(),
-    getQueueDepths(),
-  ]);
+const attentionColumns: ColumnDef<AttentionItem>[] = [
+  {
+    id: "severity",
+    header: "Level",
+    render: (item) => (
+      <Badge tone={item.severity}>
+        {item.severity === "danger" ? "urgent" : "check"}
+      </Badge>
+    ),
+  },
+  {
+    id: "app",
+    header: "App",
+    render: (item) => (
+      <a href={`/apps/${item.appKey}`} className="ui-table__link">
+        {item.app}
+      </a>
+    ),
+  },
+  { id: "text", header: "What", render: (item) => item.text },
+];
 
-  // Registry keys and link keys line up by design, but an app can be
-  // registered before its URL exists — hence the lookup rather than an index.
-  const links = getPlatformLinks();
-  const linkFor = (key: string): string | undefined =>
-    key in links ? links[key as keyof typeof links] : undefined;
+const none = <span className="u-muted">—</span>;
 
-  const appColumns: ColumnDef<PlatformApp>[] = [
-    {
-      id: "app",
-      header: "App",
-      render: (app) => {
-        const href = linkFor(app.key);
-        return (
-          <span className="ui-table__primary">
-            {href ? (
-              <a href={href} className="ui-table__link" target="_blank" rel="noreferrer">
-                {app.name}
-              </a>
-            ) : (
-              app.name
-            )}
-            <span className="ui-table__sub">{app.meta}</span>
-          </span>
-        );
-      },
-    },
-    {
-      id: "status",
-      header: "Status",
-      render: (app) => <Badge tone={statusTone(app)}>{app.status}</Badge>,
-    },
-    {
-      id: "access",
-      header: "Access rule",
-      mono: true,
-      render: (app) => accessSummary(app),
-    },
-    {
-      id: "you",
-      header: "Your access",
-      render: (app) => {
-        const decision = getAppAccessDecision(app, { roles, authenticated: true });
-        return (
-          <Badge tone={decision.allowed ? "success" : "neutral"}>
-            {decision.reason}
-          </Badge>
-        );
-      },
-    },
-    {
-      id: "showcase",
-      header: "Positioning",
-      render: (app) =>
-        app.showcase ? (
-          <Badge tone="info">showcase</Badge>
-        ) : (
-          <span className="u-muted">—</span>
-        ),
-    },
-  ];
-
-  const queueColumns: ColumnDef<QueueDepth>[] = [
-    {
-      id: "queue",
-      header: "Queue",
-      render: (row) => (
+const appColumns: ColumnDef<AppStatus>[] = [
+  {
+    id: "app",
+    header: "App",
+    render: ({ app }) => (
+      <span className="ui-table__primary">
+        <a href={`/apps/${app.key}`} className="ui-table__link">
+          {app.name}
+        </a>
+        <span className="ui-table__sub">{new URL(app.url).host}</span>
+      </span>
+    ),
+  },
+  {
+    id: "health",
+    header: "Health",
+    render: ({ health }) => <HealthBadge health={health} />,
+  },
+  {
+    id: "users",
+    header: "Users",
+    mono: true,
+    align: "right",
+    render: ({ users }) => (users ? users.total.toLocaleString("en") : none),
+  },
+  {
+    id: "new",
+    header: "New, 7 days",
+    mono: true,
+    align: "right",
+    render: ({ users }) =>
+      users ? users.newLast7Days.toLocaleString("en") : none,
+  },
+  {
+    id: "active",
+    header: "Active, 7 days",
+    mono: true,
+    align: "right",
+    render: ({ users }) => users?.activeLast7Days?.toLocaleString("en") ?? none,
+  },
+  {
+    id: "ai",
+    header: "AI cost, this month",
+    align: "right",
+    render: ({ ai }) =>
+      typeof ai === "object" ? (
         <span className="ui-table__primary">
-          {row.queue}
-          <span className="ui-table__sub">{row.app}</span>
+          {usd(ai.micros)}
+          <span className="ui-table__sub">{aiHint(ai)}</span>
         </span>
+      ) : (
+        <span className="u-muted">{ai === "none" ? "no AI" : "—"}</span>
       ),
+  },
+  {
+    id: "totals",
+    header: "Totals",
+    render: ({ summary }) => {
+      if (summary.state === "ok")
+        return <Badge tone="success">connected</Badge>;
+      if (summary.state === "failed")
+        return <Badge tone="warning">failed</Badge>;
+      return (
+        <Badge tone="neutral">
+          {summary.state === "no_key" ? "key missing" : "not connected"}
+        </Badge>
+      );
     },
-    { id: "waiting", header: "Waiting", mono: true, align: "right", render: (r) => r.waiting },
-    { id: "active", header: "Active", mono: true, align: "right", render: (r) => r.active },
-    { id: "delayed", header: "Delayed", mono: true, align: "right", render: (r) => r.delayed },
-    {
-      id: "failed",
-      header: "Failed",
-      mono: true,
-      align: "right",
-      render: (row) =>
-        row.failed > 0 ? <Badge tone="danger">{row.failed}</Badge> : <span>0</span>,
-    },
-    {
-      id: "kind",
-      header: "Durability",
-      render: (row) =>
-        row.advisory ? (
-          <Badge tone="neutral">wake-up signal</Badge>
-        ) : (
-          <Badge tone="info">durable queue</Badge>
-        ),
-    },
-  ];
+  },
+];
+
+export default async function ControlStationPage() {
+  await requireSuperadmin();
+  const statuses = await loadStation();
+  const attention = attentionList(statuses);
+  const sum = totals(statuses);
 
   return (
     <>
       <PageHeader
-        kicker="Platform status"
+        kicker="Control station"
         kickerIndex="SYS"
         title="Overview"
-        description="One board for the whole platform: shared-database counts, the app registry and its access rules, background worker queues, and the newest administrative events."
+        description="All your apps in one place. Only totals come here; the people of an app are in that app's own admin area."
       />
 
       <div className="ui-grid ui-grid--metrics">
         <Metric
-          label="Users"
-          value={counts.online ? counts.users : "—"}
-          hint={counts.online ? `${counts.activeUsers} active` : "unavailable"}
-        />
-        <Metric label="Roles" value={counts.online ? counts.roles : "—"} hint="system + custom" />
-        <Metric
-          label="Permissions"
-          value={counts.online ? counts.permissions : "—"}
-          hint="catalog entries"
+          label="Apps up"
+          value={`${sum.up} / ${sum.watched}`}
+          hint="checked just now"
         />
         <Metric
-          label="Audit events"
-          value={counts.online ? counts.auditEvents : "—"}
-          hint={counts.online ? `${counts.auditToday} today` : "unavailable"}
+          label="Needs attention"
+          value={attention.length}
+          hint={attention.length ? "listed below" : "nothing"}
         />
         <Metric
-          label="Apps"
-          value={PLATFORM_APPS.length}
-          hint={`${PLATFORM_APPS.filter((app) => app.status === "active").length} active`}
+          label="Accounts"
+          value={sum.reportingUsers ? sum.accounts.toLocaleString("en") : "—"}
+          hint={`from ${sum.reportingUsers} of ${sum.watched} apps, ${sum.newLast7Days} new in 7 days`}
         />
         <Metric
-          label="Database"
-          value={counts.online ? "Online" : "Offline"}
-          hint={counts.online ? "postgresql · reachable" : "connection failed"}
+          label="AI cost, this month"
+          value={sum.reportingAi ? usd(sum.aiMicros) : "—"}
+          hint={`known spend of ${sum.reportingAi} apps`}
         />
       </div>
 
-      <Section kicker="App registry" kickerIndex="01">
-        <p className="u-muted" style={{ fontSize: "var(--text-sm)" }}>
-          Registry state and access rules — not a liveness check. &ldquo;Your
-          access&rdquo; is the deterministic reason this session would be
-          allowed or refused entry to each app.
-        </p>
+      <Section kicker="Needs attention" kickerIndex="01">
+        {attention.length === 0 ? (
+          <EmptyState
+            glyph="[ok]"
+            title="Nothing needs you"
+            description="Every app that could be asked is fine."
+          />
+        ) : (
+          <DataTable
+            columns={attentionColumns}
+            rows={attention}
+            getRowKey={(item) => item.id}
+            caption="Problems that need attention"
+          />
+        )}
+      </Section>
+
+      <Section kicker="Apps" kickerIndex="02">
         <DataTable
           columns={appColumns}
-          rows={[...PLATFORM_APPS]}
-          getRowKey={(app) => app.key}
-          caption="Platform app registry"
+          rows={statuses}
+          getRowKey={({ app }) => app.key}
+          caption="Your apps: health, users and AI cost"
+          stack="wide"
         />
-      </Section>
-
-      <Section kicker="Worker queues" kickerIndex="02">
-        {queues.state === "not_configured" ? (
-          <EmptyState
-            glyph="[q]"
-            title="Queue probe not configured"
-            description="Set REDIS_URL in apps/admin/.env to read BullMQ depths for the Vionto render pipeline and the AppBuilder generation workers. The console only reads these queues; it never enqueues, retries, or drains them."
-          />
-        ) : queues.state === "error" ? (
-          <EmptyState
-            glyph="[!]"
-            title="Could not reach Redis"
-            description={queues.message}
-          />
-        ) : (
-          <>
-            <p className="u-muted" style={{ fontSize: "var(--text-sm)" }}>
-              AppBuilder&apos;s queues are low-latency wake-up signals —
-              Postgres holds the durable job state there, so depth means
-              latency rather than backlog. Vionto&apos;s render queue is the
-              durable one.
-            </p>
-            <DataTable
-              columns={queueColumns}
-              rows={queues.queues}
-              getRowKey={(row) => row.queue}
-              caption="Background worker queue depths"
-              nowrap
-            />
-          </>
-        )}
-      </Section>
-
-      <Section kicker="Newest events" kickerIndex="03">
-        {activity === null || activity.length === 0 ? (
-          <EmptyState
-            glyph="> _"
-            title="No events yet"
-            description="Administrative actions appear here as they happen."
-          />
-        ) : (
-          <Panel
-            title="recent activity"
-            actions={
-              <a href="/audit-logs" className="ui-btn ui-btn--ghost ui-btn--sm">
-                full stream
-              </a>
-            }
-          >
-            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-              {activity.map((event) => (
-                <li
-                  key={event.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: "var(--space-3)",
-                    padding: "var(--space-2) 0",
-                    borderBottom: "1px solid var(--line)",
-                    fontSize: "var(--text-sm)",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span>
-                    <span className="u-mono">{event.action}</span> · {event.entity}
-                  </span>
-                  <span className="u-mono">
-                    {event.user?.email ?? "system"} · {relativeTime(event.createdAt)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
+        <p
+          className="u-muted"
+          style={{ fontSize: "var(--text-sm)", marginTop: "var(--space-3)" }}
+        >
+          Someone with an account in two apps counts twice. Apps that still use
+          the shared sign-in are counted under Hub. A dash means that the app
+          does not report it yet.
+        </p>
+        <ButtonLink href="/system" variant="ghost" size="sm">
+          Database, access rules and worker queues
+        </ButtonLink>
       </Section>
     </>
   );

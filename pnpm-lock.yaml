@@ -226,6 +226,9 @@ importers:
       '@asafarim/activity':
         specifier: workspace:*
         version: link:../../packages/activity
+      '@asafarim/admin-summary':
+        specifier: workspace:*
+        version: link:../../packages/admin-summary
       '@asafarim/ai-cost-ledger':
         specifier: workspace:*
         version: link:../../packages/ai-cost-ledger
@@ -627,6 +630,9 @@ importers:
 
   apps/resumatch:
     dependencies:
+      '@asafarim/admin-summary':
+        specifier: workspace:*
+        version: link:../../packages/admin-summary
       '@asafarim/ai-cost-ledger':
         specifier: workspace:*
         version: link:../../packages/ai-cost-ledger
@@ -1403,6 +1409,25 @@ importers:
       '@asafarim/db':
         specifier: workspace:*
         version: link:../db
+    devDependencies:
+      '@asafarim/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.11(@types/node@24.13.2)(vite@8.4.1(@types/node@24.13.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(yaml@2.9.1))
+
+  packages/admin-summary:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@asafarim/config':
         specifier: workspace:*
