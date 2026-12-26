@@ -219,7 +219,7 @@ describe.skipIf(!TEST_DB)("personalization lifecycle and isolation (#933)", () =
     it("write: B cannot revise, confirm or delete A's evidence", async () => {
       const { confirmEvidence, deleteEvidence, reviseEvidence } = await import("../evidence/store");
       const input = { kind: "ACHIEVEMENT" as const, title: "hijack", detail: "hijack", experienceRef: null };
-      expect(await reviseEvidence(B.workspaceId, A.evidenceId, A.revisionId, input, { scope: "BACKGROUND", targetJobId: null, confirm: true })).toEqual({ ok: false, error: "not_found" });
+      expect(await reviseEvidence(B.workspaceId, A.evidenceId, { revisionId: A.revisionId, status: "CONFIRMED" }, input, { scope: "BACKGROUND", targetJobId: null, confirm: true })).toEqual({ ok: false, error: "not_found" });
       expect(await confirmEvidence(B.workspaceId, A.evidenceId, A.revisionId)).toEqual({ ok: false, error: "not_found" });
       expect(await deleteEvidence(B.workspaceId, A.evidenceId)).toBeNull();
       expect(await db.candidateEvidence.count({ where: { id: A.evidenceId } })).toBe(1);

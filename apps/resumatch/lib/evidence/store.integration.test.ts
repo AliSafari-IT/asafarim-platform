@@ -88,7 +88,7 @@ describe.skipIf(!TEST_DB)("background evidence store (#929)", () => {
   it("an edit adds a revision, keeps the old one for lineage, and refuses a stale base", async () => {
     const created = await store.createEvidence(ws, input("First wording."), { scope: "BACKGROUND", targetJobId: null, confirm: true });
     if (!created.ok) throw new Error("create failed");
-    const edited = await store.reviseEvidence(ws, created.id, created.revisionId, input("Second wording."), {
+    const edited = await store.reviseEvidence(ws, created.id, { revisionId: created.revisionId, status: "CONFIRMED" }, input("Second wording."), {
       scope: "BACKGROUND",
       targetJobId: null,
       confirm: false,
@@ -106,7 +106,7 @@ describe.skipIf(!TEST_DB)("background evidence store (#929)", () => {
     expect((await store.loadGenerationEvidence(ws, job, profile)).revisionIds).not.toContain(edited.revisionId);
 
     // A save from a tab that still shows revision 1 is refused.
-    const stale = await store.reviseEvidence(ws, created.id, created.revisionId, input("Third."), { scope: "BACKGROUND", targetJobId: null, confirm: true });
+    const stale = await store.reviseEvidence(ws, created.id, { revisionId: created.revisionId, status: "CONFIRMED" }, input("Third."), { scope: "BACKGROUND", targetJobId: null, confirm: true });
     expect(stale).toEqual({ ok: false, error: "stale" });
     expect(await store.confirmEvidence(ws, created.id, created.revisionId)).toEqual({ ok: false, error: "stale" });
   });
@@ -123,7 +123,7 @@ describe.skipIf(!TEST_DB)("background evidence store (#929)", () => {
     const promoted = await store.reviseEvidence(
       ws,
       created.id,
-      created.revisionId,
+      { revisionId: created.revisionId, status: "CONFIRMED" },
       input("Led the API migration.", { kind: "PROJECT", experienceRef: { title: "Backend developer", employer: "Acme", startedOn: "2021-03" } }),
       { scope: "BACKGROUND", targetJobId: null, confirm: true },
     );
@@ -135,7 +135,7 @@ describe.skipIf(!TEST_DB)("background evidence store (#929)", () => {
     const stale = await store.reviseEvidence(
       ws,
       created.id,
-      created.revisionId,
+      { revisionId: created.revisionId, status: "CONFIRMED" },
       input("Led the API migration, edited in an old tab.", { kind: "PROJECT" }),
       { scope: "APPLICATION", targetJobId: otherJob, confirm: true },
     );
@@ -150,7 +150,7 @@ describe.skipIf(!TEST_DB)("background evidence store (#929)", () => {
   it("saving as draft always leaves the item unused, even when only the scope changed", async () => {
     const created = await store.createEvidence(ws, input("Only for the other job."), { scope: "APPLICATION", targetJobId: otherJob, confirm: true });
     if (!created.ok) throw new Error("create failed");
-    const drafted = await store.reviseEvidence(ws, created.id, created.revisionId, input("Only for the other job."), {
+    const drafted = await store.reviseEvidence(ws, created.id, { revisionId: created.revisionId, status: "CONFIRMED" }, input("Only for the other job."), {
       scope: "BACKGROUND",
       targetJobId: null,
       confirm: false,
@@ -172,25 +172,91 @@ describe.skipIf(!TEST_DB)("background evidence store (#929)", () => {
     expect((await store.listEvidence(other, job, profile)).some((v) => v.id === created.id)).toBe(false);
   });
 
-  it("two saves racing on one revision: exactly one wins, the other is stale", async () => {
+  /**
+   * Runs two writes on one item so that both are waiting before either acts,
+   * and `first` commits first: the test holds the item's row lock, starts
+   * them one at a time, waits until Postgres reports each as blocked, then
+   * lets go. Postgres serves waiters on a row in order.
+   */
+  async function inOrder<A, B>(evidenceId: string, first: () => Promise<A>, second: () => Promise<B>): Promise<[A, B]> {
+    const waiting = async (count: number) => {
+      const deadline = Date.now() + 10_000;
+      for (;;) {
+        const [row] = await db.$queryRaw<{ n: number }[]>`
+          SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'SELECT id FROM candidate_evidence%FOR UPDATE'`;
+        if (row!.n === count) return;
+        if (Date.now() > deadline) throw new Error(`expected ${count} blocked writes, saw ${row!.n}`);
+        await new Promise((r) => setTimeout(r, 10));
+      }
+    };
+    const started = await db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM candidate_evidence WHERE id = ${evidenceId} FOR UPDATE`;
+        const a = first();
+        a.catch(() => undefined);
+        await waiting(1);
+        const b = second();
+        b.catch(() => undefined);
+        await waiting(2);
+        // Wrapped, so returning them does not wait for them here.
+        return { a, b };
+      },
+      { timeout: 25_000 },
+    );
+    return Promise.all([started.a, started.b]);
+  }
+
+  // One tab moves a draft to background (a new revision); the other only
+  // confirms the same text. Neither may act on a revision the other changed.
+  async function draftToRace() {
     const created = await store.createEvidence(ws, input("Racing."), { scope: "APPLICATION", targetJobId: job, confirm: false });
     if (!created.ok) throw new Error("create failed");
-    // One tab moves it to background (a new revision); the other only
-    // confirms the same text. Neither may act on a revision the other replaced.
-    const [moved, confirmed] = await Promise.all([
-      store.reviseEvidence(ws, created.id, created.revisionId, input("Racing."), { scope: "BACKGROUND", targetJobId: null, confirm: false }),
-      store.confirmEvidence(ws, created.id, created.revisionId),
+    const base = { revisionId: created.revisionId, status: "DRAFT" as const };
+    return {
+      id: created.id,
+      base,
+      move: () => store.reviseEvidence(ws, created.id, base, input("Racing."), { scope: "BACKGROUND", targetJobId: null, confirm: false }),
+      confirm: () => store.confirmEvidence(ws, created.id, created.revisionId),
+      stored: () => db.candidateEvidence.findUniqueOrThrow({ where: { id: created.id }, include: { revisions: { orderBy: { revisionNumber: "asc" } } } }),
+    };
+  }
+
+  it("edit and confirm racing on one draft, edit first: the confirm is stale", async () => {
+    const race = await draftToRace();
+    const [moved, confirmed] = await inOrder(race.id, race.move, race.confirm);
+    expect(moved.ok).toBe(true);
+    expect(confirmed).toEqual({ ok: false, error: "stale" });
+    const stored = await race.stored();
+    expect(stored.scope).toBe("BACKGROUND");
+    expect(stored.revisions.map((r) => r.status)).toEqual(["DRAFT", "DRAFT"]);
+  });
+
+  it("edit and confirm racing on one draft, confirm first: the edit is stale", async () => {
+    const race = await draftToRace();
+    const [confirmed, moved] = await inOrder(race.id, race.confirm, race.move);
+    expect(confirmed.ok).toBe(true);
+    expect(moved).toEqual({ ok: false, error: "stale" });
+    const stored = await race.stored();
+    expect(stored.scope).toBe("APPLICATION");
+    expect(stored.revisions.map((r) => r.status)).toEqual(["CONFIRMED"]);
+  });
+
+  it("an item confirmed first can be edited by someone who saw it confirmed", async () => {
+    const race = await draftToRace();
+    expect((await race.confirm()).ok).toBe(true);
+    const seen = (await store.listEvidence(ws, job, profile)).find((v) => v.id === race.id)!;
+    expect(seen).toMatchObject({ revisionId: race.base.revisionId, status: "CONFIRMED" });
+    const edited = await store.reviseEvidence(ws, race.id, { revisionId: seen.revisionId, status: seen.status }, input("Edited after confirming."), {
+      scope: "APPLICATION",
+      targetJobId: job,
+      confirm: true,
+    });
+    expect(edited.ok).toBe(true);
+    expect((await race.stored()).revisions.map((r) => [r.detail, r.status])).toEqual([
+      ["Racing.", "CONFIRMED"],
+      ["Edited after confirming.", "CONFIRMED"],
     ]);
-    const outcomes = [moved, confirmed].map((r) => (r.ok ? "ok" : r.error)).sort();
-    expect(outcomes).toEqual(["ok", "stale"].sort());
-    const stored = await db.candidateEvidence.findUniqueOrThrow({ where: { id: created.id }, include: { revisions: { orderBy: { revisionNumber: "asc" } } } });
-    if (moved.ok) {
-      expect(stored.scope).toBe("BACKGROUND");
-      expect(stored.revisions.map((r) => r.status)).toEqual(["DRAFT", "DRAFT"]);
-    } else {
-      expect(stored.scope).toBe("APPLICATION");
-      expect(stored.revisions.map((r) => r.status)).toEqual(["CONFIRMED"]);
-    }
   });
 
   it("deleting an item removes every revision", async () => {

@@ -132,6 +132,16 @@ export type EvidenceWriteError = "not_found" | "job_not_found" | "stale" | "too_
 
 export type EvidenceWriteResult = { ok: true; id: string; revisionId: string } | { ok: false; error: EvidenceWriteError };
 
+/**
+ * What a tab saw when it started an edit. A confirm keeps the revision id
+ * and only flips DRAFT to CONFIRMED, so the id alone would miss it; id and
+ * status together name everything about a revision that can change.
+ */
+export interface EvidenceBase {
+  revisionId: string;
+  status: EvidenceView["status"];
+}
+
 type Tx = Parameters<Parameters<ReturnType<typeof getJobmatchDb>["$transaction"]>[0]>[0];
 type Client = ReturnType<typeof getJobmatchDb> | Tx;
 
@@ -206,9 +216,10 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Saves an edit made on top of `baseRevisionId`. Refused as `stale` when
- * the item changed since (another tab saved first), so nothing is
- * overwritten unseen.
+ * Saves an edit made on top of `base`. Refused as `stale` when the item
+ * changed since (another tab saved or confirmed it first), so nothing is
+ * overwritten unseen. Editing a confirmed item is fine as long as the
+ * caller saw it confirmed.
  *
  * A new revision is added whenever the content or the scope changes, or a
  * confirmed item is explicitly saved as a draft. So the revision id moves
@@ -219,7 +230,7 @@ function isUniqueViolation(error: unknown): boolean {
 export async function reviseEvidence(
   workspaceId: string,
   id: string,
-  baseRevisionId: string,
+  base: EvidenceBase,
   input: EvidenceInput,
   options: { scope: EvidenceScope; targetJobId: string | null; confirm: boolean },
 ): Promise<EvidenceWriteResult> {
@@ -228,7 +239,7 @@ export async function reviseEvidence(
       const row = await lockForWrite(tx, workspaceId, id);
       const latest = row?.revisions[0];
       if (!row || !latest) return { ok: false, error: "not_found" };
-      if (latest.id !== baseRevisionId) return { ok: false, error: "stale" };
+      if (latest.id !== base.revisionId || latest.status !== base.status) return { ok: false, error: "stale" };
 
       const targetJobId = options.scope === "APPLICATION" ? (options.targetJobId ?? row.targetJobId) : null;
       if (options.scope === "APPLICATION" && (!targetJobId || !(await jobBelongs(tx, workspaceId, targetJobId)))) {
