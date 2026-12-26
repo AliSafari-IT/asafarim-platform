@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { sweepPendingDeletes } from "../../../lib/documents/pendingDeletes";
 import { sweepExpiredDocuments } from "../../../lib/documents/retention";
 import { sweepExpiredPersonalization } from "../../../lib/privacy/retention";
 
@@ -16,7 +17,8 @@ export const maxDuration = 60;
  * an internal endpoint becomes a public one.
  *
  * Also sweeps expired previews and review feedback (#933,
- * lib/privacy/retention.ts). The document fields stay at the top level so
+ * lib/privacy/retention.ts), and tries again to delete files that could not
+ * be deleted before (lib/documents/pendingDeletes.ts). The document fields stay at the top level so
  * an existing scheduler reading them keeps working.
  */
 export async function POST(request: Request) {
@@ -32,7 +34,8 @@ export async function POST(request: Request) {
 
   const result = await sweepExpiredDocuments();
   const personalization = await sweepExpiredPersonalization();
-  return NextResponse.json({ ...result, personalization });
+  const pendingDeletes = await sweepPendingDeletes();
+  return NextResponse.json({ ...result, personalization, pendingDeletes });
 }
 
 /** Constant-time comparison, so a wrong token cannot be found byte by byte. */

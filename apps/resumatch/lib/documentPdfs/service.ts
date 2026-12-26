@@ -2,7 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getJobmatchDb } from "../db/client";
 import type { DocumentPdfKind } from "../db/generated";
-import { deleteDocumentBytes, hashBytes, putDocumentBytes, readDocumentBytes } from "../documents/storage";
+import { discardStoredObject } from "../documents/pendingDeletes";
+import { hashBytes, putDocumentBytes, readDocumentBytes } from "../documents/storage";
 import { logError } from "../observability/logger";
 import { cvShowsPhoto } from "../profile/photo";
 import { getProfilePhoto } from "../profile/photoStore";
@@ -268,7 +269,7 @@ export async function createPdfs(
       await recordAuditEvent(workspaceId, "document_pdf.created", { pdfId: pdf.id, kind: job.kind, tailoredResumeId });
     } catch (error) {
       // No row, so the object must not linger.
-      await deleteDocumentBytes(key).catch(() => false);
+      await discardStoredObject(key);
       logError("documentPdf.row.failed", error, { reasonCode: `${job.kind}:row_failed` });
       return { ok: false, reason: "storage_failed" };
     }

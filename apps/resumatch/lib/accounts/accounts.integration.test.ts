@@ -36,9 +36,18 @@ vi.mock("next/headers", () => ({
 }));
 /** Storage keys whose delete fails, to test the retry. */
 const stuck = new Set<string>();
+/** Runs once, just before the bytes of an upload are stored. */
+let beforeStoring: ((key: string) => Promise<void>) | null = null;
 vi.mock("../documents/storage", async (original) => {
   const real = await original<typeof import("../documents/storage")>();
-  return { ...real, deleteDocumentBytes: async (key: string) => (stuck.has(key) ? false : real.deleteDocumentBytes(key)) };
+  return { ...real, deleteDocumentBytes: async (key: string) => (stuck.has(key) ? false : real.deleteDocumentBytes(key)),
+    putDocumentBytes: async (...args: Parameters<typeof real.putDocumentBytes>) => {
+      const hook = beforeStoring;
+      beforeStoring = null;
+      await hook?.(args[0]);
+      return real.putDocumentBytes(...args);
+    },
+  };
 });
 vi.mock("next/server", async (original) => ({ ...(await original<object>()), after: () => undefined }));
 
@@ -258,6 +267,32 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
     await db.candidateDocument.deleteMany({ where: { workspaceId: ws.id } });
     if (kept) expect(await closeErasedWorkspace(ws.id)).toBe(true);
     await expect(upload()).rejects.toThrow();
+  });
+
+  it("never loses a file that was uploaded while its account was deleted, not even when deleting it fails", async () => {
+    const { id } = await register();
+    await setStatus(id, "approved");
+    const ws = (await workspace())!;
+    const { DELETE } = await import("../../app/api/account/route");
+    const { uploadDocument } = await import("../documents/service");
+    const { sweepPendingDeletes } = await import("../documents/pendingDeletes");
+    const { readDocumentBytes } = await import("../documents/storage");
+    let key = "";
+    beforeStoring = async (storageKey) => {
+      key = storageKey;
+      expect((await DELETE()).status).toBe(200);
+      stuck.add(key);
+    };
+    const pdf = new TextEncoder().encode("%PDF-1.4\n%%EOF\n");
+    expect(await uploadDocument(ws.id, pdf, "application/pdf", "cv.pdf")).toMatchObject({ ok: false });
+    const waiting = () => db.pendingObjectDeletion.count({ where: { storageKey: key } });
+    expect(await readDocumentBytes(key)).not.toBeNull();
+    await sweepPendingDeletes();
+    expect(await waiting()).toBe(1);
+    stuck.clear();
+    await sweepPendingDeletes();
+    expect(await waiting()).toBe(0);
+    expect(await readDocumentBytes(key)).toBeNull();
   });
 
   it("leaves nothing of an access request that ends after its account was deleted", async () => {

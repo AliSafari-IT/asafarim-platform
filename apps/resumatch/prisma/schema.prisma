@@ -105,14 +105,15 @@ model AiBudgetHold {
   @@map("ai_budget_holds")
 }
 
-/// A stored file that erasure could not delete, after the row that named it
-/// is gone. The next erasure tries again, so its key must not be lost.
-/// See eraseWorkspaceData in lib/profile/dataRights.ts.
+/// A stored file that could not be deleted while no row names it any more.
+/// The next erasure of its workspace and every retention sweep try again.
+/// No workspace: an upload that ended after its workspace was removed.
+/// See lib/documents/pendingDeletes.ts.
 model PendingObjectDeletion {
-  storageKey  String    @id
-  workspaceId String
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  createdAt   DateTime  @default(now())
+  storageKey  String     @id
+  workspaceId String?
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  triedAt     DateTime   @default(now())
 
   @@index([workspaceId])
   @@map("pending_object_deletions")

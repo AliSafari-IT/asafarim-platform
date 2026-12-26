@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getJobmatchDb } from "../../db/client";
 import type { ApplicationStatus, Prisma } from "../../db/generated";
+import { discardStoredObject } from "../../documents/pendingDeletes";
 import { deleteDocumentBytes, hashBytes, putDocumentBytes, readDocumentBytes } from "../../documents/storage";
 import { createScanner, decideFromVerdict } from "../../documents/scanner";
 import { logError } from "../../observability/logger";
@@ -136,13 +137,7 @@ async function prepareFiles(
 
 /** Removes bytes stored for a request that then did not save. */
 async function discardStored(files: { storageKey: string }[]) {
-  for (const file of files) {
-    try {
-      if (!(await deleteDocumentBytes(file.storageKey))) logError("application.attachment.discard_failed", new Error("ObjectStillPresent"));
-    } catch (error) {
-      logError("application.attachment.discard_failed", error);
-    }
-  }
+  for (const file of files) await discardStoredObject(file.storageKey);
 }
 
 function attachmentRows(workspaceId: string, files: PreparedFile[]) {

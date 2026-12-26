@@ -28,8 +28,8 @@ CREATE TABLE "app_settings" (
 -- CreateTable
 CREATE TABLE "pending_object_deletions" (
     "storageKey" TEXT NOT NULL,
-    "workspaceId" TEXT NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "workspaceId" TEXT,
+    "triedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "pending_object_deletions_pkey" PRIMARY KEY ("storageKey")
 );
@@ -47,4 +47,4 @@ CREATE UNIQUE INDEX "workspaces_accountId_key" ON "workspaces"("accountId");
 ALTER TABLE "ai_budget_holds" ADD CONSTRAINT "ai_budget_holds_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "workspaces"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "pending_object_deletions" ADD CONSTRAINT "pending_object_deletions_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "workspaces"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "pending_object_deletions" ADD CONSTRAINT "pending_object_deletions_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "workspaces"("id") ON DELETE SET NULL ON UPDATE CASCADE;
