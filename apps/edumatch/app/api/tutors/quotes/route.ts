@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireTutor } from "@/lib/server/profiles";
+import { studentsVisibleToTutor } from "@/lib/server/minors";
 import { handleEduError, serverError } from "@/lib/server";
 import { prisma } from "@asafarim/db";
 
@@ -12,7 +13,7 @@ export const runtime = "nodejs";
  */
 export async function GET() {
   try {
-    const { user } = await requireTutor();
+    const { user, profile } = await requireTutor();
 
     const quotes = await prisma.eduQuote.findMany({
       where: { tutorId: user.id },
@@ -28,7 +29,14 @@ export async function GET() {
       },
     });
 
-    const items = quotes.map((q) => ({
+    // A quote can be older than the tutor's current clearance.
+    const visible = await studentsVisibleToTutor(
+      profile,
+      quotes.map((q) => q.quoteRequest.studentId),
+    );
+    const items = quotes
+      .filter((q) => visible.has(q.quoteRequest.studentId))
+      .map((q) => ({
       id: q.id,
       status: q.status,
       hourlyRateCents: q.hourlyRateCents,

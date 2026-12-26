@@ -498,6 +498,8 @@ export async function matchTutorsForBrief(
   ctx: MatchContext,
 ): Promise<MatchResult> {
   const tutors = await prisma.eduTutorProfile.findMany({
+    // Before the limit below, so tutors without clearance can't fill it.
+    where: ctx.studentIsMinor ? { clearedForMinorsAt: { not: null } } : {},
     include: { user: { select: { id: true, name: true, image: true } } },
     // Bounded read: the scoring pass is in-process, so this caps the work per
     // match. Ordering by lastMatchedAt (nulls first) means tutors who have not

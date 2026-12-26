@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@asafarim/db", () => ({
   prisma: {
-    eduLearningBrief: { findFirst: vi.fn(), update: vi.fn() },
+    eduLearningBrief: { findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
     eduInquiry: { create: vi.fn() },
     eduAuditEvent: { create: vi.fn() },
   },
@@ -45,6 +46,7 @@ beforeEach(() => {
   db.eduLearningBrief.update.mockImplementation(
     async ({ data }: { data: object }) => ({ ...brief, ...data }),
   );
+  db.eduLearningBrief.updateMany.mockResolvedValue({ count: 1 });
   db.eduInquiry.create.mockResolvedValue({ id: "i1" });
 });
 
@@ -69,7 +71,13 @@ describe("confirmBrief", () => {
 describe("patchBrief", () => {
   it("lets the student remove support needs", async () => {
     await patchBrief("b1", "s1", { accessibilityNeeds: "" });
-    expect(db.eduLearningBrief.update.mock.calls[0][0].data.accessibilityNeeds).toBeNull();
+    expect(db.eduLearningBrief.updateMany.mock.calls[0][0].data.accessibilityNeeds).toBeNull();
+  });
+
+  it("does not write old needs back when the brief was confirmed meanwhile", async () => {
+    db.eduLearningBrief.updateMany.mockResolvedValue({ count: 0 });
+    await expect(patchBrief("b1", "s1", { topic: "Decimals" })).rejects.toThrow(/just confirmed/);
+    expect(db.eduLearningBrief.updateMany.mock.calls[0][0].where.confirmedAt).toBeNull();
   });
 
   it("refuses to add them after confirmation, when no consent is asked", async () => {

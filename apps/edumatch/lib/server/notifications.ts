@@ -310,6 +310,14 @@ export async function notifyStudentOfQuoteSubmitted(opts: {
   }
 }
 
+/** People choose their own names, so they must not become markup in an e-mail. */
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
 /**
  * Notify tutor when their quote is accepted.
  */
@@ -337,8 +345,8 @@ export async function notifyTutorOfQuoteAccepted(opts: {
       to: tutorEmail,
       subject: `Booking confirmed: ${subject}`,
       html: `
-        <p>Hi ${tutorName ?? "Tutor"},</p>
-        <p>Great news! <strong>${studentName ?? "A student"}</strong> accepted your quote for <strong>${subject}</strong>.</p>
+        <p>Hi ${escapeHtml(tutorName ?? "Tutor")},</p>
+        <p>Great news! <strong>${escapeHtml(studentName ?? "A student")}</strong> accepted your quote for <strong>${escapeHtml(subject)}</strong>.</p>
         <p>Your booking is now confirmed.</p>
         <p>
           <a href="${process.env.EDUMATCH_URL ?? "https://edumatch.asafarim.com"}/tutor/bookings/${bookingId}">

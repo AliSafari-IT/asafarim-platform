@@ -1697,7 +1697,15 @@ async function snapshot(prisma: SeedPrismaClient): Promise<EdumatchSnapshot> {
       const row = byEmail.get(definition.email);
       if (!row || !present(row)) continue;
       count += 1;
-      if (row.name !== definition.name || drift?.(definition, row))
+      // Accounts from before the approval step have no such role yet.
+      const approved = row.userRoles.some(
+        (item) => item.role.name === EDUMATCH_APPROVED_ROLE
+      );
+      if (
+        !approved ||
+        row.name !== definition.name ||
+        drift?.(definition, row)
+      )
         drifted += 1;
     }
     return { count, drifted };
