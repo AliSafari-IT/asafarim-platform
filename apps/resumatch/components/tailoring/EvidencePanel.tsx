@@ -26,6 +26,9 @@ interface Draft {
   /** Set when editing an existing item. */
   id: string | null;
   baseRevisionId: string | null;
+  /** The status that revision had when the candidate saw it: a confirm in
+   *  another tab keeps the revision id, so the server checks both. */
+  baseStatus: EvidenceView["status"] | null;
   kind: EvidenceKind;
   title: string;
   detail: string;
@@ -40,7 +43,7 @@ interface Draft {
   jobId: string | null;
 }
 
-const EMPTY: Draft = { id: null, baseRevisionId: null, kind: "ACHIEVEMENT", title: "", detail: "", role: null, scope: "APPLICATION", jobId: null };
+const EMPTY: Draft = { id: null, baseRevisionId: null, baseStatus: null, kind: "ACHIEVEMENT", title: "", detail: "", role: null, scope: "APPLICATION", jobId: null };
 
 const KEPT_ROLE = "kept";
 
@@ -143,7 +146,7 @@ export function EvidencePanel({
       scope: draft.scope,
       targetJobId: draft.jobId ?? targetJobId,
       confirm,
-      ...(draft.id ? { baseRevisionId: draft.baseRevisionId } : {}),
+      ...(draft.id ? { baseRevisionId: draft.baseRevisionId, baseStatus: draft.baseStatus } : {}),
     };
     try {
       const result = draft.id
@@ -158,10 +161,10 @@ export function EvidencePanel({
         // the next save is a deliberate one over what is there now.
         const refreshed = await load();
         const latest = refreshed?.find((item) => item.id === draft.id);
-        if (latest) setDraft({ ...draft, baseRevisionId: latest.revisionId });
+        if (latest) setDraft({ ...draft, baseRevisionId: latest.revisionId, baseStatus: latest.status });
         // Only a successful refresh can show the item is gone; a failed one
         // keeps the id, so the next save can't create a duplicate.
-        else if (refreshed) setDraft({ ...draft, id: null, baseRevisionId: null });
+        else if (refreshed) setDraft({ ...draft, id: null, baseRevisionId: null, baseStatus: null });
         setError(t("resumatch.evidence.error.stale"));
       } else {
         setError(result.data?.error ?? t("resumatch.evidence.error.save"));
@@ -179,8 +182,12 @@ export function EvidencePanel({
     setNotice(null);
     try {
       const result = await send(`/api/evidence/${item.id}/confirm`, "POST", { revisionId: item.revisionId });
-      if (result.ok) setNotice(t("resumatch.evidence.saved.confirmed"));
-      else setError(result.data?.code === "EVIDENCE_STALE" ? t("resumatch.evidence.error.stale") : (result.data?.error ?? t("resumatch.evidence.error.save")));
+      if (result.ok) {
+        setNotice(t("resumatch.evidence.saved.confirmed"));
+        // Confirmed here while its edit form is open: the candidate knows,
+        // so their own next save must not be refused as stale.
+        setDraft((open) => (open?.id === item.id && open.baseRevisionId === item.revisionId ? { ...open, baseStatus: "CONFIRMED" } : open));
+      } else setError(result.data?.code === "EVIDENCE_STALE" ? t("resumatch.evidence.error.stale") : (result.data?.error ?? t("resumatch.evidence.error.save")));
       await load();
     } catch {
       setError(t("resumatch.evidence.error.network"));
@@ -197,6 +204,7 @@ export function EvidencePanel({
     try {
       const result = await send(`/api/evidence/${item.id}`, "PUT", {
         baseRevisionId: item.revisionId,
+        baseStatus: item.status,
         kind: item.kind,
         title: item.title,
         detail: item.detail,
@@ -259,6 +267,7 @@ export function EvidencePanel({
     setDraft({
       id: item.id,
       baseRevisionId: item.revisionId,
+      baseStatus: item.status,
       kind: item.kind,
       title: item.title,
       detail: item.detail,

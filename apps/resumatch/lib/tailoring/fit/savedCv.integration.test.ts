@@ -223,7 +223,7 @@ describe.skipIf(!TEST_DB)("saved CV job fit (#973)", () => {
     await new Promise((r) => setTimeout(r, 5));
     const beforeDraft = new Date();
     await new Promise((r) => setTimeout(r, 5));
-    const draft = await reviseEvidence(s.workspaceId, ev.id, ev.revisionId, { kind: "RESPONSIBILITY", title: "Clusters", detail: "I ran Kubernetes clusters.", experienceRef: null }, { scope: "APPLICATION", targetJobId: s.jobId, confirm: false });
+    const draft = await reviseEvidence(s.workspaceId, ev.id, { revisionId: ev.revisionId, status: "CONFIRMED" }, { kind: "RESPONSIBILITY", title: "Clusters", detail: "I ran Kubernetes clusters.", experienceRef: null }, { scope: "APPLICATION", targetJobId: s.jobId, confirm: false });
     if (!draft.ok) throw new Error("draft");
     await new Promise((r) => setTimeout(r, 5));
 

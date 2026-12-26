@@ -178,3 +178,40 @@ test("a review can't be saved after its evidence changed", async ({ page }) => {
   await expect(page.locator(".rm-review")).toBeVisible();
   expect(await e2eDb().tailoredResume.count({ where: { workspaceId } })).toBe(0);
 });
+
+test("confirming an item: your own open edit still saves, one from another tab is stopped once", async ({ page }) => {
+  const panel = await openJob(page);
+  await panel.locator("summary").click();
+  await panel.getByRole("button", { name: "Add evidence" }).click();
+  const add = panel.getByRole("form", { name: "Add evidence" });
+  await add.getByLabel("Title").fill("Release lead");
+  await add.getByLabel("What happened").fill("Led the monthly releases.");
+  await add.getByRole("button", { name: "Save as draft" }).click();
+  const item = panel.getByTestId("evidence-item").filter({ hasText: "Release lead" });
+  const form = panel.getByRole("form", { name: "Edit evidence" });
+  const db = e2eDb();
+  const statuses = async () =>
+    (await db.candidateEvidenceRevision.findMany({ where: { workspaceId }, orderBy: { revisionNumber: "asc" } })).map((r) => r.status);
+
+  // Edit form open, then Confirm on the same item's card, then save the edit.
+  await item.getByRole("button", { name: "Edit" }).click();
+  await form.getByLabel("What happened").fill("Led the weekly releases.");
+  await item.getByRole("button", { name: "Confirm" }).click();
+  await expect(panel.locator("summary")).toContainText("(1 used)");
+  await form.getByRole("button", { name: "Save as draft" }).click();
+  await expect(form).toBeHidden();
+  expect(await statuses()).toEqual(["CONFIRMED", "DRAFT"]);
+
+  // Confirmed elsewhere while the form is open: refused, text kept, and the
+  // next save is a deliberate one.
+  await item.getByRole("button", { name: "Edit" }).click();
+  await form.getByLabel("What happened").fill("Led every release.");
+  await db.candidateEvidenceRevision.updateMany({ where: { workspaceId, status: "DRAFT" }, data: { status: "CONFIRMED", confirmedAt: new Date() } });
+  await form.getByRole("button", { name: "Save as draft" }).click();
+  await expect(panel.locator("summary")).toContainText("(1 used)");
+  await expect(form.getByLabel("What happened")).toHaveValue("Led every release.");
+  expect(await statuses()).toEqual(["CONFIRMED", "CONFIRMED"]);
+  await form.getByRole("button", { name: "Save as draft" }).click();
+  await expect(form).toBeHidden();
+  expect(await statuses()).toEqual(["CONFIRMED", "CONFIRMED", "DRAFT"]);
+});
