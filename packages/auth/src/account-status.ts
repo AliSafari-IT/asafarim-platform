@@ -29,7 +29,7 @@ export interface AccountStatus {
   roles: string[];
   /** Sessions issued under a lower number have ended. Absent from an Admin that predates it. */
   sessionVersion?: number;
-  /** Admin roles need a code from the account's authenticator app. Absent from an Admin that predates it. */
+  /** Admin roles need a code from the account's authenticator app. Absent from an Admin that predates it, and then taken as true. */
   hasSecondStep?: boolean;
 }
 
@@ -211,6 +211,7 @@ export async function hasCurrentRole(
     return false;
   }
   if (!status?.isActive) return false;
-  const { roles } = rolesAfterSecondStep(status.roles, status.hasSecondStep ?? false, session.secondStepAt);
+  // Not told whether there is a second step: assume there is one.
+  const { roles } = rolesAfterSecondStep(status.roles, status.hasSecondStep !== false, session.secondStepAt);
   return rolesInclude(roles, role);
 }

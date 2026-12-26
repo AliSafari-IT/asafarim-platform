@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { getSession, secondStepUrl } from "@asafarim/auth";
 import { getAuthedUser } from "@/lib/server/auth";
 import { isAdmin } from "@/lib/server/profiles";
+import { redirectIfSecondStepPending } from "@/lib/server/second-step";
 import { AdminShell } from "./AdminShell";
 
 export default async function AdminLayout({
@@ -14,13 +14,12 @@ export default async function AdminLayout({
   const portalUrl = process.env.PORTAL_URL || "https://portal.asafarim.com";
 
   if (!user) {
+    await redirectIfSecondStepPending();
     redirect(`${portalUrl}/sign-in`);
   }
 
   if (!isAdmin(user)) {
-    if ((await getSession())?.secondStepPending) {
-      redirect(secondStepUrl(`${process.env.NEXT_PUBLIC_EDUMATCH_URL ?? "http://localhost:3009"}/admin`));
-    }
+    await redirectIfSecondStepPending();
     redirect("/");
   }
 

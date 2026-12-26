@@ -353,6 +353,16 @@ function applyRolesToToken(token: Record<string, unknown>, roles: string[], hasS
   token.secondStepPending = held.pending;
 }
 
+/**
+ * For a token kept without a re-check: a code still counts for no longer than
+ * its 12 hours. Only accounts with a second step have a time in their token.
+ */
+function dropExpiredAdminRoles<T extends Record<string, unknown>>(token: T): T {
+  if (typeof token.secondStepAt !== "number" || !Array.isArray(token.roles)) return token;
+  const { roles, pending } = rolesAfterSecondStep(token.roles, true, token.secondStepAt);
+  return pending ? { ...token, roles, secondStepPending: true } : token;
+}
+
 function applyDbUserToToken(token: Record<string, unknown>, dbUser: SessionUser | null) {
   if (!dbUser) return;
   token.sub = dbUser.id;
@@ -398,15 +408,16 @@ async function recheckThroughAdmin<T extends Record<string, unknown>>(token: T, 
     const status = await accountStatus(userId);
     if (!status?.isActive || isSignedOutElsewhere(token, status.sessionVersion)) return null;
     const checked = { ...token, isActive: true };
-    applyRolesToToken(checked, status.roles, status.hasSecondStep ?? false);
+    // Not told whether there is a second step: assume there is one.
+    applyRolesToToken(checked, status.roles, status.hasSecondStep !== false);
     return checked;
   } catch (error) {
-    if (error instanceof AccountStatusUnavailableError && error.backingOff) return token;
+    if (error instanceof AccountStatusUnavailableError && error.backingOff) return dropExpiredAdminRoles(token);
     console.error(
       "[auth] could not re-check the session through Admin:",
       error instanceof AccountStatusUnavailableError ? error.message : error
     );
-    return token;
+    return dropExpiredAdminRoles(token);
   }
 }
 
@@ -606,13 +617,13 @@ export const authConfig: NextAuthConfig = {
         } catch (error) {
           // A database outage must not sign everyone out.
           console.error("[auth] could not re-check the session:", error);
-          return token;
+          return dropExpiredAdminRoles(token);
         }
         if (!dbUser || isSignedOutElsewhere(token, dbUser.sessionVersion)) return null;
         applyDbUserToToken(token, dbUser);
       }
 
-      return token;
+      return dropExpiredAdminRoles(token);
     },
 
     async session({ session, token }) {

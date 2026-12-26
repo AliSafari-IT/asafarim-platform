@@ -20,6 +20,7 @@ const ATTEMPT_LIMITS = [
   { max: 50, windowMs: 24 * 60 * 60 * 1000 },
 ];
 
+type Transaction = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 type Failure = { ok: false; status: 400 | 403 | 409 | 429; error: string };
 export type SecondStepResult<T = object> = ({ ok: true } & T) | Failure;
 
@@ -84,13 +85,11 @@ function hashRecoveryCode(code: string): string {
   return createHash("sha256").update(code.toUpperCase().replace(/[^A-Z2-7]/g, "")).digest("hex");
 }
 
-function replaceRecoveryCodes(userId: string, codes: string[]) {
-  return [
-    prisma.userRecoveryCode.deleteMany({ where: { userId } }),
-    prisma.userRecoveryCode.createMany({
-      data: codes.map((code) => ({ userId, codeHash: hashRecoveryCode(code) })),
-    }),
-  ];
+async function replaceRecoveryCodes(tx: Transaction, userId: string, codes: string[]): Promise<void> {
+  await tx.userRecoveryCode.deleteMany({ where: { userId } });
+  await tx.userRecoveryCode.createMany({
+    data: codes.map((code) => ({ userId, codeHash: hashRecoveryCode(code) })),
+  });
 }
 
 function openSecret(sealed: string): Buffer {
@@ -152,20 +151,26 @@ export async function confirmSecondStep(
   if (period === null) return WRONG_CODE;
 
   const recoveryCodes = createRecoveryCodes();
-  // The recovery codes go in first: they are never missing once the step is on.
-  await prisma.$transaction(replaceRecoveryCodes(userId, recoveryCodes));
-  const confirmed = await prisma.userSecondStep.updateMany({
-    where: { userId, confirmedAt: null, secret: setup.secret },
-    data: { confirmedAt: new Date(), lastPeriod: period },
+  // All or nothing, and only one of two confirmations sent at once gets through:
+  // the codes shown are always the ones that work.
+  const sessionVersion = await prisma.$transaction(async (tx) => {
+    const confirmed = await tx.userSecondStep.updateMany({
+      where: { userId, confirmedAt: null, secret: setup.secret },
+      data: { confirmedAt: new Date(), lastPeriod: period },
+    });
+    if (confirmed.count === 0) return null;
+    await replaceRecoveryCodes(tx, userId, recoveryCodes);
+    const user = await tx.user.update({
+      where: { id: userId },
+      data: { sessionVersion: { increment: 1 } },
+      select: { sessionVersion: true },
+    });
+    return user.sessionVersion;
   });
-  if (confirmed.count === 0) {
+  if (sessionVersion === null) {
     return { ok: false, status: 409, error: "Start the setup again." };
   }
-  const { sessionVersion } = await prisma.user.update({
-    where: { id: userId },
-    data: { sessionVersion: { increment: 1 } },
-    select: { sessionVersion: true },
-  });
+  // If this fails, the person signs in again once they have saved the codes.
   await renewCurrentSession(userId, { sessionVersion, secondStepAt: Math.floor(Date.now() / 1000) });
   await attempt.clear();
   await record(userId, "second_step_on");
@@ -177,8 +182,11 @@ export async function confirmSecondStep(
   return { ok: true, recoveryCodes };
 }
 
-/** Checks a code and uses it up. */
-async function useCode(userId: string, input: string): Promise<SecondStepResult> {
+/**
+ * Checks a code and uses it up. Returns the sealed secret it was checked
+ * against, so that what follows can't touch a setup made in the meantime.
+ */
+async function useCode(userId: string, input: string): Promise<SecondStepResult<{ secret: string }>> {
   const step = await prisma.userSecondStep.findUnique({ where: { userId } });
   if (!step?.confirmedAt) return NOT_ON;
   const attempt = await beginAttempt(userId);
@@ -189,7 +197,7 @@ async function useCode(userId: string, input: string): Promise<SecondStepResult>
     const period = matchTotp(openSecret(step.secret), digits, currentPeriod());
     if (period === null) return WRONG_CODE;
     const used = await prisma.userSecondStep.updateMany({
-      where: { userId, lastPeriod: { lt: period } },
+      where: { userId, secret: step.secret, lastPeriod: { lt: period } },
       data: { lastPeriod: period },
     });
     if (used.count === 0) return WRONG_CODE;
@@ -208,7 +216,7 @@ async function useCode(userId: string, input: string): Promise<SecondStepResult>
     );
   }
   await attempt.clear();
-  return { ok: true };
+  return { ok: true, secret: step.secret };
 }
 
 /** Gives the current session its admin roles, for as long as second-step-rules.ts says. */
@@ -240,7 +248,15 @@ export async function renewRecoveryCodes(
   const used = await useCode(userId, code);
   if (!used.ok) return used;
   const recoveryCodes = createRecoveryCodes();
-  await prisma.$transaction(replaceRecoveryCodes(userId, recoveryCodes));
+  const renewed = await prisma.$transaction(async (tx) => {
+    // Changes nothing, but holds the row, so the setup can't be replaced until the codes are in.
+    const { secret } = used;
+    const held = await tx.userSecondStep.updateMany({ where: { userId, secret }, data: { secret } });
+    if (held.count === 0) return false;
+    await replaceRecoveryCodes(tx, userId, recoveryCodes);
+    return true;
+  });
+  if (!renewed) return NOT_ON;
   await record(userId, "second_step_recovery_codes_renewed");
   return { ok: true, recoveryCodes };
 }
@@ -248,10 +264,13 @@ export async function renewRecoveryCodes(
 export async function removeSecondStep(userId: string, code: string): Promise<SecondStepResult> {
   const used = await useCode(userId, code);
   if (!used.ok) return used;
-  await prisma.$transaction([
-    prisma.userSecondStep.deleteMany({ where: { userId } }),
-    prisma.userRecoveryCode.deleteMany({ where: { userId } }),
-  ]);
+  const removed = await prisma.$transaction(async (tx) => {
+    const step = await tx.userSecondStep.deleteMany({ where: { userId, secret: used.secret } });
+    if (step.count === 0) return false;
+    await tx.userRecoveryCode.deleteMany({ where: { userId } });
+    return true;
+  });
+  if (!removed) return NOT_ON;
   await record(userId, "second_step_off");
   await tellOwner(
     userId,

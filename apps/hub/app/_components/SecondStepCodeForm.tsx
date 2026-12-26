@@ -11,11 +11,14 @@ export function SecondStepCodeForm({
   submitLabel,
   allowRecoveryCode = true,
   onDone,
+  onCancel,
 }: {
   action: SecondStepAction;
   submitLabel: string;
   allowRecoveryCode?: boolean;
   onDone: (response: SecondStepResponse) => void;
+  /** Adds a Cancel button, which waits while a code is being checked. */
+  onCancel?: () => void;
 }) {
   const [code, setCode] = useState("");
   const [working, setWorking] = useState(false);
@@ -53,6 +56,11 @@ export function SecondStepCodeForm({
       <Button type="submit" disabled={working}>
         {working ? "Checking…" : submitLabel}
       </Button>
+      {onCancel ? (
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={working}>
+          Cancel
+        </Button>
+      ) : null}
     </form>
   );
 }

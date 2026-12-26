@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button } from "@asafarim/ui";
 import { SecondStepCodeForm } from "../../_components/SecondStepCodeForm";
@@ -31,14 +31,17 @@ export function SecondStepSettings({ on, recoveryCodesLeft }: { on: boolean; rec
 
   function showCodes(codes: string[] | undefined) {
     setView({ name: "codes", codes: codes ?? [] });
-    router.refresh();
   }
 
-  const cancel = (
-    <Button type="button" variant="secondary" onClick={() => setView({ name: "overview" })}>
-      Cancel
-    </Button>
-  );
+  /** Not before the recovery codes are saved: a refresh may lead to the sign-in page. */
+  function backToOverview(notice?: string) {
+    startTransition(() => {
+      router.refresh();
+      setView({ name: "overview", notice });
+    });
+  }
+
+  const cancel = () => setView({ name: "overview" });
 
   switch (view.name) {
     case "setup":
@@ -63,14 +66,14 @@ export function SecondStepSettings({ on, recoveryCodesLeft }: { on: boolean; rec
               submitLabel="Turn on"
               allowRecoveryCode={false}
               onDone={({ recoveryCodes }) => showCodes(recoveryCodes)}
+              onCancel={cancel}
             />
-            {cancel}
           </div>
         </div>
       );
 
     case "codes":
-      return <RecoveryCodes codes={view.codes} onDone={() => setView({ name: "overview" })} />;
+      return <RecoveryCodes codes={view.codes} onDone={() => backToOverview()} />;
 
     case "renew":
       return (
@@ -79,9 +82,9 @@ export function SecondStepSettings({ on, recoveryCodesLeft }: { on: boolean; rec
           <SecondStepCodeForm
             action="renew-recovery-codes"
             submitLabel="Make new codes"
+            onCancel={cancel}
             onDone={({ recoveryCodes }) => showCodes(recoveryCodes)}
           />
-          {cancel}
         </div>
       );
 
@@ -92,12 +95,9 @@ export function SecondStepSettings({ on, recoveryCodesLeft }: { on: boolean; rec
           <SecondStepCodeForm
             action="remove"
             submitLabel="Turn off"
-            onDone={() => {
-              setView({ name: "overview", notice: "The second sign-in step is off." });
-              router.refresh();
-            }}
+            onCancel={cancel}
+            onDone={() => backToOverview("The second sign-in step is off.")}
           />
-          {cancel}
         </div>
       );
 

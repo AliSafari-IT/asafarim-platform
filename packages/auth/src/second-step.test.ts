@@ -8,7 +8,7 @@ const { store, db, renew, sendMail } = vi.hoisted(() => {
     roles: ["superadmin"],
     version: 0,
   };
-  type Where = { confirmedAt?: null; secret?: string; lastPeriod?: { lt: number }; codeHash?: string };
+  type Where = { confirmedAt?: null; secret?: string; lastPeriod?: { lt: number }; codeHash?: string; usedAt?: null };
   const db = {
     user: {
       findUnique: async () => ({
@@ -34,7 +34,11 @@ const { store, db, renew, sendMail } = vi.hoisted(() => {
         if (matches) Object.assign(step, data);
         return { count: matches ? 1 : 0 };
       },
-      deleteMany: async () => { store.step = null; },
+      deleteMany: async ({ where }: { where: Where }) => {
+        const count = store.step && (where.secret === undefined || store.step.secret === where.secret) ? 1 : 0;
+        if (count) store.step = null;
+        return { count };
+      },
     },
     userRecoveryCode: {
       deleteMany: async () => { store.codes = []; },
@@ -42,7 +46,7 @@ const { store, db, renew, sendMail } = vi.hoisted(() => {
         store.codes.push(...data.map((row) => ({ ...row, usedAt: null })));
       },
       updateMany: async ({ where, data }: { where: Where; data: object }) => {
-        const found = store.codes.filter((row) => row.codeHash === where.codeHash && !row.usedAt);
+        const found = store.codes.filter((row) => row.codeHash === where.codeHash && (where.usedAt === undefined || row.usedAt === null));
         found.forEach((row) => Object.assign(row, data));
         return { count: found.length };
       },
@@ -56,7 +60,7 @@ const { store, db, renew, sendMail } = vi.hoisted(() => {
       count: async () => store.attempts,
       deleteMany: async () => { store.attempts--; },
     },
-    $transaction: async (steps: Promise<unknown>[]) => Promise.all(steps),
+    $transaction: async (run: (tx: unknown) => Promise<unknown>): Promise<unknown> => run(db),
   };
   return { store, db, renew: vi.fn(async () => true), sendMail: vi.fn() };
 });
@@ -120,6 +124,31 @@ describe("setting it up", () => {
     expect(await startSecondStep("u1")).toMatchObject({ ok: false, status: 409 });
     expect(await confirmSecondStep("u1", code(1))).toMatchObject({ ok: false, status: 409 });
     expect(store.step!.secret).toBe(before);
+  });
+});
+
+describe("two requests at the same moment", () => {
+  it("shows recovery codes that work when a setup is confirmed twice", async () => {
+    await startSecondStep("u1");
+    const results = await Promise.all([confirmSecondStep("u1", code()), confirmSecondStep("u1", code())]);
+    const [won] = results.filter((result) => result.ok) as { recoveryCodes: string[] }[];
+    expect(results.filter((result) => !result.ok)).toMatchObject([{ status: 409 }]);
+    expect(await passSecondStep("u1", won!.recoveryCodes[0]!)).toEqual({ ok: true });
+  });
+
+  it.each([
+    ["turning it off", removeSecondStep],
+    ["new recovery codes", renewRecoveryCodes],
+  ])("%s leaves a setup made in the meantime alone", async (_name, change) => {
+    const [recoveryCode] = await turnOn();
+    // The code is accepted, and then the setup is replaced before the change is made.
+    sendMail.mockImplementationOnce(async () => {
+      store.step = { userId: "u1", secret: "sealed:bmV3", confirmedAt: new Date(), lastPeriod: 0 };
+      store.codes = [{ userId: "u1", codeHash: "new", usedAt: null }];
+    });
+    expect(await change("u1", recoveryCode!)).toMatchObject({ ok: false, status: 409 });
+    expect(store.step?.secret).toBe("sealed:bmV3");
+    expect(store.codes).toHaveLength(1);
   });
 });
 

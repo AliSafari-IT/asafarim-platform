@@ -103,6 +103,19 @@ describe("an existing session", () => {
       });
     });
 
+    it("loses the admin roles after 12 hours also when the database can't answer", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      db.user.findUnique.mockRejectedValue(new Error("down"));
+      const token = (hours: number) => ({
+        ...oldCookie(),
+        roles: ["superadmin", "guest"],
+        secondStepAt: secondsAgo(hours * 3600),
+      });
+      expect(await jwt({ token: token(13) })).toMatchObject({ sub: "u1", roles: ["guest"], secondStepPending: true });
+      expect(await jwt({ token: token(11) })).toMatchObject({ roles: ["superadmin", "guest"] });
+      log.mockRestore();
+    });
+
     it("asks again at every sign-in", async () => {
       db.user.findUnique.mockResolvedValue({ ...admin, emailVerified: new Date() });
       const token = await jwt({
@@ -148,6 +161,11 @@ describe("an existing session", () => {
 
     it("has no admin roles while the second step is open", async () => {
       const read = await withAdmin(answer({ isActive: true, roles: ["admin", "guest"], hasSecondStep: true }));
+      expect(await read()).toMatchObject({ roles: ["guest"], secondStepPending: true });
+    });
+
+    it("has no admin roles when Admin doesn't say whether there is a second step", async () => {
+      const read = await withAdmin(answer({ isActive: true, roles: ["admin", "guest"] }));
       expect(await read()).toMatchObject({ roles: ["guest"], secondStepPending: true });
     });
 
