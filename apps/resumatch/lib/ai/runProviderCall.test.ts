@@ -64,8 +64,8 @@ describe("runProviderCallWithBudget", () => {
     await expect(run()).resolves.toEqual({ ok: true, value: "ok" });
     expect(assertCanRunProviderCall).toHaveBeenCalledWith("ws-1", "tailor", {
       id: expect.any(String),
-      // 500 tokens at $2.50 and 1,000 at $10 per million.
-      amountMicros: 11_250n,
+      // 1,500 tokens at $2.50 and 1,000 at $10 per million.
+      amountMicros: 13_750n,
     });
     expect(call).toHaveBeenCalledTimes(1);
     expect(failures).toEqual([]);

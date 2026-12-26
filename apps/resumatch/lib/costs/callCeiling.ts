@@ -29,10 +29,11 @@ function modelOutputLimit(provider: string, model: string): number {
 }
 
 /**
- * Real prompts have three to four characters to a token. Two bytes to a token
- * is more tokens than any CV or job posting has.
+ * What a provider adds around the two messages, with room to spare. The text
+ * itself counts as one token a byte: a token is never less than a byte. Most
+ * texts have a quarter of that, but some, such as codes and rare scripts, don't.
  */
-const BYTES_PER_TOKEN = 2;
+const OVERHEAD_TOKENS = 500;
 
 /** OpenAI does not say beforehand how often a model searches or how much it reads: a generous guess. */
 const WEB_SEARCH = { calls: 3, inputTokens: 30_000 };
@@ -47,7 +48,7 @@ export function callCeilingMicros(call: PlannedCall): bigint {
   const limit = modelOutputLimit(call.provider, call.model);
   const promptBytes = Buffer.byteLength(call.prompt.system) + Buffer.byteLength(call.prompt.user);
   const usage = simpleTokenUsage(
-    Math.ceil(promptBytes / BYTES_PER_TOKEN) + (call.webSearch ? WEB_SEARCH.inputTokens : 0),
+    promptBytes + OVERHEAD_TOKENS + (call.webSearch ? WEB_SEARCH.inputTokens : 0),
     Math.min(call.maxOutputTokens ?? limit, limit),
   );
   if (call.webSearch) usage.push({ bucket: "tool_call", unit: "calls", quantity: WEB_SEARCH.calls });
