@@ -16,11 +16,22 @@
       "kind": "app",
       "folder": "apps/admin",
       "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
-      "sha": "97664839",
+      "sha": "689af79f",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 114,
+      "commits": 115,
       "dependents": 0
+    },
+    {
+      "name": "@asafarim/admin-summary",
+      "kind": "package",
+      "folder": "packages/admin-summary",
+      "description": "The totals an app reports to the admin control station: a versioned, strict JSON contract without personal data, and the per-app key check for the endpoint that serves it.",
+      "sha": "689af79f",
+      "date": "2026-12-26",
+      "since": "2026-12-26",
+      "commits": 1,
+      "dependents": 2
     },
     {
       "name": "@asafarim/agent-assurance-contract",
@@ -93,10 +104,10 @@
       "kind": "package",
       "folder": "packages/auth",
       "description": "Shared Auth.js v5 authentication for the ASafariM Platform",
-      "sha": "97664839",
+      "sha": "689af79f",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 70,
+      "commits": 71,
       "dependents": 13
     },
     {
@@ -108,7 +119,7 @@
       "date": "2026-10-03",
       "since": "2026-07-04",
       "commits": 3,
-      "dependents": 26
+      "dependents": 27
     },
     {
       "name": "@asafarim/country-language-selector",
@@ -170,10 +181,10 @@
       "kind": "app",
       "folder": "apps/resumatch",
       "description": "ResuMatch - AI-powered CV tailoring: paste a job URL, tailor your resume to it (resumatch.asafarim.com)",
-      "sha": "97664839",
+      "sha": "689af79f",
       "date": "2026-12-26",
       "since": "2026-09-18",
-      "commits": 198,
+      "commits": 199,
       "dependents": 0
     },
     {
