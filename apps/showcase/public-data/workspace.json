@@ -313,10 +313,10 @@
       "kind": "app",
       "folder": "apps/web",
       "description": "Public ASafariM Digital website (asafarim.com)",
-      "sha": "5a4334b5",
+      "sha": "9ddf902f",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 107,
+      "commits": 108,
       "dependents": 0
     },
     {
@@ -324,10 +324,10 @@
       "kind": "app",
       "folder": "apps/edumatch",
       "description": "",
-      "sha": "4fc26a1b",
-      "date": "2026-12-23",
+      "sha": "9ddf902f",
+      "date": "2026-12-26",
       "since": "2026-08-05",
-      "commits": 134,
+      "commits": 135,
       "dependents": 0
     },
     {
