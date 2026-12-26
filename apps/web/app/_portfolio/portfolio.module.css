@@ -130,68 +130,140 @@
   outline-offset: 3px;
 }
 
-/* ── Hydrograph ────────────────────────────────────────────────── */
+/* ── Flood figure ──────────────────────────────────────────────── */
 .figure {
+  --simulated: #257de0;
+  width: 100%;
+  max-width: 36rem;
   margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted);
 }
-.hydrograph {
+.floodHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  color: var(--ink);
+}
+.depthScale {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+.depthScale i {
+  width: 5rem;
+  height: 0.5rem;
+  background: linear-gradient(to right, #d6e6fb, #257de0, #0b2f5c);
+}
+.floodMap {
+  position: relative;
+  margin-block: 0.25rem 0.75rem;
+}
+.floodMap img {
   display: block;
   width: 100%;
   height: auto;
 }
+.floodMap span {
+  position: absolute;
+  padding: 0 0.3rem;
+  background: var(--bg);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.gauge {
+  position: absolute;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: #eb6834;
+  transform: translate(-50%, -50%);
+}
+/* The map is 1273 px wide, and 148 of those are 1 km. */
+.floodMap .kilometre {
+  left: 3%;
+  bottom: 6%;
+  width: 11.63%;
+  padding: 0;
+  border-bottom: 2px solid var(--ink);
+  text-align: center;
+}
+.floodCharts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.35rem;
+}
+.floodCharts b {
+  font-weight: 550;
+}
+.floodPlot {
+  position: relative;
+  height: 6.5rem;
+  margin: 0.25rem 0 1.4rem 1.9rem;
+  border-bottom: 1px solid var(--line-strong);
+}
+.floodPlot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.floodPlot :is(line, path) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
 .gridLine {
   stroke: var(--line);
 }
-.axis {
-  stroke: var(--line-strong);
-}
-.rain {
-  fill: var(--accent);
-  opacity: 0.75;
-}
-.flowArea {
-  fill: var(--accent-2);
-  opacity: 0.12;
-}
-.observed,
+.measured,
 .simulated {
-  fill: none;
-  stroke-width: 2.5;
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
-.observed {
-  stroke: var(--accent-2);
-}
-.simulated {
+.measured {
   stroke: var(--ink);
-  stroke-dasharray: 5 5;
-  stroke-width: 1.75;
+}
+.simulated {
+  stroke: var(--simulated);
+}
+.levelTick,
+.dayTick {
+  position: absolute;
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.levelTick {
+  right: calc(100% + 0.35rem);
+  transform: translateY(-50%);
+}
+.dayTick {
+  top: calc(100% + 0.4rem);
+  transform: translateX(-50%);
 }
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1.25rem;
-  margin-top: 0.8rem !important;
   font-size: 0.875rem;
   color: var(--ink);
 }
-.legend li {
+.legend span {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
 }
-.keyRain {
-  width: 0.65rem;
-  height: 0.65rem;
-  background: var(--accent);
-  opacity: 0.75;
-}
-.keyObserved,
+.keyMeasured,
 .keySimulated {
   width: 1.4rem;
-  border-top: 3px solid var(--accent-2);
+  border-top: 3px solid var(--ink);
 }
 .keySimulated {
-  border-top: 2px dashed var(--ink);
+  border-color: var(--simulated);
 }
 .figure figcaption {
   margin-top: 0.4rem;
