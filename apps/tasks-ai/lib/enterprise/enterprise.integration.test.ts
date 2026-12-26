@@ -7,6 +7,18 @@ import type { RequestContext } from "../context";
 
 vi.mock("../session", () => ({ getViewer: async () => ({ id: "noop" }) }));
 
+// The stream only accepts public https addresses, so the capture server below
+// stands in for one of them. Every other address goes through the real check.
+const capture = vi.hoisted(() => ({ publicUrl: "https://siem.example.com/ingest", localUrl: "" }));
+vi.mock("@asafarim/safe-fetch", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@asafarim/safe-fetch")>();
+  return {
+    ...real,
+    safeFetch: (url: string, init?: Parameters<typeof real.safeFetch>[1]) =>
+      url === capture.publicUrl ? fetch(capture.localUrl, init) : real.safeFetch(url, init),
+  };
+});
+
 describe.skipIf(!hasTestDatabase())("enterprise (integration)", () => {
   let db: PrismaClient;
 
@@ -90,13 +102,20 @@ describe.skipIf(!hasTestDatabase())("enterprise (integration)", () => {
 
     let received: { sig: string; ts: number; body: string } | null = null;
     const server = Bun_or_node_http_stub((sig, ts, body) => (received = { sig, ts, body }));
-    await configureAuditStream(a.ctx, `https://siem.invalid/ingest`);
-    // point the stream at our capture by patching the row
-    await db.auditStream.update({ where: { workspaceId: a.w.id }, data: { url: server.url } });
+    capture.localUrl = server.url;
+    await configureAuditStream(a.ctx, capture.publicUrl);
 
+    // a stored address that is not public is never contacted, and nothing counts as delivered
+    const before = await db.auditStream.update({ where: { workspaceId: a.w.id }, data: { url: server.url } });
+    await flushAuditStreams(db);
+    expect(received).toBeNull();
+    expect((await db.auditStream.findUnique({ where: { workspaceId: a.w.id } }))!.cursor).toEqual(before.cursor);
+
+    await db.auditStream.update({ where: { workspaceId: a.w.id }, data: { url: capture.publicUrl } });
     await flushAuditStreams(db);
     expect(received).not.toBeNull();
     const stream = await db.auditStream.findUnique({ where: { workspaceId: a.w.id } });
+    expect(stream!.cursor).not.toEqual(before.cursor);
     expect(verifyAuditStreamSig(stream!.secret, received!.body, received!.ts, received!.sig)).toBe(true);
     server.close();
   });
