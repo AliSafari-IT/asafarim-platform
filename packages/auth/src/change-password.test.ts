@@ -77,4 +77,11 @@ describe("keepCurrentSession", () => {
     await keepCurrentSession("u1", 1);
     expect(jar.get(COOKIE)).toBe(before);
   });
+
+  it("doesn't revive a session that had already ended", async () => {
+    await signedIn("u1");
+    const before = jar.get(COOKIE);
+    await keepCurrentSession("u1", 2); // someone else raised it to 1 in between
+    expect(jar.get(COOKIE)).toBe(before);
+  });
 });

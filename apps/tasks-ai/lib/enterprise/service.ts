@@ -192,6 +192,7 @@ export async function flushAuditStreams(db: RequestContext["db"]): Promise<{ pus
         method: "POST",
         headers: { "content-type": "application/json", "x-tasksai-timestamp": String(ts), "x-tasksai-signature": sig },
         body,
+        ignoreBody: true,
       });
       if (res.ok) {
         await db.auditStream.update({ where: { id: s.id }, data: { cursor: events[events.length - 1].occurredAt } });

@@ -16,7 +16,7 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import type { IncomingMessage } from "node:http";
 import { request } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
-import type { Readable } from "node:stream";
+import type { Readable, Transform } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 
 /** The URL, or an address its host resolves to, is not public. */
@@ -121,21 +121,30 @@ export interface SafeFetchInit {
   timeoutMs?: number;
   /** Default 1 MB. */
   maxBytes?: number;
+  /** Only the status and headers matter: don't read the body, whatever its size. */
+  ignoreBody?: boolean;
 }
 
+const DECODERS: Record<string, () => Transform> = {
+  gzip: createGunzip,
+  "x-gzip": createGunzip,
+  deflate: createInflate,
+  br: createBrotliDecompress,
+};
+
+/** Undoes the content codings, last applied first. */
 function decoded(response: IncomingMessage): Readable {
-  const encoding = response.headers["content-encoding"]?.toLowerCase();
-  const decoder =
-    encoding === "gzip" || encoding === "x-gzip"
-      ? createGunzip()
-      : encoding === "deflate"
-        ? createInflate()
-        : encoding === "br"
-          ? createBrotliDecompress()
-          : null;
-  if (!decoder) return response;
-  response.on("error", (error) => decoder.destroy(error));
-  return response.pipe(decoder);
+  const codings = (response.headers["content-encoding"] ?? "")
+    .toLowerCase()
+    .split(",")
+    .map((coding) => coding.trim())
+    .filter((coding) => coding && coding !== "identity");
+  return codings.reduceRight<Readable>((source, coding) => {
+    if (!Object.hasOwn(DECODERS, coding)) throw new Error("The response has an unknown encoding.");
+    const decoder = DECODERS[coding]!();
+    source.on("error", (error) => decoder.destroy(error));
+    return source.pipe(decoder);
+  }, response);
 }
 
 async function readBody(response: IncomingMessage, maxBytes: number): Promise<Buffer> {
@@ -184,11 +193,24 @@ export async function safeFetch(url: string, init: SafeFetchInit = {}): Promise<
     req.end(body);
   });
 
-  if (Number(response.headers["content-length"]) > maxBytes) {
+  let data: Buffer | null = null;
+  if (init.ignoreBody) {
+    // Closing it early may still raise an error that no longer matters.
+    response.on("error", () => {});
     response.destroy();
-    throw new ResponseTooLargeError();
+  } else {
+    if (Number(response.headers["content-length"]) > maxBytes) {
+      response.destroy();
+      throw new ResponseTooLargeError();
+    }
+    try {
+      data = await readBody(response, maxBytes);
+    } catch (error) {
+      // Once headers are in, an abort shows up as a lost connection.
+      if (signal.aborted) throw new DOMException("The request was aborted.", "AbortError");
+      throw error;
+    }
   }
-  const data = await readBody(response, maxBytes);
 
   const out = new Headers();
   for (const [name, value] of Object.entries(response.headers)) {
@@ -196,5 +218,5 @@ export async function safeFetch(url: string, init: SafeFetchInit = {}): Promise<
     for (const item of Array.isArray(value) ? value : [value]) out.append(name, item);
   }
   const status = response.statusCode!;
-  return new Response(NULL_BODY_STATUS.has(status) ? null : new Uint8Array(data), { status, headers: out });
+  return new Response(data === null || NULL_BODY_STATUS.has(status) ? null : new Uint8Array(data), { status, headers: out });
 }

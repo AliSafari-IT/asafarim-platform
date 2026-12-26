@@ -1,7 +1,7 @@
 import type { LookupAddress } from "node:dns";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
@@ -100,5 +100,38 @@ describe("safeFetch", () => {
     await expect(safeFetch("https://example.com/", { maxBytes: 1000 })).rejects.toMatchObject(tooLarge);
     respond(200, { "content-encoding": "gzip" }, gzipSync("x".repeat(2000)));
     await expect(safeFetch("https://example.com/", { maxBytes: 1000 })).rejects.toMatchObject(tooLarge);
+  });
+
+  it("undoes several encodings, and refuses one it doesn't know", async () => {
+    respond(200, { "content-encoding": "gzip, br" }, brotliCompressSync(gzipSync("héllo")));
+    expect(await (await safeFetch("https://example.com/")).text()).toBe("héllo");
+    respond(200, { "content-encoding": "zstd" }, "x");
+    await expect(safeFetch("https://example.com/")).rejects.toThrow("unknown encoding");
+  });
+
+  it("can go by the status alone, whatever the body", async () => {
+    respond(200, { "content-length": "5000000", "content-encoding": "zstd" }, "x");
+    expect((await safeFetch("https://example.com/", { ignoreBody: true })).ok).toBe(true);
+  });
+
+  it("reports an abort as one, also while the body is coming in", async () => {
+    const respondWithLostBody = (abort: () => void) =>
+      request.mockImplementation((_url, _options, onResponse) => {
+        const response = Object.assign(new PassThrough(), { statusCode: 200, headers: {} });
+        return Object.assign(new EventEmitter(), {
+          end: () => {
+            onResponse(response);
+            setTimeout(() => {
+              abort();
+              response.destroy(Object.assign(new Error("aborted"), { code: "ECONNRESET" }));
+            }, 5);
+          },
+        });
+      });
+    const controller = new AbortController();
+    respondWithLostBody(() => controller.abort());
+    await expect(safeFetch("https://example.com/", { signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    respondWithLostBody(() => {});
+    await expect(safeFetch("https://example.com/")).rejects.toMatchObject({ code: "ECONNRESET" });
   });
 });

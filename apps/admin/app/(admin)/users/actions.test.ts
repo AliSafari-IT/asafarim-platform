@@ -25,11 +25,12 @@ vi.mock("@asafarim/auth", () => ({
   getSession: vi.fn(),
   hasRole: () => true,
   hasPermission: async () => true,
+  keepCurrentSession: vi.fn(),
   isSuperadminEmail: (email: string) => email === "root@example.com",
   slugifyUsername: (name: string) => name,
 }));
 
-import { getSession } from "@asafarim/auth";
+import { getSession, keepCurrentSession } from "@asafarim/auth";
 import { notifyEmailChange } from "../../../lib/email-change-notice";
 import { setRolePermissions } from "../roles/actions";
 import {
@@ -69,6 +70,7 @@ beforeEach(() => {
   });
   signInAs("admin");
   db.user.count.mockResolvedValue(2);
+  db.user.update.mockResolvedValue({ sessionVersion: 1 });
   db.rolePermission.findMany.mockResolvedValue(admin.rolePermissions);
   db.permission.count.mockResolvedValue(1);
 });
@@ -129,7 +131,15 @@ describe("changing an email address", () => {
       emailVerified: null,
       sessionVersion: { increment: 1 },
     });
+    expect(keepCurrentSession).not.toHaveBeenCalled();
     expect(notifyEmailChange).toHaveBeenCalledWith({ from: "them@example.com", to: "new@example.com" });
+  });
+
+  it("keeps only the current device signed in when it is the admin's own", async () => {
+    db.user.findUnique.mockResolvedValue({ ...target(admin), id: "me" });
+    expect(await updateUserIdentity({ ...newEmail, userId: "me" })).toEqual({ ok: true });
+    expect(db.user.update.mock.calls[0]![0].data).toMatchObject({ sessionVersion: { increment: 1 } });
+    expect(keepCurrentSession).toHaveBeenCalledWith("me", 1);
   });
 
   it("leaves both alone when only the name changes", async () => {

@@ -74,7 +74,7 @@ async function sendPasswordChangedNotice(to: string): Promise<void> {
       from,
       to,
       subject: "Your ASafariM password was changed",
-      text: "The password of your ASafariM account was just changed, and all other devices were signed out.\n\nIf this wasn't you, sign in with an email code, set a new password in your account settings and tell us through the contact form on asafarim.com.",
+      text: "The password of your ASafariM account was just changed, and all other devices were signed out.\n\nIf this wasn't you, sign in with an email code, sign out the other devices in your account settings, and tell us through the contact form on asafarim.com so we can remove the new password.",
     });
   } catch (error) {
     console.error("[auth] password change notice failed:", error instanceof Error ? error.message : error);

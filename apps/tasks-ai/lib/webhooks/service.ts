@@ -126,6 +126,7 @@ export async function drainWebhooksOnce(client: PrismaClient): Promise<{ deliver
           "x-tasksai-delivery": d.id,
         },
         body,
+        ignoreBody: true,
       });
       if (res.ok) {
         await client.webhookDelivery.update({ where: { id: d.id }, data: { status: "delivered", responseCode: res.status } });

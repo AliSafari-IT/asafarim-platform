@@ -17,7 +17,9 @@ const MAX_COOKIE_VALUE = 3_800;
 /**
  * Re-issues the current request's session cookie under the account's new
  * version, so the person who asked stays signed in on this device. If that
- * isn't possible they are signed out here too, and just sign in again.
+ * isn't possible they are signed out here too, and just sign in again. That
+ * includes a session that had already ended: only one from the version just
+ * before the new one is kept.
  * Only for route handlers and server actions, which can set cookies.
  */
 export async function keepCurrentSession(userId: string, sessionVersion: number): Promise<void> {
@@ -31,7 +33,7 @@ export async function keepCurrentSession(userId: string, sessionVersion: number)
       cookieName: name!,
       salt: name!,
     });
-    if (token?.sub !== userId) return;
+    if (token?.sub !== userId || (token.sessionVersion ?? 0) !== sessionVersion - 1) return;
 
     const maxAge = authConfig.session!.maxAge!;
     const value = await encode({ token: { ...token, sessionVersion }, secret, salt: name!, maxAge });

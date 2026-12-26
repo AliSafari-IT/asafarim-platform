@@ -9,6 +9,7 @@ import {
   hasRole,
   hasPermission,
   isSuperadminEmail,
+  keepCurrentSession,
   slugifyUsername,
 } from "@asafarim/auth";
 import type { Session } from "next-auth";
@@ -494,22 +495,19 @@ export async function updateUserIdentity(input: {
     }
     if (Object.keys(changes).length === 0) return { ok: true };
 
-    await prisma.user.update({
+    const { sessionVersion } = await prisma.user.update({
       where: { id: target.id },
       data: {
         name: name || null,
         username,
         email,
         // The new address has to be confirmed with an emailed code, as at
-        // sign-up. Whoever is signed in elsewhere has to do the same.
-        ...(emailChanged
-          ? {
-              emailVerified: null,
-              ...(target.id === actorId ? {} : { sessionVersion: { increment: 1 } }),
-            }
-          : {}),
+        // sign-up, and every device has to sign in again.
+        ...(emailChanged ? { emailVerified: null, sessionVersion: { increment: 1 } } : {}),
       },
+      select: { sessionVersion: true },
     });
+    if (emailChanged && target.id === actorId) await keepCurrentSession(actorId, sessionVersion);
 
     await writeAuditEvent({
       userId: actorId,
