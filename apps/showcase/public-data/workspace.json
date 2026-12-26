@@ -335,10 +335,10 @@
       "kind": "app",
       "folder": "apps/testora",
       "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
-      "sha": "6cb0cef8",
-      "date": "2026-12-25",
+      "sha": "9e62bb7b",
+      "date": "2026-12-26",
       "since": "2026-07-21",
-      "commits": 175,
+      "commits": 176,
       "dependents": 0
     },
     {
@@ -346,10 +346,10 @@
       "kind": "app",
       "folder": "apps/timelineai",
       "description": "TimelineAI: create polished, visual timelines — project, historical, roadmap, Gantt, calendar, and interactive.",
-      "sha": "4fc26a1b",
-      "date": "2026-12-23",
+      "sha": "9e62bb7b",
+      "date": "2026-12-26",
       "since": "2026-08-08",
-      "commits": 101,
+      "commits": 102,
       "dependents": 0
     },
     {
@@ -357,10 +357,10 @@
       "kind": "app",
       "folder": "apps/vionto",
       "description": "",
-      "sha": "d547019c",
+      "sha": "9e62bb7b",
       "date": "2026-12-26",
       "since": "2026-07-15",
-      "commits": 151,
+      "commits": 152,
       "dependents": 0
     }
   ],
