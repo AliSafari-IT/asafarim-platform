@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-26",
+    "title": "Web: show a real flood simulation on the home page",
+    "sha": "8a96ee01",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/8a96ee01"
+  },
+  {
+    "date": "2026-12-26",
     "title": "Admin: control station with per-app totals",
     "sha": "689af79f",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/689af79f"
@@ -112,11 +118,5 @@
     "title": "Web: new About page and one Work page for services + projects",
     "sha": "ea5dcc09",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ea5dcc09"
-  },
-  {
-    "date": "2026-12-19",
-    "title": "Web: list every live app on the home page",
-    "sha": "e80f1f6e",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/e80f1f6e"
   }
 ]
