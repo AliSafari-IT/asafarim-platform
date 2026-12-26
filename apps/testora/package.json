@@ -3,7 +3,7 @@
   "version": "1.6.3",
   "description": "E2E test automation platform: define functional requirements, suites, fixtures and cases, run them with TestCafe, and store results in PostgreSQL.",
   "author": "Ali Safari <asafarim@gmail.com>",
-  "license": "MIT",
+  "license": "SEE LICENSE IN ../../LICENSE",
   "private": true,
   "type": "module",
   "scripts": {
