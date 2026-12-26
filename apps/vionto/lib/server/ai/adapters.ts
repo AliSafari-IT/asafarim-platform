@@ -293,16 +293,9 @@ class FalVideoProviderImpl implements GenerativeVideoProvider {
     }
     const result = await getFalResult(this.apiKey, model, requestId);
     const video = extractFalVideo(result);
-    if (!video) {
-      return {
-        taskId,
-        status: "failed",
-        statusMessage: "fal.ai completed without a video URL.",
-        videos: [],
-        raw: result,
-      };
-    }
-    return { taskId, status: "succeeded", statusMessage: null, videos: [video], raw: result };
+    // Without a URL it is still "succeeded": fal made and billed it. The caller
+    // marks the clip failed but must keep counting its cost.
+    return { taskId, status: "succeeded", statusMessage: null, videos: video ? [video] : [], raw: result };
   }
 
   downloadClip(url: string): Promise<Buffer> {

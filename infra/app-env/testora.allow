@@ -1,0 +1,26 @@
+# Shared by every app: public addresses, analytics
+NODE_ENV
+NEXT_PUBLIC_*
+UMAMI_*
+AUTH_URL
+NEXTAUTH_URL
+AUTH_TRUST_HOST
+AUTH_COOKIE_DOMAIN
+LOG_LEVEL
+# Testora derives its own sign-in secret from this unless TESTORA_AUTH_SECRET is set
+AUTH_SECRET
+NEXTAUTH_SECRET
+INTERNAL_API_SECRET
+# Testora
+TESTORA_*
+OPENAI_*
+SMTP_*
+DO_SPACES_*
+STORAGE_*
+# Addresses and test accounts of the apps that Testora tests
+ASAFARIM_*
+WEBAPP_*
+EDUMATCH_STUDENT_*
+EDUMATCH_TEACHER_*
+TASKSAI_TEST_*
+KNOWLEDGE_QA_*

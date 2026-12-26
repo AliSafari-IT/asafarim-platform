@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import { synthesizeSpeech } from "@/lib/server/tts";
 import { recordViontoCost } from "@/lib/server/ai/cost-ledger";
+import { limitResponse } from "@/lib/server/ai/limit-response";
+import { estimateSpeechMicros, withAiSpend } from "@/lib/server/ai/spend-guard";
 
 export const runtime = "nodejs";
 
@@ -32,26 +34,31 @@ export async function POST(req: Request) {
       return badRequest("voiceId is required.");
     }
 
-    const result = await synthesizeSpeech(
-      text,
-      body.voiceId,
-      body.provider ? [body.provider] : undefined
+    const voiceId = body.voiceId;
+    const preferred = body.provider ? [body.provider] : undefined;
+    const result = await withAiSpend(
+      { userId: user.id, operation: "tts_preview", amountMicros: estimateSpeechMicros(text) },
+      async (recorded) => {
+        const speech = await synthesizeSpeech(text, voiceId, preferred);
+        if (speech.ok) {
+          // Issue #588: voice previews are real, if small, TTS spend.
+          recorded(
+            await recordViontoCost({
+              userId: user.id,
+              operation: "tts_preview",
+              subjectType: "user",
+              subjectId: user.id,
+              provider: speech.provider,
+              responseModel: speech.model ?? speech.provider,
+              usage: [{ bucket: "tts_output", unit: "characters", quantity: text.length }],
+              credentialSource: "platform",
+              latencyMs: speech.latencyMs,
+            })
+          );
+        }
+        return speech;
+      }
     );
-
-    if (result.ok) {
-      // Issue #588: voice previews are real, if small, TTS spend.
-      await recordViontoCost({
-        userId: user.id,
-        operation: "tts_preview",
-        subjectType: "user",
-        subjectId: user.id,
-        provider: result.provider,
-        responseModel: result.model ?? result.provider,
-        usage: [{ bucket: "tts_output", unit: "characters", quantity: text.length }],
-        credentialSource: "platform",
-        latencyMs: result.latencyMs,
-      });
-    }
 
     if (!result.ok) {
       return NextResponse.json({ error: result.error, provider: result.provider }, { status: 502 });
@@ -66,6 +73,6 @@ export async function POST(req: Request) {
       durationSeconds: result.durationSeconds,
     });
   } catch (error) {
-    return serverError("audio/preview", error);
+    return limitResponse(error) ?? serverError("audio/preview", error);
   }
 }

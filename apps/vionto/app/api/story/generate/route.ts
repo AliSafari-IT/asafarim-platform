@@ -2,6 +2,14 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { simpleTokenUsage } from "@asafarim/ai-cost-ledger";
 import { recordViontoCost, storyStableId } from "@/lib/server/ai/cost-ledger";
+import { limitResponse } from "@/lib/server/ai/limit-response";
+import {
+  estimateCaptionsMicros,
+  estimateStoryMicros,
+  releaseAiSpend,
+  reserveAiSpend,
+  withAiSpend,
+} from "@/lib/server/ai/spend-guard";
 import { prisma } from "@asafarim/db";
 import { getAuthedUser, unauthorized, badRequest, serverError } from "@/lib/server/auth";
 import {
@@ -9,6 +17,7 @@ import {
   generateWithAnthropic,
   buildStorySystemPrompt,
   buildStoryUserPrompt,
+  STORY_MAX_OUTPUT_TOKENS,
 } from "@/lib/server/story-generation";
 import { generateSrtFromText, isValidSrt } from "@/lib/server/srt";
 import { buildExifSummary, formatExifSummaryForPrompt } from "@/lib/server/exif";
@@ -38,6 +47,8 @@ type GenerateBody = {
 };
 
 export async function POST(req: Request) {
+  /** Set while a provider call may still turn out to cost nothing. */
+  let openHold: string | null = null;
   try {
     const user = await getAuthedUser();
     if (!user) {
@@ -180,39 +191,44 @@ export async function POST(req: Request) {
     console.log(`[story/generate] ${assetsNeedingCaptions.length} assets need captions`);
     if (assetsNeedingCaptions.length > 0) {
       const captionBatch = assetsNeedingCaptions.slice(0, 5);
-      for (const asset of captionBatch) {
-        try {
-          console.log(`[story/generate] Generating caption for asset ${asset.id}`);
-          const captionResult = await generateImageCaption(asset.storageKey, effectiveLocale);
-          // Issue #588: the caption call is billed whether or not the save below works.
-          await recordViontoCost({
-            userId: user.id,
-            operation: "vision_caption",
-            subjectType: "asset",
-            subjectId: asset.id,
-            projectId,
-            versionId: versionRecord?.id ?? null,
-            provider: captionResult.provider,
-            requestModel: captionResult.model,
-            responseModel: captionResult.responseModel ?? captionResult.model,
-            providerRequestId: captionResult.providerRequestId ?? null,
-            usage: captionResult.usage ?? simpleTokenUsage(captionResult.tokens ?? 0, 0),
-            credentialSource: "platform",
-            latencyMs: captionResult.latencyMs ?? null,
-          });
-          await prisma.viontoAsset.update({
-            where: { id: asset.id },
-            data: {
-              caption: captionResult.caption,
-              captionProvider: captionResult.provider,
-              captionModel: captionResult.model,
-              captionGeneratedAt: new Date(),
-            },
-          });
-        } catch (error) {
-          console.error(`[story/generate] Failed to caption asset ${asset.id}:`, error);
+      await withAiSpend(
+        { userId: user.id, operation: "vision_caption", amountMicros: estimateCaptionsMicros(captionBatch.length) },
+        async (recorded) => {
+          for (const asset of captionBatch) {
+            try {
+              console.log(`[story/generate] Generating caption for asset ${asset.id}`);
+              const captionResult = await generateImageCaption(asset.storageKey, effectiveLocale);
+              // Issue #588: the caption call is billed whether or not the save below works.
+              recorded(await recordViontoCost({
+                userId: user.id,
+                operation: "vision_caption",
+                subjectType: "asset",
+                subjectId: asset.id,
+                projectId,
+                versionId: versionRecord?.id ?? null,
+                provider: captionResult.provider,
+                requestModel: captionResult.model,
+                responseModel: captionResult.responseModel ?? captionResult.model,
+                providerRequestId: captionResult.providerRequestId ?? null,
+                usage: captionResult.usage ?? simpleTokenUsage(captionResult.tokens ?? 0, 0),
+                credentialSource: "platform",
+                latencyMs: captionResult.latencyMs ?? null,
+              }));
+              await prisma.viontoAsset.update({
+                where: { id: asset.id },
+                data: {
+                  caption: captionResult.caption,
+                  captionProvider: captionResult.provider,
+                  captionModel: captionResult.model,
+                  captionGeneratedAt: new Date(),
+                },
+              });
+            } catch (error) {
+              console.error(`[story/generate] Failed to caption asset ${asset.id}:`, error);
+            }
+          }
         }
-      }
+      );
       // Reload assets to get the newly generated captions
       const updatedAssets = await prisma.viontoAsset.findMany({
         where: { projectId, type: "source_image" },
@@ -287,6 +303,11 @@ export async function POST(req: Request) {
     const startedAt = Date.now();
     const errors: string[] = [];
 
+    openHold = await reserveAiSpend({
+      userId: user.id,
+      operation: "story",
+      amountMicros: estimateStoryMicros(STORY_MAX_OUTPUT_TOKENS, systemPrompt, userPrompt),
+    });
     const openAIResult = await generateWithOpenAI(systemPrompt, userPrompt);
     let success = "output" in openAIResult ? openAIResult : null;
     if (!success && "error" in openAIResult) {
@@ -309,6 +330,8 @@ export async function POST(req: Request) {
     console.log(`[story/generate] AI generation completed in ${latencyMs}ms`);
 
     if (!success) {
+      await releaseAiSpend(openHold);
+      openHold = null;
       const errorMessage = errors.length > 0 ? errors.join(" | ") : "Failed to generate story from all providers.";
       return NextResponse.json({ error: errorMessage }, { status: 502 });
     }
@@ -351,7 +374,7 @@ export async function POST(req: Request) {
     // (issue #588) — and the event is written before the save, since the
     // provider has already billed the call whether or not the save succeeds.
     const scriptId = randomUUID();
-    await recordViontoCost({
+    const ledger = await recordViontoCost({
       userId: user.id,
       operation: "story",
       subjectType: "script",
@@ -368,6 +391,9 @@ export async function POST(req: Request) {
       latencyMs,
       stableId: storyStableId(scriptId),
     });
+    // If the ledger write failed, the hold stays and keeps the money counted.
+    if (ledger.written) await releaseAiSpend(openHold);
+    openHold = null;
     let script;
     try {
       script = await prisma.viontoScript.create({
@@ -413,6 +439,9 @@ export async function POST(req: Request) {
       },
     });
   } catch (error) {
+    if (openHold) await releaseAiSpend(openHold);
+    const limited = limitResponse(error);
+    if (limited) return limited;
     console.error(`[story/generate] Unhandled error:`, error);
     return serverError("story/generate", error);
   }

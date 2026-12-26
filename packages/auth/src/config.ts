@@ -6,6 +6,7 @@ import {
   credentialsProvider,
   emailCodeProvider,
 } from "./providers";
+import { AccountStatusUnavailableError, createAccountStatusClient, type AccountStatusLookup } from "./account-status";
 import { TERMS_VERSION } from "./legal";
 import { generateUniqueUsername } from "./username";
 import { parseUserAgent, getClientIpFromHeaders } from "./device-context";
@@ -342,6 +343,36 @@ function applyDbUserToToken(token: Record<string, unknown>, dbUser: SessionUser 
   token.isActive = dbUser.isActive;
 }
 
+let accountStatus: AccountStatusLookup | undefined;
+
+/**
+ * The same re-check as the database one, for apps without the platform
+ * database: a removed role or a deactivated account takes effect within the
+ * client's 60-second cache. As with a database outage, an unreachable Admin
+ * must not sign everyone out, so the token is then kept. Admin-only gates
+ * stay strict: `hasCurrentRole` refuses when it can't tell.
+ */
+async function recheckThroughAdmin<T extends Record<string, unknown>>(token: T, userId: string): Promise<T | null> {
+  accountStatus ??= createAccountStatusClient({
+    baseUrl: process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3003",
+    secret: process.env.INTERNAL_API_SECRET,
+    timeoutMs: 2_000,
+    backoffMs: 15_000,
+  });
+  try {
+    const status = await accountStatus(userId);
+    if (!status?.isActive) return null;
+    return { ...token, roles: status.roles, isActive: true };
+  } catch (error) {
+    if (error instanceof AccountStatusUnavailableError && error.backingOff) return token;
+    console.error(
+      "[auth] could not re-check the session through Admin:",
+      error instanceof AccountStatusUnavailableError ? error.message : error
+    );
+    return token;
+  }
+}
+
 function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
   if (secret) return secret;
@@ -520,11 +551,13 @@ export const authConfig: NextAuthConfig = {
       // role or deactivating someone takes effect on their next request
       // instead of when the 30-day cookie expires. Returning null signs out.
       //
-      // Apps on their own isolated database (ResuMatch, Labs, Testora,
-      // TasksAI) have no DATABASE_URL by design, so the query could only fail
-      // and log on every request. They keep the token as issued, and their
-      // admin gates check the live account through Admin's account-status API
-      // instead (hasCurrentRole in ./account-status).
+      // Apps on their own isolated database (ResuMatch, TasksAI) have no
+      // DATABASE_URL by design and ask Admin's account-status API instead.
+      // An app without INTERNAL_API_SECRET either (local development) keeps
+      // the token as issued.
+      if (!user && token.sub && !process.env.DATABASE_URL && process.env.INTERNAL_API_SECRET) {
+        return recheckThroughAdmin(token, token.sub);
+      }
       if (!user && token.sub && process.env.DATABASE_URL) {
         let dbUser: SessionUser | null;
         try {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@asafarim/db";
 import { Prisma } from "@asafarim/db";
@@ -10,6 +11,14 @@ import {
   type AiProviderId,
 } from "@/lib/server/ai";
 import { recordClipCost } from "@/lib/server/ai/cost-ledger";
+import { limitResponse } from "@/lib/server/ai/limit-response";
+import {
+  clipHoldId,
+  estimateClipMicros,
+  releaseAiSpend,
+  reserveAiSpend,
+  settleClipSpend,
+} from "@/lib/server/ai/spend-guard";
 import {
   buildKey,
   createPresignedDownloadUrl,
@@ -170,73 +179,108 @@ export async function POST(
       }
     }
 
+    // The Kling adapter always uses the platform's key, even when the person has
+    // saved their own, so the platform pays.
+    const paidWith = provider === "kling" ? "env" : cred.source;
+
     const negativePrompt = input.negativePrompt ?? DEFAULT_NEGATIVE_PROMPT;
     // Snapshotted once per batch, not per clip: every clip in this request
     // shares the same provider/model/duration, and the registry can't change
     // mid-request anyway.
     const costEstimate = estimateClipCostUsdMicros(provider, model, input.durationSeconds);
-    const created: Array<Record<string, unknown>> = [];
-    for (const item of input.items) {
-      const asset = assetById.get(item.assetId)!;
-      const clip = await prisma.viontoAiClip.create({
-        data: {
-          projectId,
-          userId: user.id,
-          versionId: input.versionId ?? null,
-          albumId: input.albumId ?? null,
-          albumItemId: item.albumItemId ?? null,
-          assetId: item.assetId,
-          provider,
-          model,
-          mode: input.mode,
-          prompt: input.prompt,
-          negativePrompt,
-          durationSeconds: input.durationSeconds,
-          status: "pending",
-          estimatedCostUsdMicros: costEstimate ? BigInt(costEstimate.amountMicros) : null,
-          costSource: costEstimate ? costEstimate.source : null,
-          credentialSource: cred.source,
-          pricingSnapshot: costEstimate ? (costEstimate.snapshot as Prisma.InputJsonValue) : undefined,
-        },
-        select: CLIP_SELECT,
-      });
-
+    const clipMicros = estimateClipMicros(costEstimate?.amountMicros, input.durationSeconds);
+    const batch = input.items.map((item) => ({ item, clipId: randomUUID() }));
+    // Clips are billed on submission but reach the ledger only when they
+    // finish, so each hold stays until then. The whole batch is reserved
+    // first: it is either submitted in full or refused in full. A person's own
+    // key is theirs to spend and needs no hold.
+    const unsubmitted = new Set<string>();
+    if (paidWith === "env") {
       try {
-        const imageUrl = await buildProviderImageInput(asset.storageKey!, provider);
-        const { task } = await videoProvider.generateClip({
-          imageUrl,
-          prompt: input.prompt,
-          negativePrompt,
-          durationSeconds: input.durationSeconds,
-          aspectRatio,
-          mode: input.mode,
-          externalTaskId: clip.id,
-          model,
-        });
-        const updated = await prisma.viontoAiClip.update({
-          where: { id: clip.id },
+        for (const { clipId } of batch) {
+          unsubmitted.add(
+            await reserveAiSpend({
+              id: clipHoldId(clipId),
+              userId: user.id,
+              operation: "ai_motion_clip",
+              amountMicros: clipMicros,
+            })
+          );
+        }
+      } catch (error) {
+        await Promise.all([...unsubmitted].map(releaseAiSpend));
+        throw error;
+      }
+    }
+    const created: Array<Record<string, unknown>> = [];
+    try {
+      for (const { item, clipId } of batch) {
+        const asset = assetById.get(item.assetId)!;
+        const clip = await prisma.viontoAiClip.create({
           data: {
-            taskId: task.taskId,
-            status: task.status === "failed" ? "failed" : "submitted",
-            errorMessage: task.status === "failed" ? task.statusMessage : null,
+            id: clipId,
+            projectId,
+            userId: user.id,
+            versionId: input.versionId ?? null,
+            albumId: input.albumId ?? null,
+            albumItemId: item.albumItemId ?? null,
+            assetId: item.assetId,
+            provider,
+            model,
+            mode: input.mode,
+            prompt: input.prompt,
+            negativePrompt,
+            durationSeconds: input.durationSeconds,
+            status: "pending",
+            estimatedCostUsdMicros: costEstimate ? BigInt(costEstimate.amountMicros) : null,
+            costSource: costEstimate ? costEstimate.source : null,
+            credentialSource: paidWith,
+            pricingSnapshot: costEstimate ? (costEstimate.snapshot as Prisma.InputJsonValue) : undefined,
           },
           select: CLIP_SELECT,
         });
-        created.push(updated);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        const failed = await prisma.viontoAiClip.update({
-          where: { id: clip.id },
-          data: { status: "failed", errorMessage: message },
-          select: CLIP_SELECT,
-        });
-        created.push(failed);
+
+        try {
+          const imageUrl = await buildProviderImageInput(asset.storageKey!, provider);
+          const { task } = await videoProvider.generateClip({
+            imageUrl,
+            prompt: input.prompt,
+            negativePrompt,
+            durationSeconds: input.durationSeconds,
+            aspectRatio,
+            mode: input.mode,
+            externalTaskId: clip.id,
+            model,
+          });
+          if (task.status !== "failed") unsubmitted.delete(clipHoldId(clip.id));
+          const updated = await prisma.viontoAiClip.update({
+            where: { id: clip.id },
+            data: {
+              taskId: task.taskId,
+              status: task.status === "failed" ? "failed" : "submitted",
+              errorMessage: task.status === "failed" ? task.statusMessage : null,
+            },
+            select: CLIP_SELECT,
+          });
+          created.push(updated);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          const failed = await prisma.viontoAiClip.update({
+            where: { id: clip.id },
+            data: { status: "failed", errorMessage: message },
+            select: CLIP_SELECT,
+          });
+          created.push(failed);
+        }
       }
+    } finally {
+      // Whatever stopped here was never sent to the provider.
+      await Promise.all([...unsubmitted].map(releaseAiSpend));
     }
 
     return NextResponse.json({ clips: created }, { status: 201 });
   } catch (error) {
-    return serverError("projects/[projectId]/ai-clips POST", error);
+    return limitResponse(error) ?? serverError("projects/[projectId]/ai-clips POST", error);
   }
 }
 
@@ -285,6 +329,7 @@ export async function GET(
         estimatedCostUsdMicros: true,
         credentialSource: true,
         pricingSnapshot: true,
+        createdAt: true,
       },
       take: 6,
     });
@@ -324,7 +369,8 @@ export async function GET(
           // Issue #588: a finished clip joins the normalized ledger, carrying
           // its own generation-time snapshot. Keyed by clip id, so a repeated
           // poll can never record it twice.
-          await recordClipCost(clip);
+          const { idempotencyKey } = await recordClipCost(clip);
+          await settleClipSpend(clip.id, idempotencyKey);
         } else if (task.status === "failed") {
           await prisma.viontoAiClip.update({
             where: { id: clip.id },
@@ -334,6 +380,8 @@ export async function GET(
               providerMetadata: task.raw as Prisma.InputJsonValue,
             },
           });
+          // fal and Kling don't bill a failed generation.
+          await releaseAiSpend(clipHoldId(clip.id));
         } else if (task.status === "processing") {
           await prisma.viontoAiClip.update({
             where: { id: clip.id },

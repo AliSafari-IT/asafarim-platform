@@ -140,6 +140,7 @@ describe.skipIf(!TEST_DB)("Vionto AI cost ledger (issue #588)", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]!.estimatedCostMicros).toBe(clip.estimatedCostUsdMicros); // 560000 — no re-pricing
     expect(rows[0]!.credentialSource).toBe("user_byok");
+    expect(rows[0]!.occurredAt).toEqual(clip.createdAt); // the month its budget hold was taken from
   });
 
   it("a clip with no snapshot (legacy) is unknown, never $0", async () => {

@@ -105,6 +105,7 @@ Builds depend on `^build` (packages must build before apps). When you change a s
 - `.age/key.pub` — recipient key (committed); `.age/key.txt` — private key (never committed)
 - Key sections: `DATABASE_URL`, `AUTH_SECRET`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, S3 credentials, SMTP config, per-app `*_DATABASE_URL`
 - in production, `.env.production` is regenerated from the encrypted `.env.production.age` (tracked in git) via `envage/age`. So editing `.env.production` directly is futile — it gets overwritten on the next decrypt.
+- ResuMatch, TasksAI and Testora don't load `.env.production`: each gets only the variables listed in `infra/app-env/<app>.allow` (see its README). List a new variable there, or the app won't see it in production.
 
 ### App Ports
 | App | Local Port | Domain |
