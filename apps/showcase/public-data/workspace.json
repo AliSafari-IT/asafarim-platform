@@ -181,10 +181,10 @@
       "kind": "package",
       "folder": "packages/seed-manager",
       "description": "Typed, allowlisted seed-data providers shared by the Admin Console and the CLI seed scripts. Server-only.",
-      "sha": "905e1e2a",
+      "sha": "7149eaab",
       "date": "2026-12-26",
       "since": "2026-08-09",
-      "commits": 17,
+      "commits": 18,
       "dependents": 2
     },
     {
@@ -324,10 +324,10 @@
       "kind": "app",
       "folder": "apps/edumatch",
       "description": "",
-      "sha": "905e1e2a",
+      "sha": "7149eaab",
       "date": "2026-12-26",
       "since": "2026-08-05",
-      "commits": 136,
+      "commits": 137,
       "dependents": 0
     },
     {
