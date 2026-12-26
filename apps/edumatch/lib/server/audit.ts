@@ -69,24 +69,30 @@ export type EduAuditEventInput = {
 };
 
 /**
+ * The row for an event. For the rare event that must exist when the change
+ * does, such as proof of consent: create it in the same transaction.
+ */
+export function eduAuditEventData(input: EduAuditEventInput) {
+  return {
+    actorId: input.actorId ?? null,
+    actorRole: input.actorRole ?? null,
+    action: input.action,
+    entity: input.entity,
+    entityId: input.entityId ?? null,
+    prevState: input.prevState ?? null,
+    nextState: input.nextState ?? null,
+    reason: input.reason ?? null,
+    metadata: (input.metadata ?? null) as never,
+  };
+}
+
+/**
  * Append a single audit event. Failures are logged but never thrown — audit
  * recording must never break the surrounding business flow.
  */
 export async function recordEduAuditEvent(input: EduAuditEventInput): Promise<void> {
   try {
-    await prisma.eduAuditEvent.create({
-      data: {
-        actorId: input.actorId ?? null,
-        actorRole: input.actorRole ?? null,
-        action: input.action,
-        entity: input.entity,
-        entityId: input.entityId ?? null,
-        prevState: input.prevState ?? null,
-        nextState: input.nextState ?? null,
-        reason: input.reason ?? null,
-        metadata: (input.metadata ?? null) as never,
-      },
-    });
+    await prisma.eduAuditEvent.create({ data: eduAuditEventData(input) });
   } catch (err) {
     console.error("[edu-audit] failed to record event:", input.action, err);
   }

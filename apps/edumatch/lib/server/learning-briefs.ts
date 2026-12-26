@@ -16,7 +16,7 @@
  */
 
 import { prisma, Prisma } from "@asafarim/db";
-import { recordEduAuditEvent } from "./audit";
+import { eduAuditEventData, recordEduAuditEvent } from "./audit";
 import {
   moderatePrompt,
   moderationAllowsGeneration,
@@ -585,17 +585,25 @@ export async function patchBrief(
     if (value !== undefined) (merged as Record<string, unknown>)[key] = value;
   }
 
-  const row = await prisma.eduLearningBrief.update({
-    where: { id: briefId },
+  // `merged` still holds what the brief said when it was read. If it was
+  // confirmed since, writing that back could restore support needs the student
+  // did not agree to share, so this only updates an unchanged state.
+  const { count } = await prisma.eduLearningBrief.updateMany({
+    where: { id: briefId, studentId, confirmedAt: existing.confirmedAt },
     data: {
       ...fieldsToRowData(merged),
       ...(attachments
         ? { attachments: attachments as unknown as Prisma.InputJsonValue }
         : {}),
     },
-    include: { turns: true },
   });
-  return toBriefView(row);
+  if (count === 0) {
+    throw new BriefError(
+      "This brief was just confirmed. Reload the page to see it.",
+      "INVALID_STATE",
+    );
+  }
+  return toBriefView(await loadBrief(briefId, studentId));
 }
 
 /**
@@ -635,36 +643,40 @@ export async function confirmBrief(
     existing.inquiryId ??
     (await createInquiryForBrief(studentId, { ...existing, accessibilityNeeds }));
 
-  const row = await prisma.eduLearningBrief.update({
-    where: { id: briefId },
-    data: {
-      status: "CONFIRMED",
-      confirmedAt: new Date(),
-      inquiryId,
-      accessibilityNeeds,
-    },
-    include: { turns: true },
-  });
-
-  await recordEduAuditEvent({
-    actorId: studentId,
-    actorRole: "STUDENT",
-    action: "BRIEF_CONFIRMED",
-    entity: "EduLearningBrief",
-    entityId: briefId,
-    prevState: existing.status,
-    nextState: "CONFIRMED",
-    metadata: {
-      inquiryId,
-      // Proof of the choice, never the needs themselves.
-      ...(existing.accessibilityNeeds
-        ? {
-            supportNeedsConsent: shareSupportNeeds,
-            noticeVersion: gdpr.version,
-          }
-        : {}),
-    },
-  });
+  // One transaction: the proof of consent exists whenever the consent does.
+  const [row] = await prisma.$transaction([
+    prisma.eduLearningBrief.update({
+      where: { id: briefId },
+      data: {
+        status: "CONFIRMED",
+        confirmedAt: new Date(),
+        inquiryId,
+        accessibilityNeeds,
+      },
+      include: { turns: true },
+    }),
+    prisma.eduAuditEvent.create({
+      data: eduAuditEventData({
+        actorId: studentId,
+        actorRole: "STUDENT",
+        action: "BRIEF_CONFIRMED",
+        entity: "EduLearningBrief",
+        entityId: briefId,
+        prevState: existing.status,
+        nextState: "CONFIRMED",
+        metadata: {
+          inquiryId,
+          // Proof of the choice, never the needs themselves.
+          ...(existing.accessibilityNeeds
+            ? {
+                supportNeedsConsent: shareSupportNeeds,
+                noticeVersion: gdpr.version,
+              }
+            : {}),
+        },
+      }),
+    }),
+  ]);
 
   return toBriefView(row);
 }

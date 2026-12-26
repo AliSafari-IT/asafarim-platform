@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@asafarim/db";
 import { requireTutor } from "@/lib/server/profiles";
+import { studentsVisibleToTutor } from "@/lib/server/minors";
 import { handleBriefError } from "@/lib/server/brief-errors";
 
 export const runtime = "nodejs";
@@ -18,9 +19,9 @@ export const runtime = "nodejs";
  */
 export async function GET() {
   try {
-    const { user } = await requireTutor();
+    const { user, profile } = await requireTutor();
 
-    const candidates = await prisma.eduMatchCandidate.findMany({
+    const invited = await prisma.eduMatchCandidate.findMany({
       where: {
         tutorId: user.id,
         invitedAt: { not: null },
@@ -29,7 +30,7 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
       take: 50,
       include: {
-        quoteRequest: { select: { id: true, expiresAt: true } },
+        quoteRequest: { select: { id: true, expiresAt: true, studentId: true } },
         brief: {
           select: {
             subject: true,
@@ -47,6 +48,15 @@ export async function GET() {
         },
       },
     });
+
+    // An invite can be older than the tutor's current clearance.
+    const visible = await studentsVisibleToTutor(
+      profile,
+      invited.map((c) => c.quoteRequest!.studentId),
+    );
+    const candidates = invited.filter((c) =>
+      visible.has(c.quoteRequest!.studentId),
+    );
 
     const quoteRequestIds = candidates
       .map((c) => c.quoteRequest?.id)

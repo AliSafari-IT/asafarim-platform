@@ -11,7 +11,7 @@ vi.mock("@asafarim/db", () => ({
 vi.mock("../storage", () => ({ signAttachments: vi.fn(async () => []) }));
 
 import { prisma } from "@asafarim/db";
-import { isTreatedAsMinor } from "../minors";
+import { isTreatedAsMinor, studentsVisibleToTutor } from "../minors";
 import { listAvailableQuoteRequestsForTutor, submitQuote } from "../quotes";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -69,6 +69,12 @@ describe("open requests of minors", () => {
     db.eduTutorProfile.findUnique.mockResolvedValue(tutor(new Date()));
     const rows = await listAvailableQuoteRequestsForTutor("t1", null);
     expect(rows).toHaveLength(3);
+  });
+
+  it("hides older invites and quotes once clearance is gone", async () => {
+    const ids = ["minor", "adult", "unknown"];
+    expect([...(await studentsVisibleToTutor(tutor(null), ids))]).toEqual(["adult"]);
+    expect((await studentsVisibleToTutor(tutor(new Date()), ids)).size).toBe(3);
   });
 
   it("refuses a quote from a tutor without clearance", async () => {

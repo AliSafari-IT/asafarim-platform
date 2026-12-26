@@ -5,6 +5,7 @@ vi.mock("@asafarim/db", () => ({
     eduTutorVerification: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn() },
     eduTutorProfile: { update: vi.fn(), findMany: vi.fn() },
     eduAuditEvent: { create: vi.fn() },
+    $transaction: vi.fn(),
   },
   Prisma: { JsonNull: Symbol("JsonNull") },
 }));
@@ -22,6 +23,9 @@ import {
 } from "../tutor-verification";
 
 beforeEach(() => {
+  vi.mocked(prisma.$transaction).mockImplementation(((
+    fn: (tx: typeof prisma) => unknown,
+  ) => fn(prisma)) as never);
   vi.mocked(prisma.eduTutorVerification.findFirst).mockReset();
   vi.mocked(prisma.eduTutorVerification.findMany).mockReset();
   vi.mocked(prisma.eduTutorVerification.create).mockReset();

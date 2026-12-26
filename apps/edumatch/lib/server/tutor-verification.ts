@@ -123,31 +123,34 @@ export async function setTutorVerificationStatus(
   const isResolved = status !== "PENDING";
   const now = new Date();
 
-  // Persist the new review row. We always insert (never mutate) so the trail
-  // is preserved.
-  const row = await prisma.eduTutorVerification.create({
-    data: {
-      tutorId,
-      reviewerId,
-      status,
-      checklist: (checklist ?? Prisma.JsonNull) as Prisma.InputJsonValue,
-      adminNotes: adminNotes ?? null,
-      tutorMessage: tutorMessage ?? null,
-      resolvedAt: isResolved ? now : null,
-    },
-    select: { id: true },
-  });
-
   const clearedForMinors =
     status === "VERIFIED" && checklist?.backgroundCheck === true;
 
-  // Sync the canonical verifiedAt flag on the profile.
-  await prisma.eduTutorProfile.update({
-    where: { userId: tutorId },
-    data: {
-      verifiedAt: status === "VERIFIED" ? now : null,
-      clearedForMinorsAt: clearedForMinors ? now : null,
-    },
+  // The profile update comes first and locks the row, so two reviews of one
+  // tutor at the same time run one after the other, and the latest review row
+  // always matches the flags on the profile.
+  const row = await prisma.$transaction(async (tx) => {
+    await tx.eduTutorProfile.update({
+      where: { userId: tutorId },
+      data: {
+        verifiedAt: status === "VERIFIED" ? now : null,
+        clearedForMinorsAt: clearedForMinors ? now : null,
+      },
+    });
+    // We always insert (never mutate) so the trail is preserved.
+    return tx.eduTutorVerification.create({
+      data: {
+        tutorId,
+        reviewerId,
+        status,
+        checklist: (checklist ?? Prisma.JsonNull) as Prisma.InputJsonValue,
+        adminNotes: adminNotes ?? null,
+        tutorMessage: tutorMessage ?? null,
+        resolvedAt: isResolved ? now : null,
+        createdAt: new Date(),
+      },
+      select: { id: true },
+    });
   });
 
   // If the admin included a message to the tutor, surface it in the two-way

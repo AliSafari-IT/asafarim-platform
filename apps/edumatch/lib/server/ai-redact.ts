@@ -43,6 +43,9 @@ function luhnValid(digits: string): boolean {
 }
 
 function cardOrKeep(match: string): string {
+  // A date beside a phone number can pass the checksum by chance. The phone
+  // rule runs next and checks what is around the date, for cards too.
+  if (DATE.test(match)) return match;
   const digits = match.replace(/\D/g, "");
   if (digits.length < 13 || digits.length > 19) return match;
   return luhnValid(digits) ? CARD : match;
@@ -59,20 +62,25 @@ function recheckParts(match: string, separator: RegExp): string | null {
 const DATE =
   /(?<!\S)((?:0?[1-9]|[12]\d|3[01])([-/.])(?:0?[1-9]|1[0-2])\2(?:19|20)\d{2}|(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?!\S)/;
 
+function cardOrPhoneOrKeep(part: string): string {
+  return cardOrKeep(part) === CARD ? CARD : phoneOrKeep(part);
+}
+
 function phoneOrKeep(match: string): string {
   // "12-01-2027 14:00" has enough digits for a phone number, and losing it
-  // would lose an exam date. Keep the date and check what is around it.
+  // would lose an exam date. Keep the date and check what is around it. A
+  // country code right before it ("+32 12-01-2027") makes it a phone number.
   const date = DATE.exec(match);
-  if (date) {
+  if (date && !/^(?:\+|00)\d{1,3}\s*$/.test(match.slice(0, date.index))) {
     const before = match.slice(0, date.index).trimEnd();
     const rest = match.slice(date.index + date[1].length);
     const after = rest.trimStart();
     return (
-      phoneOrKeep(before) +
+      cardOrPhoneOrKeep(before) +
       match.slice(before.length, date.index) +
       date[1] +
       rest.slice(0, rest.length - after.length) +
-      phoneOrKeep(after)
+      cardOrPhoneOrKeep(after)
     );
   }
   const digits = match.replace(/\D/g, "");

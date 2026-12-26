@@ -43,3 +43,18 @@ export async function tutorMayTeachStudent(
   });
   return tutor?.clearedForMinorsAt != null;
 }
+
+/** Which of these students this tutor may see now. For lists of older records. */
+export async function studentsVisibleToTutor(
+  tutor: { clearedForMinorsAt: Date | null },
+  studentIds: string[],
+): Promise<Set<string>> {
+  if (tutor.clearedForMinorsAt) return new Set(studentIds);
+  const students = await prisma.eduStudentProfile.findMany({
+    where: { userId: { in: studentIds } },
+    select: { userId: true, dateOfBirth: true },
+  });
+  return new Set(
+    students.filter((s) => !isTreatedAsMinor(s)).map((s) => s.userId),
+  );
+}

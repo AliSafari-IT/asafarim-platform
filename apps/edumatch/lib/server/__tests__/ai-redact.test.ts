@@ -61,6 +61,12 @@ describe("redactForProvider: personal data and secrets are removed", () => {
 
   it("keeps a date but not the phone number beside it", () => {
     expect(r("12-01-2027 0470 12 34 57")).toBe("12-01-2027 [PHONE]");
+    // This one passes the card checksum by chance.
+    expect(r("12-01-2027 0470 12 34 56")).toBe("12-01-2027 [PHONE]");
+    expect(r("+32 12-01-2027")).toBe("[PHONE]");
+    expect(r("0032 12-01-2027")).toBe("[PHONE]");
+    expect(r("12-01-2027 4111 1111 1111 1111")).toBe("12-01-2027 [CARD]");
+    expect(r("4111 1111 1111 1111 12-01-2027")).toBe("[CARD] 12-01-2027");
     expect(r("0470 12 34 56 12/01/2027")).toBe("[PHONE] 12/01/2027");
   });
 
