@@ -16,10 +16,10 @@
       "kind": "app",
       "folder": "apps/admin",
       "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
-      "sha": "c49918b6",
+      "sha": "97664839",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 113,
+      "commits": 114,
       "dependents": 0
     },
     {
@@ -93,10 +93,10 @@
       "kind": "package",
       "folder": "packages/auth",
       "description": "Shared Auth.js v5 authentication for the ASafariM Platform",
-      "sha": "c49918b6",
+      "sha": "97664839",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 69,
+      "commits": 70,
       "dependents": 13
     },
     {
@@ -126,10 +126,10 @@
       "kind": "package",
       "folder": "packages/db",
       "description": "Shared PostgreSQL/Prisma database package for the ASafariM Platform",
-      "sha": "c49918b6",
+      "sha": "97664839",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 69,
+      "commits": 70,
       "dependents": 10
     },
     {
@@ -148,10 +148,10 @@
       "kind": "app",
       "folder": "apps/hub",
       "description": "ASafariM Hub - logged-in user dashboard (hub.asafarim.com)",
-      "sha": "c49918b6",
+      "sha": "97664839",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 97,
+      "commits": 98,
       "dependents": 0
     },
     {
@@ -170,10 +170,10 @@
       "kind": "app",
       "folder": "apps/resumatch",
       "description": "ResuMatch - AI-powered CV tailoring: paste a job URL, tailor your resume to it (resumatch.asafarim.com)",
-      "sha": "c49918b6",
+      "sha": "97664839",
       "date": "2026-12-26",
       "since": "2026-09-18",
-      "commits": 197,
+      "commits": 198,
       "dependents": 0
     },
     {
@@ -335,10 +335,10 @@
       "kind": "app",
       "folder": "apps/edumatch",
       "description": "",
-      "sha": "7149eaab",
+      "sha": "97664839",
       "date": "2026-12-26",
       "since": "2026-08-05",
-      "commits": 137,
+      "commits": 138,
       "dependents": 0
     },
     {
@@ -368,10 +368,10 @@
       "kind": "app",
       "folder": "apps/vionto",
       "description": "",
-      "sha": "c49918b6",
+      "sha": "97664839",
       "date": "2026-12-26",
       "since": "2026-07-15",
-      "commits": 153,
+      "commits": 154,
       "dependents": 0
     }
   ],

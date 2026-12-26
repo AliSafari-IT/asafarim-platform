@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-26",
+    "title": "Auth: authenticator app as a second sign-in step for admins",
+    "sha": "97664839",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/97664839"
+  },
+  {
+    "date": "2026-12-26",
     "title": "EduMatch: approve accounts first, and close four student privacy gaps",
     "sha": "905e1e2a",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/905e1e2a"
@@ -112,11 +118,5 @@
     "title": "Igs: deploy the same release to QA after every staging deploy",
     "sha": "9246b54c",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/9246b54c"
-  },
-  {
-    "date": "2026-12-12",
-    "title": "Igs: a branded \"deploying\" page on both IGS hosts",
-    "sha": "90e752ee",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/90e752ee"
   }
 ]
