@@ -6,7 +6,7 @@ import { achievements, competencies, experience, person, publications, researchP
 import { site } from "../content/site";
 import { getTranslator } from "../lib/locale";
 import { profilePageJsonLd } from "../lib/structured-data";
-import { Hydrograph } from "./_portfolio/Hydrograph";
+import { FloodFigure } from "./_portfolio/FloodFigure";
 import { JsonLd } from "./_portfolio/JsonLd";
 import { CaseStudyList, ExperienceList, Flagship, OpportunityCta, Page, PublicationList, Section, TextLink } from "./_portfolio/parts";
 import s from "./_portfolio/portfolio.module.css";
@@ -44,12 +44,14 @@ export default async function HomePage() {
           </div>
           <p className={s.availability}>{t("web.portfolio.hero.availability")}</p>
         </div>
-        <Hydrograph
+        <FloodFigure
           labels={{
             alt: t("web.portfolio.figure.alt"),
             caption: t("web.portfolio.figure.caption"),
-            rain: t("web.portfolio.figure.rain"),
-            observed: t("web.portfolio.figure.observed"),
+            depth: t("web.portfolio.figure.depth"),
+            level: t("web.portfolio.figure.level"),
+            day: t("web.portfolio.figure.day"),
+            measured: t("web.portfolio.figure.measured"),
             simulated: t("web.portfolio.figure.simulated"),
           }}
         />
