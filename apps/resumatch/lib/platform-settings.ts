@@ -1,4 +1,6 @@
 import { createSettingsClient } from "@asafarim/settings-client";
+import { authMode } from "./accounts";
+import { getOwnSetting } from "./settings";
 
 /**
  * Admin-console overrides for ResuMatch's operational knobs, read over
@@ -8,6 +10,9 @@ import { createSettingsClient } from "@asafarim/settings-client";
  * Every read takes the current env-derived value as its fallback, so
  * ResuMatch behaves exactly as before until an admin sets an override —
  * and falls back to it again if the settings API is unreachable.
+ *
+ * With ResuMatch's own accounts the same keys come from ResuMatch's own
+ * database (lib/settings.ts), and Admin is never asked.
  */
 const client = createSettingsClient({
   baseUrl: process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:3003",
@@ -20,4 +25,5 @@ const client = createSettingsClient({
     ),
 });
 
-export const getPlatformSetting = client.getSetting;
+export const getPlatformSetting: typeof client.getSetting = (key, fallback) =>
+  authMode().kind === "platform" ? client.getSetting(key, fallback) : getOwnSetting(key, fallback);

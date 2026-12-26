@@ -27,7 +27,8 @@ export default defineConfig({
     testTimeout: 30_000,
     fileParallelism: false,
     // next-auth imports "next/server" without an extension, which Node ESM
-    // cannot resolve on its own; inlining lets Vite resolve it.
-    server: { deps: { inline: ["next-auth"] } },
+    // cannot resolve on its own; inlining lets Vite resolve it. app-auth is
+    // inlined so a test's stand-in for "next/headers" reaches it too.
+    server: { deps: { inline: ["next-auth", "@asafarim/app-auth"] } },
   },
 });

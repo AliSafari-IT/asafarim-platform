@@ -55,54 +55,58 @@ function deadline(ms: number): { promise: Promise<never>; clear: () => void } {
   return { promise, clear: () => clearTimeout(timer) };
 }
 
-const sender: EmailSender = {
-  async send(mail) {
-    const config = getApplicationEmailConfig();
-    if (config.unavailableReason || !config.fromAddress) {
-      throw new SystemEmailNotSentError(config.unavailableReason ?? "no_from_address");
-    }
-    if (config.transport === "fixture") {
-      fixtureSystemMail.push({ to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
-      return;
-    }
-    if (!config.smtp) throw new SystemEmailNotSentError("incomplete");
-    const nodemailer = await import("nodemailer");
-    const transporter = nodemailer.createTransport({
-      host: config.smtp.host,
-      port: config.smtp.port,
-      secure: config.smtp.secure,
-      requireTLS: config.smtp.requireTls,
-      auth: { user: config.smtp.user, pass: config.smtp.password },
-      connectionTimeout: Math.min(config.timeoutMs, 15_000),
-      greetingTimeout: Math.min(config.timeoutMs, 15_000),
-      socketTimeout: config.timeoutMs,
-    });
-    const limit = deadline(config.timeoutMs);
-    const sending = transporter.sendMail({
-      from: { name: "ResuMatch", address: config.fromAddress },
-      to: mail.to,
-      subject: mail.subject,
-      text: mail.text,
-      html: mail.html,
-      attachments: mail.inlineImages.map((image) => ({
-        cid: image.cid,
-        filename: image.filename,
-        contentType: image.contentType,
-        content: image.base64,
-        encoding: "base64",
-      })),
-      disableFileAccess: true,
-      disableUrlAccess: true,
-    });
-    sending.catch(() => {}); // settled after a timeout: nothing left to report
-    try {
-      await Promise.race([sending, limit.promise]);
-    } finally {
-      limit.clear();
-      transporter.close();
-    }
-  },
-};
+type OutgoingMail = Pick<Parameters<EmailSender["send"]>[0], "to" | "subject" | "text"> &
+  Partial<Parameters<EmailSender["send"]>[0]>;
+
+/** Sends one mail from ResuMatch to one person. Throws when it did not leave. */
+export async function deliverMail(mail: OutgoingMail): Promise<void> {
+  const config = getApplicationEmailConfig();
+  if (config.unavailableReason || !config.fromAddress) {
+    throw new SystemEmailNotSentError(config.unavailableReason ?? "no_from_address");
+  }
+  if (config.transport === "fixture") {
+    fixtureSystemMail.push({ to: mail.to, subject: mail.subject, text: mail.text, html: mail.html ?? "" });
+    return;
+  }
+  if (!config.smtp) throw new SystemEmailNotSentError("incomplete");
+  const nodemailer = await import("nodemailer");
+  const transporter = nodemailer.createTransport({
+    host: config.smtp.host,
+    port: config.smtp.port,
+    secure: config.smtp.secure,
+    requireTLS: config.smtp.requireTls,
+    auth: { user: config.smtp.user, pass: config.smtp.password },
+    connectionTimeout: Math.min(config.timeoutMs, 15_000),
+    greetingTimeout: Math.min(config.timeoutMs, 15_000),
+    socketTimeout: config.timeoutMs,
+  });
+  const limit = deadline(config.timeoutMs);
+  const sending = transporter.sendMail({
+    from: { name: "ResuMatch", address: config.fromAddress },
+    to: mail.to,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+    attachments: (mail.inlineImages ?? []).map((image) => ({
+      cid: image.cid,
+      filename: image.filename,
+      contentType: image.contentType,
+      content: image.base64,
+      encoding: "base64",
+    })),
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  });
+  sending.catch(() => {}); // settled after a timeout: nothing left to report
+  try {
+    await Promise.race([sending, limit.promise]);
+  } finally {
+    limit.clear();
+    transporter.close();
+  }
+}
+
+const sender: EmailSender = { send: deliverMail };
 
 export function getEmailTemplates(): EmailTemplates<ResumatchSystemEmail> {
   globalForEmail.resumatchEmailTemplates ??= createEmailTemplates({

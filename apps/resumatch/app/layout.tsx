@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { auth, signOut } from "@asafarim/auth";
 import { getAppSwitcherApps } from "@asafarim/auth/apps";
 // Side-effect import: registers @asafarim/auth's next-auth type
-// augmentations (Session.user.roles, isActive) used by lib/workspace.ts.
+// augmentations (Session.user.roles, isActive) used by lib/accounts/session.ts.
 import type {} from "@asafarim/auth/types";
 import { I18nProvider } from "@asafarim/shared-i18n";
 import { CountryLanguageSelector } from "@asafarim/country-language-selector";
@@ -24,7 +24,9 @@ import { UmamiScript } from "@asafarim/ui/analytics";
 import "@asafarim/ui/styles.css";
 import "@asafarim/country-language-selector/styles.css";
 import "./resumatch.css";
-import resumatchDictionaries from "../lib/i18n-dictionaries";
+import { dictionariesFor } from "../lib/i18n-dictionaries";
+import { authMode } from "../lib/accounts";
+import { getAppSession, signOutHere } from "../lib/accounts/session";
 import { getTranslator } from "../lib/i18n-server";
 import { FooterMeta, FooterMetaProvider } from "./components/app/FooterMeta";
 import packageJson from "../package.json";
@@ -67,7 +69,8 @@ const NAV_ITEMS = [
 ];
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const session = await auth();
+  const session = await getAppSession();
+  const ownAccounts = authMode().kind !== "platform";
   const links = getPlatformLinks();
 
   // The shared asafarim-lang cookie (set by the language bar in any
@@ -79,8 +82,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Registry-driven, the same rule Hub's launcher and every other app's
   // switcher use — no ResuMatch-specific hardcoded visibility.
   const switcherApps = getAppSwitcherApps("resumatch", {
-    roles: session?.user?.roles ?? [],
-    authenticated: Boolean(session?.user),
+    // A ResuMatch account means nothing to the other apps.
+    roles: ownAccounts ? [] : (session?.user.roles ?? []),
+    authenticated: !ownAccounts && Boolean(session),
   });
 
   // Both sides come from getPlatformLinks() rather than from `appUrl` above:
@@ -88,7 +92,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // right, which would send a developer signing in locally to the live site.
   // PlatformLinks falls back to localhost, which is what a sign-in link
   // needs.
-  const signInHref = `${links.hub}/sign-in?callbackUrl=${encodeURIComponent(`${links.resumatch}/`)}`;
+  const signInHref = ownAccounts ? "/login" : `${links.hub}/sign-in?callbackUrl=${encodeURIComponent(`${links.resumatch}/`)}`;
 
   return (
     <html lang={initialLocale} data-app="resumatch" suppressHydrationWarning>
@@ -101,7 +105,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <UmamiScript app="resumatch" />
       </head>
       <body className="antialiased">
-        <I18nProvider initialLocale={initialLocale} dictionaries={resumatchDictionaries}>
+        <I18nProvider initialLocale={initialLocale} dictionaries={dictionariesFor(ownAccounts)}>
           <ThemeProvider defaultTheme="light">
             <FooterMetaProvider>
             <AppShell
@@ -124,7 +128,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     links={toAppSwitcherLinks(switcherApps, links)}
                     labels={appSwitcherLabelsFrom(t)}
                   />
-                  {session?.user ? (
+                  {session ? (
                     <UserMenu
                       name={session.user.name}
                       email={session.user.email}
@@ -137,10 +141,22 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                         viewProfile: t("shell.viewProfile"),
                       }}
                     >
+                      {ownAccounts ? (
+                        <nav className="rm-account-links" aria-label={t("resumatch.account.title")}>
+                          <Link href="/account">{t("resumatch.account.title")}</Link>
+                          {session.admin ? (
+                            <>
+                              <Link href="/admin/people">{t("resumatch.people.title")}</Link>
+                              <Link href="/admin/settings">{t("resumatch.settings.title")}</Link>
+                              <Link href="/admin/emails">{t("resumatch.account.emails")}</Link>
+                            </>
+                          ) : null}
+                        </nav>
+                      ) : null}
                       <form
                         action={async () => {
                           "use server";
-                          await signOut({ redirectTo: "/" });
+                          await signOutHere();
                         }}
                       >
                         <Button type="submit" variant="secondary" size="sm">

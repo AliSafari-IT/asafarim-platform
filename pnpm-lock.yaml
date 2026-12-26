@@ -633,12 +633,18 @@ importers:
 
   apps/resumatch:
     dependencies:
+      '@asafarim/access-control':
+        specifier: file:../../vendor/asafarim-access-control-0.1.0.tgz
+        version: file:vendor/asafarim-access-control-0.1.0.tgz(react@19.3.0)
       '@asafarim/admin-summary':
         specifier: workspace:*
         version: link:../../packages/admin-summary
       '@asafarim/ai-cost-ledger':
         specifier: workspace:*
         version: link:../../packages/ai-cost-ledger
+      '@asafarim/app-auth':
+        specifier: file:../../vendor/asafarim-app-auth-0.6.0.tgz
+        version: file:vendor/asafarim-app-auth-0.6.0.tgz(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.61.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
       '@asafarim/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -1972,9 +1978,32 @@ packages:
       zod:
         optional: true
 
+  '@asafarim/access-control@file:vendor/asafarim-access-control-0.1.0.tgz':
+    resolution: {integrity: sha512-VrcPpW+qC6bGdTOhm5yITedBHKpMfWZ1XeqqHUtU9aJnVzn+92p5sdyoU6YDVH4aHyOe3X2p7uSklNCl+NIUCg==, tarball: file:vendor/asafarim-access-control-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=22'}
+    peerDependencies:
+      react: '>=19'
+    peerDependenciesMeta:
+      react:
+        optional: true
+
   '@asafarim/app-auth@file:vendor/asafarim-app-auth-0.2.0.tgz':
     resolution: {integrity: sha512-xinnVcQyCyEBGulyhcQyApVU6ZN9GjUkqfuqX3rkU8nrr2ZkrFky+bhgUChE+/UGwoCBlVc18MIEeFFnCj+V6w==, tarball: file:vendor/asafarim-app-auth-0.2.0.tgz}
     version: 0.2.0
+    engines: {node: '>=24'}
+    peerDependencies:
+      next: '>=16'
+      react: '>=19'
+    peerDependenciesMeta:
+      next:
+        optional: true
+      react:
+        optional: true
+
+  '@asafarim/app-auth@file:vendor/asafarim-app-auth-0.6.0.tgz':
+    resolution: {integrity: sha512-WCFClU6agIltpYkjSgRQ9nV0HcwvIyRiNhkz03n7tproEUqhmBd4wf7CiqKeb5oa8sD4dLrkAXMTbe04ENZ6RA==, tarball: file:vendor/asafarim-app-auth-0.6.0.tgz}
+    version: 0.6.0
     engines: {node: '>=24'}
     peerDependencies:
       next: '>=16'
@@ -4545,6 +4574,10 @@ packages:
 
   '@simplewebauthn/server@14.1.0':
     resolution: {integrity: sha512-HPRRBR4Vzr45+RVvbmf6JuCfGdYYcSs4Pnnnp9YSY2IABa4JKnG+wxybczoB7rmdLCOMS/mbBa2ZL/Bcz58UlA==}
+    engines: {node: '>=22.0.0'}
+
+  '@simplewebauthn/server@14.2.1':
+    resolution: {integrity: sha512-SXV9oOVsVoS22waxI5QvOVjUSZ+n7BTIbbMkl2MoAJ2D+EoCLaTUOVm454wVScLDmu//H3SpNfvDWrwZfsM2eA==}
     engines: {node: '>=22.0.0'}
 
   '@smithy/core@3.29.3':
@@ -8874,11 +8907,23 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
+  '@asafarim/access-control@file:vendor/asafarim-access-control-0.1.0.tgz(react@19.3.0)':
+    optionalDependencies:
+      react: 19.3.0
+
   '@asafarim/app-auth@file:vendor/asafarim-app-auth-0.2.0.tgz(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.61.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@asafarim/smtp': file:vendor/asafarim-smtp-0.1.0.tgz
       '@simplewebauthn/browser': 14.0.0
       '@simplewebauthn/server': 14.1.0
+    optionalDependencies:
+      next: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.61.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      react: 19.3.0
+
+  '@asafarim/app-auth@file:vendor/asafarim-app-auth-0.6.0.tgz(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.61.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      '@simplewebauthn/browser': 14.0.0
+      '@simplewebauthn/server': 14.2.1
     optionalDependencies:
       next: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.61.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
@@ -11324,6 +11369,19 @@ snapshots:
   '@simplewebauthn/browser@14.0.0': {}
 
   '@simplewebauthn/server@14.1.0':
+    dependencies:
+      '@hexagon/base64': 1.1.28
+      '@levischuck/tiny-cbor': 0.2.13
+      '@peculiar/asn1-android': 2.11.1
+      '@peculiar/asn1-ecc': 2.11.1
+      '@peculiar/asn1-rsa': 2.11.1
+      '@peculiar/asn1-schema': 2.11.1
+      '@peculiar/asn1-x509': 2.11.1
+      '@peculiar/asn1-x509-post-quantum': 2.11.1
+      '@peculiar/x509': 2.2.0
+      reflect-metadata: 0.2.2
+
+  '@simplewebauthn/server@14.2.1':
     dependencies:
       '@hexagon/base64': 1.1.28
       '@levischuck/tiny-cbor': 0.2.13

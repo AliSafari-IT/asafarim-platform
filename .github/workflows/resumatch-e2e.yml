@@ -15,6 +15,7 @@ on:
       - "apps/resumatch/**"
       - "packages/auth/**"
       - "packages/ui/**"
+      - "vendor/**"
       - "packages/shared-i18n/**"
       - ".github/workflows/resumatch-e2e.yml"
   workflow_dispatch:
@@ -57,7 +58,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -65,7 +66,7 @@ jobs:
 
       - name: Apply ResuMatch migrations
         working-directory: apps/resumatch
-        run: pnpm exec prisma migrate deploy --schema prisma/schema.prisma
+        run: pnpm exec prisma migrate deploy --schema prisma/schema.prisma && node scripts/migrate-accounts.mjs
 
       - name: Install Playwright Chromium
         working-directory: apps/resumatch

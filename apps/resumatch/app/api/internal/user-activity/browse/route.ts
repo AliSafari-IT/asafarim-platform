@@ -110,9 +110,12 @@ export async function GET(request: Request) {
 
   /** A stream already marked done isn't queried again. */
   const done = (key: StreamKey) => cursors[key] === STREAM_DONE;
+  // Only people the platform knows: a workspace of a ResuMatch account
+  // (lib/accounts) has no platform id, and this feed is the platform's.
+  const onPlatform = { workspace: { platformUserId: { not: null } } };
   const olderThan = (key: StreamKey) => {
     const cursor = cursors[key];
-    return cursor ? { createdAt: { lt: new Date(cursor) } } : {};
+    return { ...onPlatform, ...(cursor ? { createdAt: { lt: new Date(cursor) } } : {}) };
   };
 
   const [resumeRows, letterRows, applicationRows, statusRows] = await Promise.all([
@@ -162,7 +165,7 @@ export async function GET(request: Request) {
     done("status")
       ? []
       : db.auditEvent.findMany({
-          where: { action: "application.status_changed", workspaceId: { not: null }, ...olderThan("status") },
+          where: { action: "application.status_changed", ...olderThan("status") },
           orderBy: { createdAt: "desc" },
           take: limit + 1,
           select: {
@@ -196,7 +199,7 @@ export async function GET(request: Request) {
     createdAt: row.createdAt,
     href: `${base}/tailor/${row.id}/preview`,
     metadata: {},
-    ownerUserId: row.workspace.platformUserId,
+    ownerUserId: row.workspace.platformUserId ?? "",
   }));
   const letterEntries: FeedEntry[] = letterRows.slice(0, limit).map((row) => ({
     id: row.id,
@@ -206,18 +209,18 @@ export async function GET(request: Request) {
     createdAt: row.createdAt,
     href: `${base}/cover-letter/${row.id}/preview`,
     metadata: {},
-    ownerUserId: row.workspace.platformUserId,
+    ownerUserId: row.workspace.platformUserId ?? "",
   }));
   const applicationEntries: FeedEntry[] = applicationRows.slice(0, limit).map((row) => ({
     ...applicationEntry(row, base),
     createdAt: row.createdAt,
-    ownerUserId: row.workspace.platformUserId,
+    ownerUserId: row.workspace.platformUserId ?? "",
   }));
   const statusEntries: FeedEntry[] = statusPage.flatMap((row) => {
     const entry = statusChangeEntry(row, jobByApplication, base);
-    // workspaceId is filtered non-null above, so workspace is always set.
+    // The filter above asks for a workspace, so workspace is always set.
     if (!entry || !row.workspace) return [];
-    return [{ ...entry, createdAt: row.createdAt, ownerUserId: row.workspace.platformUserId }];
+    return [{ ...entry, createdAt: row.createdAt, ownerUserId: row.workspace.platformUserId ?? "" }];
   });
 
   const merged = mergeFeedPage<FeedEntry>(

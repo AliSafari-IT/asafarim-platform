@@ -47,13 +47,13 @@ export function internalBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return `http://127.0.0.1:${env.PORT || "3012"}`;
 }
 
-/** Only the Auth.js session cookie (and its chunks) is forwarded. */
+/** Only the session cookie is forwarded: Auth.js's (and its chunks), or that of ResuMatch's own accounts. */
 export function sessionCookieHeader(cookieHeader: string | null): string | null {
   if (!cookieHeader) return null;
   const kept = cookieHeader
     .split(";")
     .map((part) => part.trim())
-    .filter((part) => /^(?:__Secure-)?authjs\.session-token(?:\.\d+)?=/.test(part));
+    .filter((part) => /^(?:(?:__Secure-)?authjs\.session-token(?:\.\d+)?|(?:__Host-)?resumatch-auth\.sid)=/.test(part));
   return kept.length > 0 ? kept.join("; ") : null;
 }
 

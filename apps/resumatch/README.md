@@ -197,6 +197,40 @@ created on first visit.
 pnpm --filter @asafarim/resumatch test
 ```
 
+## Accounts
+
+`RESUMATCH_AUTH_MODE` decides how people sign in.
+
+- `platform` (default): the shared session through Hub.
+- `app-auth`: ResuMatch's own accounts, in its own database (schema
+  `accounts`), with the packages `@asafarim/app-auth` (code by e-mail,
+  passkeys) and `@asafarim/access-control` (approval). Hub, Admin and the
+  platform's database are then not used at all.
+
+With its own accounts, a new account can sign in, see where its request
+stands, and download or delete its data. Everything else, AI included, needs
+an administrator's approval; `proxy.ts` and `lib/workspace.ts` both check it on
+the server, on every request. Administrators use `/admin/people` (approval, AI
+budget per person), `/admin/settings` (AI budgets and models) and
+`/admin/emails`. Only the command line makes somebody an administrator.
+
+A workspace holds two ids next to each other, `platformUserId` and `accountId`,
+so both ways of signing in find the same data. That makes the switch a setting,
+in both directions:
+
+1. Deploy. The tables are created; nothing else changes.
+2. `infra/scripts/resumatch-accounts.sh move`, read the result, then again
+   with `--apply`. Only people with data and a verified address are moved. The
+   others are listed, and their data stays where it is.
+3. `infra/scripts/resumatch-accounts.sh grant <your address>`.
+4. Set `RESUMATCH_AUTH_MODE=app-auth` and deploy.
+5. Enter the AI budgets and models that were set in Admin on
+   `/admin/settings`.
+
+Going back is step 4 with `platform`. Somebody who registered in between has a
+ResuMatch account only, so the platform's sign-in does not find their data;
+switching again does. Locally: `pnpm --filter @asafarim/resumatch accounts list`.
+
 ## Environment
 
 | Variable | Required in | Notes |
@@ -206,6 +240,10 @@ pnpm --filter @asafarim/resumatch test
 | `RESUMATCH_ENVIRONMENT` | staging, production | `staging` there, `production` in prod; it decides whether secrets may be defaulted. |
 | `NEXT_PUBLIC_RESUMATCH_URL` | all deployments | Inlined at build time; also an allowed SSO callback origin. |
 | `NEXT_PUBLIC_HUB_URL` | all deployments | Where unauthenticated visitors are sent to sign in. |
+| `RESUMATCH_AUTH_MODE` | none, default `platform` | `platform` or `app-auth`, see [Accounts](#accounts). Any other value, or an incomplete setup, fails instead of signing people in to the wrong place. |
+| `RESUMATCH_APP_AUTH_SECRET` | none | 32+ characters. Without it a secret is derived from `AUTH_SECRET`. |
+| `RESUMATCH_ALLOW_SIGNUP` | none, default `true` | `false`: only existing accounts can sign in. |
+| `RESUMATCH_TRUST_PROXY` | none, default `true` | Rate limits use the address the reverse proxy adds. Set `false` when there is no proxy. |
 | `RESUMATCH_SCANNER_URL` | when a scanner is deployed | Scanner endpoint selected by the developer. The production compose stack wires this to a ClamAV sidecar (`tcp://clamav:3310`); anywhere it's unset, every upload quarantines — a fail-closed default. |
 | `RESUMATCH_SCANNER` | local only | Set to the exact literal `insecure-accept-all` to run the pipeline without a scanner. Refused on any deployed environment, and it names itself on every document it clears. |
 | `RESUMATCH_RETENTION_TOKEN` | production | Bearer token for `POST /api/retention`, which sweeps documents past their 90-day window. Unset disables the route entirely (404) rather than leaving it open. Drive it from a scheduler. |

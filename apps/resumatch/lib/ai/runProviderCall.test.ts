@@ -57,7 +57,7 @@ describe("runProviderCallWithBudget", () => {
     const call = vi.fn(async () => "ok");
     const { run, sleeps, failures } = setup(call);
     await expect(run()).resolves.toEqual({ ok: true, value: "ok" });
-    expect(assertCanRunProviderCall).toHaveBeenCalledWith("ws-1", "tailor");
+    expect(assertCanRunProviderCall).toHaveBeenCalledWith("ws-1", "tailor", expect.any(String));
     expect(call).toHaveBeenCalledTimes(1);
     expect(failures).toEqual([]);
     expect(sleeps).toEqual([]);

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { releaseBudgetHold } from "./budgetHold";
 import { assertCanRunProviderCall, type ProviderCallKind } from "../tailoring/ai/quota";
 import { errorCodeOf, recordCallOutcome, type CallOutcome, type RecordCallOutcome } from "./callOutcome";
 
@@ -85,6 +87,8 @@ export async function runProviderCallWithBudget<TContext, T>(
   opts: RunProviderCallOptions<TContext, T>,
 ): Promise<ProviderCallResult<T>> {
   const sleep = opts.sleep ?? defaultSleep;
+  // Keeps room in the budgets for this call until its cost is recorded.
+  const holdId = randomUUID();
   let phase: "budget" | "prepare" | "attempts" = "budget";
   let attempts = 0;
   let usedFallback = false;
@@ -95,7 +99,7 @@ export async function runProviderCallWithBudget<TContext, T>(
   let result: ProviderCallResult<T>;
   let outcome: CallOutcome;
   try {
-    await assertCanRunProviderCall(opts.workspaceId, opts.kind);
+    await assertCanRunProviderCall(opts.workspaceId, opts.kind, holdId);
     phase = "prepare";
     const context = await opts.prepare();
     phase = "attempts";
@@ -124,7 +128,7 @@ export async function runProviderCallWithBudget<TContext, T>(
         // `onAttemptFailed`), so check the budget again before paying for
         // another one. A refusal here ends the call as budget_refused.
         phase = "budget";
-        await assertCanRunProviderCall(opts.workspaceId, opts.kind);
+        await assertCanRunProviderCall(opts.workspaceId, opts.kind, holdId);
         phase = "attempts";
       }
     }
@@ -139,7 +143,7 @@ export async function runProviderCallWithBudget<TContext, T>(
       }
       // #756: the primary's billed failures count before a second provider is paid.
       phase = "budget";
-      await assertCanRunProviderCall(opts.workspaceId, opts.kind);
+      await assertCanRunProviderCall(opts.workspaceId, opts.kind, holdId);
       phase = "attempts";
       usedFallback = true;
       // A fallback that can't even load still ends the call as exhausted;
@@ -170,6 +174,8 @@ export async function runProviderCallWithBudget<TContext, T>(
           ? "prepare_failed"
           : (attemptEnd ?? "attempt_hook_failed");
   }
+
+  await releaseBudgetHold(holdId);
 
   try {
     await (opts.recordOutcome ?? recordCallOutcome)({

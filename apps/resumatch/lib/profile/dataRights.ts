@@ -1,4 +1,5 @@
 import "server-only";
+import { authMode } from "../accounts";
 import { getJobmatchDb } from "../db/client";
 import { deleteDocumentBytes } from "../documents/storage";
 import { logError } from "../observability/logger";
@@ -610,7 +611,9 @@ export async function exportWorkspaceData(workspaceId: string): Promise<DataExpo
       "Your CV photo, if you added one, is not embedded in this JSON. Open it from the photo card on the profile page.",
       "Files attached to application timeline entries are listed by name and hash, not embedded. Open or download them from each application's timeline.",
       "Original uploaded files are not included in this JSON. Download them individually from the profile page while they are still within their retention window.",
-      "Your name, email address, and platform account details are held by the ASafariM platform, not by ResuMatch. ResuMatch stores only an opaque account identifier.",
+      authMode().kind === "platform"
+        ? "Your name, email address, and platform account details are held by the ASafariM platform, not by ResuMatch. ResuMatch stores only an opaque account identifier."
+        : "Your ResuMatch account (email address, passkeys, sign-ins and approval) is listed under \"account\".",
       "Audit events record what happened and when. They never contain CV content.",
       `Previews (the AI suggestions before you saved, with the request they were made for) are deleted ${PREVIEW_RETENTION_DAYS} days after they were made. Review feedback (what you kept, edited or left out) is deleted ${FEEDBACK_RETENTION_DAYS} days after it was recorded. Unfinished Tailor runs are deleted ${DRAFT_RETENTION_DAYS} days after their last change, or as soon as you save the CV or discard them. Your saved CVs and letters stay until you delete them.`,
       "Your feedback, preferences and evidence are used only for your own applications. They are never shared with other candidates, never exported as training data, and never used to train an AI model.",

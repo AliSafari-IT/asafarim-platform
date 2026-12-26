@@ -66,8 +66,9 @@ RUN pnpm install --frozen-lockfile
 WORKDIR /app/apps/resumatch
 USER node
 # Prisma's tables first, then @asafarim/email-templates' own (schema
-# email_templates, lib/systemEmail/service.ts); each is idempotent.
-CMD ["sh", "-c", "pnpm exec prisma migrate deploy --schema prisma/schema.prisma && node scripts/migrate-email-templates.mjs"]
+# email_templates, lib/systemEmail/service.ts), then those of ResuMatch's own
+# accounts (schema accounts, lib/accounts); each is idempotent.
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy --schema prisma/schema.prisma && node scripts/migrate-email-templates.mjs && node scripts/migrate-accounts.mjs"]
 
 FROM node:24-alpine AS runner
 WORKDIR /app
