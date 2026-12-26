@@ -1,6 +1,7 @@
 import "server-only";
 import { getJobmatchDb } from "../db/client";
 import { log, logError } from "../observability/logger";
+import { sweepPendingDeletes } from "../documents/pendingDeletes";
 import { recordAuditEvent } from "../workspace";
 import { DRAFT_RETENTION_DAYS } from "../tailoring/drafts/contract";
 
@@ -131,7 +132,8 @@ let running: Promise<unknown> | null = null;
 /**
  * Runs the sweep at most once an hour per process, from ordinary candidate
  * requests. Production has no scheduler calling POST /api/retention yet, so
- * without this the windows above would be a promise no code keeps. Never
+ * without this the windows above would be a promise no code keeps. Then tries
+ * again to delete stored files that could not be deleted before. Never
  * throws: a failed sweep is logged (ids and counts only) and tried again
  * on the next interval.
  */
@@ -139,6 +141,7 @@ export function maybeSweepPersonalization(now: number = Date.now()): Promise<unk
   if (running || now - lastSweepAt < OPPORTUNISTIC_SWEEP_INTERVAL_MS) return null;
   lastSweepAt = now;
   running = sweepExpiredPersonalization(new Date(now))
+    .then(sweepPendingDeletes)
     .catch((error) => logError("retention.personalization.failed", error))
     .finally(() => {
       running = null;

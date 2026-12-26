@@ -275,7 +275,12 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
     const ws = (await workspace())!;
     const { DELETE } = await import("../../app/api/account/route");
     const { uploadDocument } = await import("../documents/service");
-    const { sweepPendingDeletes } = await import("../documents/pendingDeletes");
+    const { maybeSweepPersonalization, resetOpportunisticSweepForTests } = await import("../privacy/retention");
+    /** The hourly sweep: the one that really runs in production. */
+    const sweep = async () => {
+      resetOpportunisticSweepForTests();
+      await maybeSweepPersonalization();
+    };
     const { readDocumentBytes } = await import("../documents/storage");
     let key = "";
     beforeStoring = async (storageKey) => {
@@ -287,10 +292,10 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
     expect(await uploadDocument(ws.id, pdf, "application/pdf", "cv.pdf")).toMatchObject({ ok: false });
     const waiting = () => db.pendingObjectDeletion.count({ where: { storageKey: key } });
     expect(await readDocumentBytes(key)).not.toBeNull();
-    await sweepPendingDeletes();
+    await sweep();
     expect(await waiting()).toBe(1);
     stuck.clear();
-    await sweepPendingDeletes();
+    await sweep();
     expect(await waiting()).toBe(0);
     expect(await readDocumentBytes(key)).toBeNull();
   });
