@@ -2,8 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getJobmatchDb } from "../../db/client";
 import type { ApplicationStatus, Prisma } from "../../db/generated";
-import { discardStoredObject } from "../../documents/pendingDeletes";
-import { deleteDocumentBytes, hashBytes, putDocumentBytes, readDocumentBytes } from "../../documents/storage";
+import { discardStoredObject, storeNewObject } from "../../documents/pendingDeletes";
+import { deleteDocumentBytes, hashBytes, readDocumentBytes } from "../../documents/storage";
 import { createScanner, decideFromVerdict } from "../../documents/scanner";
 import { logError } from "../../observability/logger";
 import { recordAuditEvent } from "../../workspace";
@@ -124,7 +124,7 @@ async function prepareFiles(
   const stored: PreparedFile[] = [];
   try {
     for (const file of prepared) {
-      await putDocumentBytes(file.storageKey, file.bytes, file.contentType);
+      await storeNewObject(file.storageKey, file.bytes, file.contentType);
       stored.push(file);
     }
   } catch (error) {

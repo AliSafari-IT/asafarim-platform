@@ -18,13 +18,12 @@ import {
   mayExtract,
   nextStatusAfterExtractionFailure,
 } from "./pipeline";
-import { discardStoredObject } from "./pendingDeletes";
+import { discardStoredObject, storeNewObject } from "./pendingDeletes";
 import { createScanner, decideFromVerdict } from "./scanner";
 import {
   buildDocumentKey,
   deleteDocumentBytes,
   hashBytes,
-  putDocumentBytes,
   readDocumentBytes,
   retainUntil,
 } from "./storage";
@@ -92,7 +91,7 @@ export async function uploadDocument(
   });
 
   try {
-    await putDocumentBytes(storageKey, bytes, validation.contentType);
+    await storeNewObject(storageKey, bytes, validation.contentType);
   } catch (error) {
     logError("document.upload.store_failed", error, { jobId: document.id });
     // Clean up the row we just wrote, and the object in case the write
@@ -102,7 +101,7 @@ export async function uploadDocument(
     return { ok: false, reasonCode: "EXTRACTION_ERROR" };
   }
 
-  // Erased while the bytes were on their way: without a row nobody would ever find them again.
+  // Erased while the bytes were on their way.
   if (!(await db.candidateDocument.findUnique({ where: { id: document.id }, select: { id: true } }))) {
     await discardStoredObject(storageKey);
     return { ok: false, reasonCode: "EXTRACTION_ERROR" };

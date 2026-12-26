@@ -289,40 +289,84 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
       stuck.add(key);
     };
     const pdf = new TextEncoder().encode("%PDF-1.4\n%%EOF\n");
-    expect(await uploadDocument(ws.id, pdf, "application/pdf", "cv.pdf")).toMatchObject({ ok: false });
-    const waiting = () => db.pendingObjectDeletion.count({ where: { storageKey: key } });
+    const upload = () => uploadDocument(ws.id, pdf, "application/pdf", "cv.pdf");
+    const noted = () => db.pendingObjectDeletion.count({ where: { storageKey: key } });
+    const due = () => db.pendingObjectDeletion.updateMany({ where: { storageKey: key }, data: { dueAt: new Date(0) } });
+    expect(await upload()).toMatchObject({ ok: false });
     expect(await readDocumentBytes(key)).not.toBeNull();
+    await due();
     await sweep();
-    expect(await waiting()).toBe(1);
+    expect(await noted()).toBe(1);
     stuck.clear();
+    // Not before its time: an upload may still be saving its row.
     await sweep();
-    expect(await waiting()).toBe(0);
+    expect(await readDocumentBytes(key)).not.toBeNull();
+    await due();
+    await sweep();
+    expect(await noted()).toBe(0);
     expect(await readDocumentBytes(key)).toBeNull();
   });
 
-  it("leaves nothing of an access request that ends after its account was deleted", async () => {
+  it("knows about a file before storing it, and never sweeps away one that is in use", async () => {
+    const { uploadDocument } = await import("../documents/service");
+    const { sweepPendingDeletes } = await import("../documents/pendingDeletes");
+    const { readDocumentBytes } = await import("../documents/storage");
+    const ws = await db.workspace.create({ data: { accountId: randomUUID() } });
+    let key = "";
+    beforeStoring = async (storageKey) => {
+      key = storageKey;
+      // Whatever goes wrong from here on, the file can be found.
+      expect(await db.pendingObjectDeletion.count({ where: { storageKey } })).toBe(1);
+    };
+    expect(await uploadDocument(ws.id, new TextEncoder().encode("%PDF-1.4\n%%EOF\n"), "application/pdf", "cv.pdf")).toMatchObject({ ok: true });
+    await db.pendingObjectDeletion.updateMany({ where: { storageKey: key }, data: { dueAt: new Date(0) } });
+    await sweepPendingDeletes();
+    expect(await db.pendingObjectDeletion.count({ where: { storageKey: key } })).toBe(0);
+    expect(await readDocumentBytes(key)).not.toBeNull();
+    const { eraseWorkspaceData } = await import("../profile/dataRights");
+    await eraseWorkspaceData(ws.id);
+    expect(await readDocumentBytes(key)).toBeNull();
+    await db.workspace.delete({ where: { id: ws.id } });
+  });
+
+  it("refuses to store an access request whose account was deleted meanwhile", async () => {
     const { id } = await register();
     const { auth, pool, handleAccess } = accounts.accounts();
     // The request knows who asks; then the account goes, before it writes.
     const known = await auth.userFromRequest(post("/api/access/request", {}));
-    // Any other lookup than the handler's own fails, and may not matter.
-    const spy = vi.spyOn(auth, "userFromRequest").mockResolvedValue(null).mockResolvedValueOnce(known);
-    const query = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>;
+    const who = vi.spyOn(auth, "userFromRequest").mockResolvedValue(known);
     let deleted = false;
     const late = vi.spyOn(pool, "connect").mockImplementation((async () => {
-      if (!deleted) {
-        deleted = true;
-        await accounts.deleteAccount(id);
-      }
       late.mockRestore();
+      deleted = true;
+      await accounts.deleteAccount(id);
       return pool.connect();
     }) as never);
-    await handleAccess(post("/api/access/request", { message: "please" }));
-    spy.mockRestore();
+    const response = await handleAccess(post("/api/access/request", { message: "please" }));
+    who.mockRestore();
     expect(deleted).toBe(true);
+    expect(response.ok).toBe(false);
     for (const table of ["access_control_activations", "access_control_history"]) {
-      expect(await query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [id]), table).toMatchObject({ rows: [] });
+      expect((await pool.query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [id])).rows, table).toEqual([]);
     }
+  });
+
+  it("keeps no access record without its account, nor the id of a deleted administrator", async () => {
+    const { postgresStores } = await import("@asafarim/access-control/postgres");
+    const { pool } = accounts.accounts();
+    const person = await register();
+    jar = "";
+    mails.length = 0;
+    const admin = await register();
+    await postgresStores(pool).activation.change({ userId: person.id, to: "approved", actorId: admin.id, reason: null, now: new Date() });
+    // Not even when the code that erases them did not run.
+    await expect(pool.query("DELETE FROM app_auth_users WHERE id = $1", [admin.id])).rejects.toThrow(/foreign key/);
+    await accounts.deleteAccount(admin.id);
+    const history = () => pool.query("SELECT actor_id FROM access_control_history WHERE user_id = $1", [person.id]);
+    expect((await history()).rows).toEqual([{ actor_id: "erased" }]);
+    await pool.query("DELETE FROM app_auth_users WHERE id = $1", [person.id]);
+    expect((await history()).rows).toEqual([]);
+    expect((await pool.query("SELECT 1 FROM access_control_activations WHERE user_id = $1", [person.id])).rows).toEqual([]);
   });
 
   it("does not say somebody is signed out when the server could not do it", async () => {

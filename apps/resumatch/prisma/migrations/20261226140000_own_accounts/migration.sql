@@ -30,7 +30,7 @@ CREATE TABLE "app_settings" (
 CREATE TABLE "pending_object_deletions" (
     "storageKey" TEXT NOT NULL,
     "workspaceId" TEXT,
-    "triedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "dueAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "pending_object_deletions_pkey" PRIMARY KEY ("storageKey")
 );

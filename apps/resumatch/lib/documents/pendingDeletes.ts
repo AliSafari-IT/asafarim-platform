@@ -2,46 +2,78 @@ import "server-only";
 import { getJobmatchDb } from "../db/client";
 import { logError } from "../observability/logger";
 import type { SweepResult } from "./retention";
-import { deleteDocumentBytes } from "./storage";
+import { deleteDocumentBytes, putDocumentBytes } from "./storage";
+
+/**
+ * No stored file without somebody who knows about it.
+ *
+ * A file and the row that names it can't be saved in one step, so before a
+ * file is stored, its key is written down with a time to look at it. The
+ * sweep then deletes the file unless a row names it. So nothing that goes
+ * wrong in between (a crash, an account deleted during its own upload, a
+ * storage or database failure) can leave a file that nobody finds again.
+ */
+
+/** Far longer than any upload takes to save its row. */
+const LOOK_AFTER_MS = 60 * 60 * 1000;
+const later = () => new Date(Date.now() + LOOK_AFTER_MS);
 
 /** One sweep at most, so it ends in time. */
 const BATCH = 200;
 
-/**
- * Deletes a stored file that no row names (any more). If that fails, its key
- * is kept for the retention sweep, because nothing else could find the file.
- * It belongs to no workspace: that one may be gone. Never throws.
- */
+/** Stores a new file. Every upload uses this and not `putDocumentBytes`. */
+export async function storeNewObject(storageKey: string, bytes: Uint8Array, contentType: string): Promise<void> {
+  await getJobmatchDb().pendingObjectDeletion.create({ data: { storageKey, dueAt: later() } });
+  await putDocumentBytes(storageKey, bytes, contentType);
+}
+
+/** Deletes a new file that was not needed after all. Never throws: what fails is left to the sweep. */
 export async function discardStoredObject(storageKey: string): Promise<void> {
   try {
-    if (await deleteDocumentBytes(storageKey)) return;
+    if (await deleteDocumentBytes(storageKey)) {
+      await getJobmatchDb().pendingObjectDeletion.deleteMany({ where: { storageKey } });
+    }
   } catch (error) {
     logError("storage.discard.failed", error);
   }
-  try {
-    await getJobmatchDb().pendingObjectDeletion.createMany({ data: [{ storageKey }], skipDuplicates: true });
-  } catch (error) {
-    logError("storage.discard.not_recorded", error);
-  }
 }
 
-/** Tries again to delete the files that an upload or an erasure could not delete. */
+async function isNamed(storageKey: string): Promise<boolean> {
+  const db = getJobmatchDb();
+  const where = { storageKey };
+  const found = await Promise.all([
+    db.candidateDocument.count({ where }),
+    db.profilePhoto.count({ where }),
+    db.documentPdf.count({ where }),
+    db.applicationEventAttachment.count({ where }),
+  ]);
+  return found.some((count) => count > 0);
+}
+
+/** Looks at the files whose time has come. */
 export async function sweepPendingDeletes(): Promise<SweepResult> {
   const db = getJobmatchDb();
-  const waiting = await db.pendingObjectDeletion.findMany({ select: { storageKey: true }, orderBy: { triedAt: "asc" }, take: BATCH });
+  const due = await db.pendingObjectDeletion.findMany({
+    where: { dueAt: { lte: new Date() } },
+    select: { storageKey: true },
+    orderBy: { dueAt: "asc" },
+    take: BATCH,
+  });
   let deleted = 0;
-  for (const { storageKey } of waiting) {
+  let failed = 0;
+  for (const { storageKey } of due) {
     try {
-      if (await deleteDocumentBytes(storageKey)) {
+      const inUse = await isNamed(storageKey);
+      if (inUse || (await deleteDocumentBytes(storageKey))) {
         await db.pendingObjectDeletion.deleteMany({ where: { storageKey } });
-        deleted += 1;
+        if (!inUse) deleted += 1;
         continue;
       }
-      // To the back of the queue, so files that keep failing don't hold up the others.
-      await db.pendingObjectDeletion.updateMany({ where: { storageKey }, data: { triedAt: new Date() } });
+      await db.pendingObjectDeletion.updateMany({ where: { storageKey }, data: { dueAt: later() } });
     } catch (error) {
       logError("retention.pending_delete.failed", error);
     }
+    failed += 1;
   }
-  return { examined: waiting.length, deleted, failed: waiting.length - deleted };
+  return { examined: due.length, deleted, failed };
 }

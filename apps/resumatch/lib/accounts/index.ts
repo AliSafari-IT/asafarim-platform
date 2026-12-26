@@ -101,15 +101,9 @@ function create(own: OwnAccountsMode): Accounts {
   const grants = createGrants({ db: pool, roles: ROLES });
   const { activation } = postgresStores(pool);
   const onError = (error: unknown, context: string) => logError("accounts.access", error, { reasonCode: context });
-  /** Whom the guard found for a request, for `handleAccess`. */
-  const authenticated = new WeakMap<Request, string>();
   const guard = createGuard({
     policy,
-    async authenticate(request) {
-      const user = await auth.userFromRequest(request);
-      if (user) authenticated.set(request, user.id);
-      return user;
-    },
+    authenticate: (request) => auth.userFromRequest(request),
     accountActive: (id) => users.isActive(id),
     rolesOf: (id) => grants.rolesOf(id),
     activation,
@@ -133,15 +127,7 @@ function create(own: OwnAccountsMode): Accounts {
     auth,
     guard,
     may: async (accountId, action) => (await guard.check(trustedUser(accountId), action)).allowed,
-    async handleAccess(request) {
-      const response = await handleAccess(request);
-      // The person the handler itself acted for: a second lookup could fail.
-      const id = request.method === "GET" ? undefined : authenticated.get(request);
-      // The account may have been deleted while this request ran. What it
-      // wrote after that has no owner left to delete it (see deleteAccount).
-      if (id && (await users.usersById([id])).length === 0) await erasePerson(pool, id);
-      return response;
-    },
+    handleAccess,
   };
 }
 
@@ -199,7 +185,6 @@ export async function deleteAccount(accountId: string): Promise<void> {
   await pool.query("UPDATE app_auth_audit SET user_id = NULL WHERE user_id = $1", [accountId]);
   await pool.query("DELETE FROM app_auth_codes WHERE email = (SELECT email FROM app_auth_users WHERE id = $1)", [accountId]);
   await pool.query("DELETE FROM app_auth_users WHERE id = $1", [accountId]);
-  // A request that was already running may have written in between. One that
-  // writes after this line finds no account any more and cleans up itself.
-  await erasePerson(pool, accountId);
+  // An access request that is still running can't leave anything behind: the
+  // database refuses records without an account (scripts/migrate-accounts.mjs).
 }

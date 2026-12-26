@@ -1,11 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { getJobmatchDb } from "../db/client";
-import { discardStoredObject } from "../documents/pendingDeletes";
+import { discardStoredObject, storeNewObject } from "../documents/pendingDeletes";
 import {
   deleteDocumentBytes,
   hashBytes,
-  putDocumentBytes,
   readDocumentBytes,
 } from "../documents/storage";
 import { logError } from "../observability/logger";
@@ -118,7 +117,7 @@ export async function saveProfilePhoto(
 
   const db = getJobmatchDb();
   const storageKey = buildPhotoKey(workspaceId);
-  await putDocumentBytes(storageKey, sanitized.bytes, "image/jpeg");
+  await storeNewObject(storageKey, sanitized.bytes, "image/jpeg");
 
   const data = {
     storageKey,

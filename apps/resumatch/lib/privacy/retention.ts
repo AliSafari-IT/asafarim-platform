@@ -130,10 +130,11 @@ let lastSweepAt = 0;
 let running: Promise<unknown> | null = null;
 
 /**
- * Runs the sweep at most once an hour per process, from ordinary candidate
- * requests. Production has no scheduler calling POST /api/retention yet, so
- * without this the windows above would be a promise no code keeps. Then tries
- * again to delete stored files that could not be deleted before. Never
+ * Runs the sweep at most once an hour per process, from a timer in the server
+ * (instrumentation.ts) and from ordinary candidate requests. Production has no
+ * scheduler calling POST /api/retention yet, so without this the windows above
+ * would be a promise no code keeps. Then looks after stored files that no row
+ * may name (lib/documents/pendingDeletes.ts). Never
  * throws: a failed sweep is logged (ids and counts only) and tried again
  * on the next interval.
  */
@@ -141,8 +142,9 @@ export function maybeSweepPersonalization(now: number = Date.now()): Promise<unk
   if (running || now - lastSweepAt < OPPORTUNISTIC_SWEEP_INTERVAL_MS) return null;
   lastSweepAt = now;
   running = sweepExpiredPersonalization(new Date(now))
-    .then(sweepPendingDeletes)
     .catch((error) => logError("retention.personalization.failed", error))
+    .then(sweepPendingDeletes)
+    .catch((error) => logError("retention.pending_deletes.failed", error))
     .finally(() => {
       running = null;
     });
