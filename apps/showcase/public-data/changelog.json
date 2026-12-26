@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-26",
+    "title": "EduMatch: approve accounts first, and close four student privacy gaps",
+    "sha": "905e1e2a",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/905e1e2a"
+  },
+  {
+    "date": "2026-12-26",
     "title": "EduMatch: privacy notice, cookie policy and consent from @asafarim/gdpr-be",
     "sha": "9ddf902f",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/9ddf902f"
@@ -112,11 +118,5 @@
     "title": "Igs: a branded \"deploying\" page on both IGS hosts",
     "sha": "90e752ee",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/90e752ee"
-  },
-  {
-    "date": "2026-12-09",
-    "title": "Igs: QA copy of IGS-Pharma with mail to the QA Mailpit",
-    "sha": "b4f1b64a",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/b4f1b64a"
   }
 ]
