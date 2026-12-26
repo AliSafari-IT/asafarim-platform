@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "TimelineAI: create polished, visual timelines — project, historical, roadmap, Gantt, calendar, and interactive.",
   "author": "Ali Safari <asafarim@gmail.com>",
-  "license": "MIT",
+  "license": "SEE LICENSE IN ../../LICENSE",
   "private": true,
   "scripts": {
     "dev": "next dev --port 3010",

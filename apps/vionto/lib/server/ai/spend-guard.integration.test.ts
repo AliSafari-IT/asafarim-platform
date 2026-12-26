@@ -186,6 +186,7 @@ describe.skipIf(!TEST_DB)("Vionto limits", () => {
       );
     };
     afterEach(() => {
+      vi.useRealTimers();
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
       vi.restoreAllMocks();
@@ -208,6 +209,27 @@ describe.skipIf(!TEST_DB)("Vionto limits", () => {
       vi.spyOn(prisma.viontoAiClip, "create").mockRejectedValue(new Error("project was deleted"));
       expect((await submit("fal", 2)).status).toBe(500);
       expect(await prisma.viontoAiSpendHold.count()).toBe(0);
+    });
+
+    it("keeps a clip's hold and charge in one month when the month ends in between", async () => {
+      vi.stubEnv("FAL_KEY", "test");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2031-05-31T23:59:59.900Z") });
+      const reserveSpend = guard.reserveAiSpend;
+      vi.spyOn(guard, "reserveAiSpend").mockImplementation(async (input) => {
+        const id = await reserveSpend(input);
+        vi.setSystemTime(new Date("2031-06-01T00:00:00.100Z"));
+        return id;
+      });
+      let holds: Date[] = [];
+      const create = vi.spyOn(prisma.viontoAiClip, "create").mockImplementation((async () => {
+        holds = (await prisma.viontoAiSpendHold.findMany()).map((hold) => hold.createdAt);
+        throw new Error("far enough");
+      }) as never);
+      await submit("fal", 2);
+      const { createdAt } = create.mock.calls[0][0].data;
+      expect(createdAt).toEqual(new Date("2031-05-31T23:59:59.900Z"));
+      expect(holds).toEqual([createdAt, createdAt]);
     });
   });
 
