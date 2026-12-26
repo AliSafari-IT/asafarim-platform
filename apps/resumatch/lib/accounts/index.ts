@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { postgresStores, exportPerson, erasePerson } from "@asafarim/access-control/postgres";
 import { createAccessAdmin } from "@asafarim/access-control/admin";
 import { createAccessHandler, createGuard, trustedUser, type Guard } from "@asafarim/access-control/server";
@@ -56,7 +57,9 @@ function create(own: OwnAccountsMode): Accounts {
   // An idle connection that the server closes must not stop the process.
   pool.on("error", (error) => logError("accounts.pool", error));
 
-  const auth = createAppAuth({
+  /** Of the request being handled: could the session not be looked up? */
+  const lookup = new AsyncLocalStorage<{ failed: boolean }>();
+  const appAuth = createAppAuth({
     origin: own.origin,
     appName: "ResuMatch",
     db: pool,
@@ -74,9 +77,25 @@ function create(own: OwnAccountsMode): Accounts {
       // The package never passes an address, a code or a token here.
       info: (event, fields) => log.info(`accounts.${event}`, fields),
       warn: (event, fields) => log.warn(`accounts.${event}`, fields),
-      error: (event, fields) => log.error(`accounts.${event}`, fields),
+      error: (event, fields) => {
+        const current = lookup.getStore();
+        if (current && event === "app_auth.store_unavailable") current.failed = true;
+        log.error(`accounts.${event}`, fields);
+      },
     },
   });
+
+  const auth: AppAuth = {
+    ...appAuth,
+    // The package also answers 401 "signed out" when it could not look the
+    // session up. That session may still be open, so nobody may be told that
+    // it ended: 503, as for its other failures.
+    async handle(request) {
+      const current = { failed: false };
+      const response = await lookup.run(current, () => appAuth.handle(request));
+      return current.failed && response.status === 401 ? Response.json({ error: "unavailable" }, { status: 503, headers: { "cache-control": "no-store" } }) : response;
+    },
+  };
 
   const users = createAdmin(pool);
   const grants = createGrants({ db: pool, roles: ROLES });

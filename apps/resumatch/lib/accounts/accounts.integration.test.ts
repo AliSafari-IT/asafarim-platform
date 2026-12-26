@@ -332,6 +332,23 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
     spy.mockRestore();
   });
 
+  it("does not call a session ended when it could not be looked up", async () => {
+    await register();
+    const { auth, pool } = accounts.accounts();
+    const { signOutHere } = await import("./session");
+    // As after a restart: nothing remembered about this session.
+    const query = vi.spyOn(pool, "query").mockRejectedValue(new Error("database down") as never);
+    for (const everywhere of [false, true]) {
+      expect((await auth.handle(post("/api/auth/logout", { everywhere }))).status).toBe(503);
+    }
+    await expect(signOutHere()).rejects.toThrow("Signing out failed (503)");
+    query.mockRestore();
+    expect(await auth.userFromRequest(post("/", {}))).not.toBeNull();
+    expect((await auth.handle(post("/api/auth/logout", {}))).status).toBe(200);
+    // Really ended now, and only that is a 401.
+    expect((await auth.handle(post("/api/auth/logout", {}))).status).toBe(401);
+  });
+
   it("keeps settings in its own database", async () => {
     const { saveSettings } = await import("../settings");
     const { getPlatformSetting } = await import("../platform-settings");
