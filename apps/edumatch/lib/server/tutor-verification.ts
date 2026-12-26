@@ -11,6 +11,9 @@
  *     EduTutorVerification row for that tutor; older rows are kept for audit.
  *   - When status is set to VERIFIED, EduTutorProfile.verifiedAt is stamped
  *     with the resolution time. Otherwise, verifiedAt is cleared.
+ *   - `clearedForMinorsAt` is stamped only for VERIFIED with
+ *     `checklist.backgroundCheck` ticked, and cleared in every other case.
+ *     Only a tutor with that stamp can see or teach students under 18.
  *   - All transitions emit an EduAuditEvent.
  *
  * The intent is that admins call `setTutorVerificationStatus` (which writes
@@ -101,7 +104,7 @@ export type SetStatusInput = {
 
 /**
  * Admin-side: write a new verification row reflecting the new state, and
- * sync EduTutorProfile.verifiedAt.
+ * sync EduTutorProfile.verifiedAt and clearedForMinorsAt.
  *
  * For VERIFIED: stamps verifiedAt = now, resolvedAt = now.
  * For REJECTED: clears verifiedAt, stamps resolvedAt = now.
@@ -135,11 +138,15 @@ export async function setTutorVerificationStatus(
     select: { id: true },
   });
 
+  const clearedForMinors =
+    status === "VERIFIED" && checklist?.backgroundCheck === true;
+
   // Sync the canonical verifiedAt flag on the profile.
   await prisma.eduTutorProfile.update({
     where: { userId: tutorId },
     data: {
       verifiedAt: status === "VERIFIED" ? now : null,
+      clearedForMinorsAt: clearedForMinors ? now : null,
     },
   });
 
@@ -172,7 +179,7 @@ export async function setTutorVerificationStatus(
     prevState: prior?.status ?? null,
     nextState: status,
     reason: tutorMessage ?? adminNotes ?? null,
-    metadata: { tutorId },
+    metadata: { tutorId, clearedForMinors },
   });
 
   return row;
@@ -195,6 +202,7 @@ export async function listAdminVerificationQueue(opts: { limit?: number } = {}) 
       bio: true,
       subjectsTaught: true,
       verifiedAt: true,
+      clearedForMinorsAt: true,
       user: { select: { id: true, name: true, email: true } },
     },
   });
@@ -217,6 +225,7 @@ export async function listAdminVerificationQueue(opts: { limit?: number } = {}) 
     bio: t.bio,
     subjectsTaught: t.subjectsTaught,
     verifiedAt: t.verifiedAt,
+    clearedForMinorsAt: t.clearedForMinorsAt,
     latestReview: latestByTutor.get(t.userId) ?? null,
     effectiveStatus:
       latestByTutor.get(t.userId)?.status ??

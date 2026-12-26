@@ -16,6 +16,7 @@ import {
   type TutorCandidate,
 } from "./brief-matching";
 import { BriefError } from "./learning-briefs";
+import { isTreatedAsMinor } from "./minors";
 import type { BriefFields } from "./learning-brief";
 import { notifyTutorsOfQuoteRequest } from "./notifications";
 import type { PlanStep } from "./lesson-proposals";
@@ -73,13 +74,19 @@ function rowToFields(row: {
 export async function previewMatches(
   briefId: string,
   studentId: string,
-): Promise<{ candidates: TutorCandidate[]; consideredCount: number }> {
-  const { brief, ctx } = await loadMatchContext(briefId, studentId);
+): Promise<{
+  candidates: TutorCandidate[];
+  consideredCount: number;
+  /** Without a date of birth only tutors cleared for minors are suggested. */
+  dateOfBirthMissing: boolean;
+}> {
+  const { brief, ctx, dateOfBirthMissing } = await loadMatchContext(briefId, studentId);
   const result = await matchTutorsForBrief(ctx);
   await saveMatchCandidates(brief.id, result.finalists);
   return {
     candidates: result.finalists,
     consideredCount: result.consideredCount,
+    dateOfBirthMissing,
   };
 }
 
@@ -91,7 +98,7 @@ async function loadMatchContext(briefId: string, studentId: string) {
 
   const profile = await prisma.eduStudentProfile.findUnique({
     where: { userId: studentId },
-    select: { homeLat: true, homeLng: true, isMinor: true },
+    select: { homeLat: true, homeLng: true, dateOfBirth: true },
   });
 
   // Brief location wins over profile location: the student may be asking for a
@@ -101,10 +108,11 @@ async function loadMatchContext(briefId: string, studentId: string) {
 
   return {
     brief,
+    dateOfBirthMissing: !profile?.dateOfBirth,
     ctx: {
       fields: rowToFields(brief),
       studentLocation: lat !== null && lng !== null ? { lat, lng } : null,
-      studentIsMinor: profile?.isMinor ?? false,
+      studentIsMinor: isTreatedAsMinor(profile),
     },
   };
 }
@@ -120,7 +128,10 @@ export async function matchAndInvite(
   briefId: string,
   studentId: string,
 ): Promise<MatchSummary> {
-  const { brief, ctx } = await loadMatchContext(briefId, studentId);
+  const { brief, ctx, dateOfBirthMissing } = await loadMatchContext(
+    briefId,
+    studentId,
+  );
 
   if (!brief.confirmedAt) {
     throw new BriefError(
@@ -143,7 +154,9 @@ export async function matchAndInvite(
   const result = await matchTutorsForBrief(ctx);
   if (result.finalists.length === 0) {
     throw new BriefError(
-      "We couldn't find a verified tutor who matches this brief yet. We'll keep looking and let you know.",
+      dateOfBirthMissing
+        ? "We couldn't find a tutor for this brief yet. Add your date of birth to your profile: without it we can only suggest tutors who are cleared to teach students under 18."
+        : "We couldn't find a verified tutor who matches this brief yet. We'll keep looking and let you know.",
       "INCOMPLETE",
     );
   }

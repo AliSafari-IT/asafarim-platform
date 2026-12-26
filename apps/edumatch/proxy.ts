@@ -1,8 +1,10 @@
+import { NextResponse, type NextRequest } from "next/server";
 import { createAuthProxy } from "@asafarim/auth/proxy";
+import { hasEduAccess } from "@/lib/roles";
 
 const hubUrl = process.env.NEXT_PUBLIC_HUB_URL || process.env.HUB_URL || "http://localhost:3001";
 
-export const proxy = createAuthProxy({
+const authProxy = createAuthProxy({
   // Public surface: marketing landing, legal pages, the help center (a
   // support surface, not gated content — see #87 AC2), and health/docs
   // probes. Everything else requires an authenticated session.
@@ -23,7 +25,19 @@ export const proxy = createAuthProxy({
     "/api/auth",
   ],
   signInUrl: `${hubUrl}/sign-in`,
+  // Signed in is not enough: an administrator approves each person first.
+  authorize: ({ roles }) => hasEduAccess(roles),
 });
+
+export async function proxy(req: NextRequest) {
+  const response = await authProxy(req);
+  // A refused page shows the explanation instead of a line of JSON. A rewrite
+  // keeps the address, so the page opens by itself once access is given.
+  if (response.status === 403 && !req.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.rewrite(new URL("/pending", req.url));
+  }
+  return response;
+}
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],

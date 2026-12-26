@@ -11,6 +11,7 @@
  */
 
 import { useState } from "react";
+import Link from "next/link";
 import { useTranslation } from "@asafarim/shared-i18n";
 import type { BriefView, TutorCandidateView } from "@/lib/types/learning";
 import { TutorCandidateList } from "./TutorCandidateList";
@@ -18,16 +19,19 @@ import { TutorCandidateList } from "./TutorCandidateList";
 type Props = {
   brief: BriefView;
   candidates: TutorCandidateView[];
+  /** Then only tutors cleared for minors are suggested. */
+  dateOfBirthMissing: boolean;
   busy: boolean;
   onEdit: (patch: Record<string, unknown>) => Promise<void>;
   onBack: () => void;
-  onConfirm: () => void;
+  onConfirm: (shareSupportNeeds: boolean) => void;
   onShare: () => void;
 };
 
 export function BriefReview({
   brief,
   candidates,
+  dateOfBirthMissing,
   busy,
   onEdit,
   onBack,
@@ -37,6 +41,7 @@ export function BriefReview({
   const { t } = useTranslation();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [shareSupportNeeds, setShareSupportNeeds] = useState(false);
 
   const f = brief.fields;
   const confirmed = brief.confirmedAt !== null;
@@ -44,7 +49,10 @@ export function BriefReview({
   async function commit(field: string) {
     const value = draft.trim();
     setEditing(null);
-    if (!value) return;
+    // Support needs may be emptied: that is how the student removes them.
+    if (!value && field !== "accessibilityNeeds") return;
+    // The yes was for the old text.
+    if (field === "accessibilityNeeds") setShareSupportNeeds(false);
     await onEdit({ [field]: value });
   }
 
@@ -213,6 +221,35 @@ export function BriefReview({
           )}
         </div>
 
+        {!confirmed && f.accessibilityNeeds && (
+          <label className="mt-5 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-text)]">
+            <input
+              type="checkbox"
+              checked={shareSupportNeeds}
+              onChange={(e) => setShareSupportNeeds(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              {t("edumatch.brief.supportConsent")}
+              <span className="mt-1 block text-xs text-[var(--color-text-muted)]">
+                {t("edumatch.brief.supportConsentHint")}
+              </span>
+            </span>
+          </label>
+        )}
+
+        {confirmed && dateOfBirthMissing && (
+          <p className="mt-5 text-sm text-[var(--color-text)]">
+            {t("edumatch.brief.dateOfBirthHint")}{" "}
+            <Link
+              href="/student/profile"
+              className="text-[var(--color-primary)] underline"
+            >
+              {t("edumatch.brief.dateOfBirthAction")}
+            </Link>
+          </p>
+        )}
+
         <div className="mt-5 flex flex-wrap gap-3">
           <button
             type="button"
@@ -224,7 +261,7 @@ export function BriefReview({
           {!confirmed ? (
             <button
               type="button"
-              onClick={onConfirm}
+              onClick={() => onConfirm(shareSupportNeeds)}
               disabled={busy || brief.blockers.length > 0}
               className="rounded-lg bg-[var(--color-primary)] px-6 py-2.5 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >

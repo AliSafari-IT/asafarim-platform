@@ -7,6 +7,7 @@ vi.mock("@asafarim/db", () => ({
   prisma: {
     eduQuote: { findFirst: vi.fn() },
     eduStudentProfile: { findUnique: vi.fn() },
+    eduTutorProfile: { findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -46,6 +47,9 @@ function makeTx() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockPrisma.eduTutorProfile.findUnique.mockResolvedValue({
+    clearedForMinorsAt: new Date(),
+  });
   mockPrisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(makeTx()));
 });
 
@@ -78,6 +82,21 @@ describe("acceptQuote — payer resolution (#142)", () => {
 
     await expect(acceptQuote("quote-1", "s-15")).rejects.toThrow(QuoteError);
     await expect(acceptQuote("quote-1", "s-15")).rejects.toThrow(/parent or guardian/);
+  });
+
+  it("refuses a tutor who is not cleared for a student under 18", async () => {
+    mockPrisma.eduQuote.findFirst.mockResolvedValue(stubQuote("s-16"));
+    mockPrisma.eduStudentProfile.findUnique.mockResolvedValue({
+      userId: "s-16",
+      dateOfBirth: agedYears(16),
+      parentUserId: null,
+    });
+    mockPrisma.eduTutorProfile.findUnique.mockResolvedValue({
+      clearedForMinorsAt: null,
+    });
+
+    await expect(acceptQuote("quote-1", "s-16")).rejects.toThrow(/under 18/);
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });
 
   it("lets a parent accept on behalf of their child, with the parent as payer", async () => {

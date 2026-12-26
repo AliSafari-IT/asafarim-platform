@@ -11,6 +11,7 @@ import { prisma } from "@asafarim/db";
 import type { AvailabilitySlot } from "./tutor-matching";
 import { signAttachments, type AttachmentView } from "./storage";
 import { authorizeBookingActor, StudentGuardError } from "./student-guard";
+import { isTreatedAsMinor, NOT_CLEARED_MESSAGE, tutorMayTeachStudent } from "./minors";
 
 export type QuoteRequestInput = {
   inquiryId: string;
@@ -116,6 +117,9 @@ export async function submitQuote(
   if (!tutor) {
     throw new QuoteError("Tutor profile not found.");
   }
+  if (!(await tutorMayTeachStudent(input.tutorId, quoteRequest.studentId))) {
+    throw new QuoteError(NOT_CLEARED_MESSAGE);
+  }
 
   // Validate tutor can teach this subject/level (soft check, allows override)
   const canTeachSubject = tutor.subjectsTaught.some(
@@ -204,6 +208,13 @@ export async function acceptQuote(
   } catch (error) {
     if (error instanceof StudentGuardError) throw new QuoteError(error.message);
     throw error;
+  }
+
+  // Quotes sent before a tutor lost (or needed) clearance can still be open.
+  if (!(await tutorMayTeachStudent(quote.tutorId, studentId))) {
+    throw new QuoteError(
+      "This tutor is not cleared to teach students under 18. Please choose another tutor.",
+    );
   }
 
   // Transaction: accept quote, decline others, mark request fulfilled, create booking
@@ -351,7 +362,12 @@ export async function listAvailableQuoteRequestsForTutor(
 ) {
   const tutor = await prisma.eduTutorProfile.findUnique({
     where: { userId: tutorId },
-    select: { subjectsTaught: true, levelsTaught: true, onlineOnly: true },
+    select: {
+      subjectsTaught: true,
+      levelsTaught: true,
+      onlineOnly: true,
+      clearedForMinorsAt: true,
+    },
   });
   if (!tutor) throw new QuoteError("Tutor profile not found.");
 
@@ -398,7 +414,7 @@ export async function listAvailableQuoteRequestsForTutor(
   const studentIds = [...new Set(subjectMatched.map((r) => r.inquiry.studentId))];
   const studentProfiles = await prisma.eduStudentProfile.findMany({
     where: { userId: { in: studentIds } },
-    select: { userId: true, homeLat: true, homeLng: true },
+    select: { userId: true, homeLat: true, homeLng: true, dateOfBirth: true },
   });
   const profileMap = new Map(studentProfiles.map((p) => [p.userId, p]));
 
@@ -417,6 +433,9 @@ export async function listAvailableQuoteRequestsForTutor(
 
   for (const req of subjectMatched) {
     const sp = profileMap.get(req.inquiry.studentId);
+
+    // Safeguarding: a minor's request is only shown to cleared tutors.
+    if (!tutor.clearedForMinorsAt && isTreatedAsMinor(sp)) continue;
 
     let distanceKm = 0;
     if (location && sp?.homeLat != null && sp?.homeLng != null) {

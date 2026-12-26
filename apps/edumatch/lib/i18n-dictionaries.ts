@@ -6,6 +6,24 @@ import type { Dictionaries } from "@asafarim/shared-i18n";
  */
 export const edumatchDictionaries: Dictionaries = {
   en: {
+    // Approval, safeguarding and consent
+    "edumatch.pending.title": "Waiting for approval",
+    "edumatch.pending.body": "EduMatch is a showcase, not a running tutoring service. An administrator has to approve your account before you can use it. Until then, you can't enter anything here.",
+    "edumatch.pending.contact": "Would you like to try it? Write to us at",
+    "edumatch.pending.about": "Read about this project",
+    "edumatch.admin.users.access.title": "Access to EduMatch",
+    "edumatch.admin.users.access.admin": "Administrators always have access.",
+    "edumatch.admin.users.access.approved": "Approved: this person can use EduMatch.",
+    "edumatch.admin.users.access.waiting": "Not approved: this person only sees the public pages.",
+    "edumatch.admin.users.access.approve": "Approve",
+    "edumatch.admin.users.access.remove": "Remove access",
+    "edumatch.admin.verifications.clearForMinors": "Checked and allowed to teach students under 18",
+    "edumatch.admin.verifications.clearedForMinors": "Under 18",
+    "edumatch.brief.supportConsent": "Yes, the tutors I invite may see my learning support needs.",
+    "edumatch.brief.supportConsentHint": "This can say something about your health. Without your yes, we remove it from your brief. Changed your mind later? Write to contact@asafarim.com.",
+    "edumatch.brief.dateOfBirthHint": "We don't know your age, so we only suggest tutors who may teach students under 18.",
+    "edumatch.brief.dateOfBirthAction": "Add your date of birth",
+
     // Status badge (top-left, all pages)
     "edumatch.statusBadge.label": "MVP · Demo",
     "edumatch.statusBadge.tooltip":
@@ -1473,6 +1491,24 @@ export const edumatchDictionaries: Dictionaries = {
     "edumatch.help.article.tutor.paymentsSettings.trouble3": "Payout not arriving? Bank transfers from Stripe typically take one to two business days — check your Stripe Connect status first if it's been longer.",
   },
   nl: {
+    // Approval, safeguarding and consent
+    "edumatch.pending.title": "Wachten op goedkeuring",
+    "edumatch.pending.body": "EduMatch is een demonstratie, geen werkende bijlesdienst. Een beheerder moet je account goedkeuren voordat je het kunt gebruiken. Tot dan kun je hier niets invullen.",
+    "edumatch.pending.contact": "Wil je het uitproberen? Schrijf ons op",
+    "edumatch.pending.about": "Lees over dit project",
+    "edumatch.admin.users.access.title": "Toegang tot EduMatch",
+    "edumatch.admin.users.access.admin": "Beheerders hebben altijd toegang.",
+    "edumatch.admin.users.access.approved": "Goedgekeurd: deze persoon kan EduMatch gebruiken.",
+    "edumatch.admin.users.access.waiting": "Niet goedgekeurd: deze persoon ziet alleen de openbare pagina's.",
+    "edumatch.admin.users.access.approve": "Goedkeuren",
+    "edumatch.admin.users.access.remove": "Toegang intrekken",
+    "edumatch.admin.verifications.clearForMinors": "Gecontroleerd en mag lesgeven aan leerlingen onder 18",
+    "edumatch.admin.verifications.clearedForMinors": "Onder 18",
+    "edumatch.brief.supportConsent": "Ja, de tutors die ik uitnodig mogen zien welke leerondersteuning ik nodig heb.",
+    "edumatch.brief.supportConsentHint": "Dit kan iets over je gezondheid zeggen. Zonder jouw ja halen we het uit je briefing. Later van gedachten veranderd? Schrijf naar contact@asafarim.com.",
+    "edumatch.brief.dateOfBirthHint": "We kennen je leeftijd niet. Daarom stellen we alleen tutors voor die aan leerlingen onder 18 mogen lesgeven.",
+    "edumatch.brief.dateOfBirthAction": "Vul je geboortedatum in",
+
     // Status badge (top-left, all pages)
     "edumatch.statusBadge.label": "MVP · Demo",
     "edumatch.statusBadge.tooltip":
@@ -2912,6 +2948,24 @@ export const edumatchDictionaries: Dictionaries = {
   },
 
   fr: {
+    // Approval, safeguarding and consent
+    "edumatch.pending.title": "En attente d’approbation",
+    "edumatch.pending.body": "EduMatch est une démonstration, pas un service de tutorat en activité. Un administrateur doit approuver votre compte avant que vous puissiez l’utiliser. D’ici là, vous ne pouvez rien saisir ici.",
+    "edumatch.pending.contact": "Vous voulez l’essayer ? Écrivez-nous à",
+    "edumatch.pending.about": "En savoir plus sur ce projet",
+    "edumatch.admin.users.access.title": "Accès à EduMatch",
+    "edumatch.admin.users.access.admin": "Les administrateurs ont toujours accès.",
+    "edumatch.admin.users.access.approved": "Approuvé : cette personne peut utiliser EduMatch.",
+    "edumatch.admin.users.access.waiting": "Non approuvé : cette personne ne voit que les pages publiques.",
+    "edumatch.admin.users.access.approve": "Approuver",
+    "edumatch.admin.users.access.remove": "Retirer l’accès",
+    "edumatch.admin.verifications.clearForMinors": "Vérifié et autorisé à enseigner à des élèves de moins de 18 ans",
+    "edumatch.admin.verifications.clearedForMinors": "Moins de 18 ans",
+    "edumatch.brief.supportConsent": "Oui, les enseignants que j’invite peuvent voir mes besoins d’accompagnement.",
+    "edumatch.brief.supportConsentHint": "Cela peut révéler quelque chose sur votre santé. Sans votre accord, nous le retirons de votre fiche. Vous changez d’avis plus tard ? Écrivez à contact@asafarim.com.",
+    "edumatch.brief.dateOfBirthHint": "Nous ne connaissons pas votre âge. Nous proposons donc uniquement des enseignants autorisés à enseigner à des élèves de moins de 18 ans.",
+    "edumatch.brief.dateOfBirthAction": "Indiquer votre date de naissance",
+
     // Status badge (top-left, all pages)
     "edumatch.statusBadge.label": "MVP · Démo",
     "edumatch.statusBadge.tooltip":
@@ -4065,6 +4119,24 @@ export const edumatchDictionaries: Dictionaries = {
   },
 
   de: {
+    // Approval, safeguarding and consent
+    "edumatch.pending.title": "Warten auf Freigabe",
+    "edumatch.pending.body": "EduMatch ist eine Demonstration, kein laufender Nachhilfedienst. Ein Administrator muss dein Konto freigeben, bevor du es nutzen kannst. Bis dahin kannst du hier nichts eingeben.",
+    "edumatch.pending.contact": "Möchtest du es ausprobieren? Schreib uns an",
+    "edumatch.pending.about": "Mehr über dieses Projekt",
+    "edumatch.admin.users.access.title": "Zugang zu EduMatch",
+    "edumatch.admin.users.access.admin": "Administratoren haben immer Zugang.",
+    "edumatch.admin.users.access.approved": "Freigegeben: Diese Person kann EduMatch nutzen.",
+    "edumatch.admin.users.access.waiting": "Nicht freigegeben: Diese Person sieht nur die öffentlichen Seiten.",
+    "edumatch.admin.users.access.approve": "Freigeben",
+    "edumatch.admin.users.access.remove": "Zugang entziehen",
+    "edumatch.admin.verifications.clearForMinors": "Geprüft und darf Schüler unter 18 unterrichten",
+    "edumatch.admin.verifications.clearedForMinors": "Unter 18",
+    "edumatch.brief.supportConsent": "Ja, die Tutoren, die ich einlade, dürfen meinen Unterstützungsbedarf sehen.",
+    "edumatch.brief.supportConsentHint": "Das kann etwas über deine Gesundheit aussagen. Ohne dein Ja entfernen wir es aus deiner Übersicht. Du änderst später deine Meinung? Schreib an contact@asafarim.com.",
+    "edumatch.brief.dateOfBirthHint": "Wir kennen dein Alter nicht. Deshalb schlagen wir nur Tutoren vor, die Schüler unter 18 unterrichten dürfen.",
+    "edumatch.brief.dateOfBirthAction": "Geburtsdatum angeben",
+
     // Status badge (top-left, all pages)
     "edumatch.statusBadge.label": "MVP · Demo",
     "edumatch.statusBadge.tooltip":

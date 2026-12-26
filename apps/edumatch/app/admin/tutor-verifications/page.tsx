@@ -35,8 +35,15 @@ type TutorRow = {
   bio: string | null;
   subjectsTaught: string[];
   verifiedAt: string | null;
+  clearedForMinorsAt: string | null;
   latestReview: Review | null;
   effectiveStatus: string;
+};
+
+type StatusExtra = {
+  tutorMessage?: string;
+  adminNotes?: string;
+  checklist?: { backgroundCheck: boolean };
 };
 
 const STATUS_BADGE: Record<string, string> = {
@@ -114,7 +121,7 @@ export default function AdminTutorVerificationsPage() {
   async function setStatus(
     tutorId: string,
     status: string,
-    extra: { tutorMessage?: string; adminNotes?: string } = {},
+    extra: StatusExtra = {},
   ) {
     setBusyId(tutorId);
     setError(null);
@@ -216,7 +223,7 @@ function TutorRowCard({
   onSetStatus: (
     tutorId: string,
     status: string,
-    extra?: { tutorMessage?: string; adminNotes?: string },
+    extra?: StatusExtra,
   ) => Promise<void>;
   currentUserId: string | null;
   highlighted?: boolean;
@@ -225,6 +232,10 @@ function TutorRowCard({
   const [needsMsg, setNeedsMsg] = useState("");
   const [adminNotes, setAdminNotes] = useState(
     row.latestReview?.adminNotes ?? "",
+  );
+  // Decides whether this tutor may see and teach students under 18.
+  const [clearForMinors, setClearForMinors] = useState(
+    row.clearedForMinorsAt !== null,
   );
   const cardRef = useRef<HTMLDivElement>(null);
   // Fades after a beat rather than disappearing the instant the row scrolls
@@ -325,6 +336,11 @@ function TutorRowCard({
                 {new Date(row.verifiedAt).toLocaleDateString()}
               </span>
             ) : null}
+            {row.clearedForMinorsAt ? (
+              <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-400">
+                {t("edumatch.admin.verifications.clearedForMinors")}
+              </span>
+            ) : null}
           </div>
           <p className="mt-1 text-xs text-[var(--color-text-muted)]">{row.email}</p>
           <p className="mt-2 text-sm text-[var(--color-text)] opacity-80 line-clamp-3 whitespace-pre-wrap">
@@ -365,12 +381,26 @@ function TutorRowCard({
         </div>
       </div>
 
+      <label className="mt-4 flex items-start gap-2 text-sm text-[var(--color-text)]">
+        <input
+          type="checkbox"
+          data-testid="clear-for-minors"
+          checked={clearForMinors}
+          onChange={(e) => setClearForMinors(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span>{t("edumatch.admin.verifications.clearForMinors")}</span>
+      </label>
+
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           data-testid="verify-tutor"
           disabled={busy}
           onClick={() =>
-            onSetStatus(row.tutorId, "VERIFIED", { adminNotes })
+            onSetStatus(row.tutorId, "VERIFIED", {
+              adminNotes,
+              checklist: { backgroundCheck: clearForMinors },
+            })
           }
           className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
         >

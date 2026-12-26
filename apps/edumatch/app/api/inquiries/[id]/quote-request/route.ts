@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/server/profiles";
 import { handleEduError, badRequest, serverError } from "@/lib/server";
 import { createQuoteRequest, QuoteError } from "@/lib/server/quotes";
 import { findBestTutors } from "@/lib/server/tutor-matching";
+import { isTreatedAsMinor } from "@/lib/server/minors";
 import { geocodeAddress } from "@/lib/server/geocoding";
 import { notifyTutorsOfQuoteRequest } from "@/lib/server/notifications";
 import { prisma } from "@asafarim/db";
@@ -57,7 +58,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { user } = await requireStudent();
+    const { user, profile } = await requireStudent();
     const { id: inquiryId } = await params;
 
     const inquiry = await prisma.eduInquiry.findFirst({
@@ -122,6 +123,7 @@ export async function POST(
       maxDistanceKm: body.maxDistanceKm ?? 50,
       preferOnline: body.preferOnline ?? false,
       limit: 20,
+      onlyClearedForMinors: isTreatedAsMinor(profile),
     });
 
     // Fire-and-forget: notify matched tutors

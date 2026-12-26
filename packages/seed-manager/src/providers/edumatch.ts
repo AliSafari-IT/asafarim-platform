@@ -258,6 +258,31 @@ async function upsertDemoUser(
   });
 }
 
+/** Same name as EDU_APPROVED_ROLE in apps/edumatch/lib/roles.ts. */
+const EDUMATCH_APPROVED_ROLE = "edumatch_approved";
+
+/** EduMatch only lets approved accounts in, so the demo members need it too. */
+async function approveMembers(prisma: SeedPrismaClient, userIds: string[]) {
+  const role = await prisma.role.upsert({
+    where: { name: EDUMATCH_APPROVED_ROLE },
+    update: {},
+    create: {
+      name: EDUMATCH_APPROVED_ROLE,
+      displayName: "EduMatch Approved",
+      description:
+        "May use the EduMatch app. Given by an EduMatch administrator; has no platform permissions.",
+    },
+  });
+  await prisma.userRole.createMany({
+    data: userIds.map((userId) => ({
+      userId,
+      roleId: role.id,
+      assignedBy: EDUMATCH_ID_PREFIX,
+    })),
+    skipDuplicates: true,
+  });
+}
+
 async function resolvePasswordHash(passwordHash?: string) {
   if (passwordHash) return passwordHash;
   const password = process.env.EDUMATCH_SEED_USERS_PASSWORD?.trim();
@@ -1611,6 +1636,10 @@ export async function seedEdumatch(prisma: SeedPrismaClient) {
   const admins = await applyAdmins(prisma, users, passwordHash);
   for (const row of [...students, ...tutors, ...admins])
     users.set(row.key, row.user);
+  await approveMembers(
+    prisma,
+    [...users.values()].map((user) => user.id)
+  );
 
   for (const brief of EDUMATCH_BRIEFS)
     await upsertBriefSpine(prisma, brief, users);
@@ -1859,7 +1888,7 @@ async function userRetentionReasons(
       user.userRoles.some(
         (item) =>
           item.assignedBy !== EDUMATCH_ID_PREFIX ||
-          item.role.name !== "edumatch_admin"
+          !["edumatch_admin", EDUMATCH_APPROVED_ROLE].includes(item.role.name)
       )
     ) {
       reasons.set(user.email, "has role assignments outside this seed");

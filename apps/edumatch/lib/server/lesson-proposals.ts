@@ -20,6 +20,7 @@ import {
   normaliseAvailability,
   type BriefFields,
 } from "./learning-brief";
+import { NOT_CLEARED_MESSAGE, tutorMayTeachStudent } from "./minors";
 import { notifyStudentOfQuoteSubmitted } from "./notifications";
 
 export class ProposalError extends Error {
@@ -293,6 +294,10 @@ export async function getOrCreatePreparedProposal(
       "You were not invited to this request.",
       "NOT_INVITED",
     );
+  }
+  // An invite can be older than the tutor's current clearance.
+  if (!(await tutorMayTeachStudent(tutorId, request.studentId))) {
+    throw new ProposalError(NOT_CLEARED_MESSAGE, "NOT_INVITED");
   }
 
   const tutor = await prisma.eduTutorProfile.findUnique({

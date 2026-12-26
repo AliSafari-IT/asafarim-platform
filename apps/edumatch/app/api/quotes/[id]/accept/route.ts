@@ -7,6 +7,12 @@ import { prisma } from "@asafarim/db";
 
 export const runtime = "nodejs";
 
+/** An account without a real name can carry its e-mail address as the name. */
+function displayName(name: string | null): string | null {
+  const trimmed = name?.trim();
+  return trimmed && !trimmed.includes("@") ? trimmed : null;
+}
+
 /**
  * POST /api/quotes/[id]/accept
  *
@@ -44,7 +50,13 @@ export async function POST(
         where: { id: quoteId },
         select: {
           tutorId: true,
-          quoteRequest: { select: { inquiryId: true, inquiry: { select: { subject: true } } } },
+          quoteRequest: {
+            select: {
+              inquiry: {
+                select: { subject: true, student: { select: { name: true } } },
+              },
+            },
+          },
           tutor: { select: { name: true, email: true } },
         },
       });
@@ -53,9 +65,10 @@ export async function POST(
           tutorId: quote.tutorId,
           tutorEmail: quote.tutor.email ?? null,
           tutorName: quote.tutor.name ?? null,
-          studentName: user.email,
+          // The tutor gets the student's name, never an e-mail address.
+          studentName: displayName(quote.quoteRequest.inquiry.student.name),
           bookingId: result.bookingId,
-          subject: quote.quoteRequest.inquiry?.subject ?? "your subject",
+          subject: quote.quoteRequest.inquiry.subject,
         });
       }
     })();

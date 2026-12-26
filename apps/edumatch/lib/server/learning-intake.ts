@@ -32,6 +32,7 @@ import {
   generateWithAnthropic,
   generateWithOpenAI,
 } from "./ai-orchestrator";
+import { redactForProvider } from "./ai-redact";
 import {
   briefFieldsSchema,
   type BriefFields,
@@ -140,11 +141,16 @@ Rules:
   Choose NEEDS_DIAGNOSTIC when you cannot tell their level well enough to say.
 - Write "help" in the student's language.`;
 
+/**
+ * What the providers see: e-mail addresses, phone numbers and secrets are
+ * replaced (see ai-redact.ts). Each turn is handled on its own, so a number at
+ * the end of one message can't join the start of the next.
+ */
 function conversationToText(turns: readonly IntakeTurnView[]): string {
   return turns
     .map((t) => {
       const who = t.role === "STUDENT" ? "Student" : "Assistant";
-      return `${who}: ${t.content}`;
+      return `${who}: ${redactForProvider(t.content).text}`;
     })
     .join("\n");
 }
@@ -154,7 +160,12 @@ function buildExtractionPrompt(
   known: BriefFields,
   localeHint?: string,
 ): string {
-  const knownJson = JSON.stringify(serialiseKnown(known), null, 2);
+  const knownJson = JSON.stringify(
+    serialiseKnown(known),
+    (_key, value: unknown) =>
+      typeof value === "string" ? redactForProvider(value).text : value,
+    2,
+  );
   const localeLine = localeHint
     ? `The student's app is set to "${toBaseLanguage(localeHint)}". Use that as the language only if the conversation gives no clearer signal.`
     : "";
