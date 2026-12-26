@@ -34,6 +34,7 @@ describe("resolveAuthMode", () => {
     ["no secret", { RESUMATCH_AUTH_MODE: "app-auth" }, URL_, null],
     ["a short secret", { ...own, RESUMATCH_APP_AUTH_SECRET: "short" }, URL_, null],
     ["plain http", own, "http://resumatch.example", null],
+    ["the one local address app-auth refuses", own, "http://[::1]:3012", null],
     ["no way to send codes", own, URL_, "disabled"],
     ["a flag that is neither true nor false", { ...own, RESUMATCH_ALLOW_SIGNUP: "maybe" }, URL_, null],
   ])("refuses to start with %s", (_name, env, url, mail) => {

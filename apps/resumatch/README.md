@@ -227,6 +227,10 @@ in both directions:
 5. Enter the AI budgets and models that were set in Admin on
    `/admin/settings`.
 
+Step 3 needs an account, and `move` makes one only for people with data. An
+administrator who never used ResuMatch does step 4 first, registers on
+`/register`, and then does step 3.
+
 Going back is step 4 with `platform`. Somebody who registered in between has a
 ResuMatch account only, so the platform's sign-in does not find their data;
 switching again does. Locally: `pnpm --filter @asafarim/resumatch accounts list`.

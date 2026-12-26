@@ -24,7 +24,8 @@ export interface OwnAccountsMode {
 
 export type AuthMode = { kind: "platform" } | OwnAccountsMode;
 
-const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+/** The two hosts app-auth accepts over http; not `[::1]`. */
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1)$/;
 
 function flag(env: Record<string, string | undefined>, name: string): boolean {
   const value = env[name]?.trim().toLowerCase();
@@ -33,20 +34,26 @@ function flag(env: Record<string, string | undefined>, name: string): boolean {
   throw new Error(`${name} must be true or false`);
 }
 
+/** Only which way is chosen, for code that also runs outside Next.js (the eval scripts). */
+export function authModeKind(env: Record<string, string | undefined>): AuthMode["kind"] {
+  const wanted = env.RESUMATCH_AUTH_MODE?.trim();
+  if (!wanted || wanted === "platform") return "platform";
+  if (wanted !== "app-auth") throw new Error('RESUMATCH_AUTH_MODE must be "platform" (the default) or "app-auth"');
+  return wanted;
+}
+
 /** Throws on a half-finished setup: that must stop the app, not sign people in to the wrong place. */
 export function resolveAuthMode(
   env: Record<string, string | undefined>,
   /** Only asked when the own accounts are on: the default needs no complete environment (a build has none). */
   setup: () => { appUrl: string; mailUnavailable: string | null }
 ): AuthMode {
-  const wanted = env.RESUMATCH_AUTH_MODE?.trim();
-  if (!wanted || wanted === "platform") return { kind: "platform" };
-  if (wanted !== "app-auth") throw new Error('RESUMATCH_AUTH_MODE must be "platform" (the default) or "app-auth"');
+  if (authModeKind(env) === "platform") return { kind: "platform" };
 
   const { appUrl, mailUnavailable } = setup();
   const url = new URL(appUrl);
   if (url.protocol !== "https:" && !LOCAL_HOST.test(url.hostname)) {
-    throw new Error("NEXT_PUBLIC_RESUMATCH_URL must be https for ResuMatch's own accounts (http only for localhost)");
+    throw new Error("NEXT_PUBLIC_RESUMATCH_URL must be https for ResuMatch's own accounts (http only for localhost and 127.0.0.1)");
   }
   if (mailUnavailable) {
     throw new Error(

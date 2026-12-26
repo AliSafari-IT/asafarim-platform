@@ -31,11 +31,14 @@ async function accountId() {
   return rows[0].id;
 }
 
-async function setStatus(id, next) {
-  const now = (await activation.get(id))?.status ?? "none";
+const statusOf = async (id) => (await activation.get(id))?.status ?? "none";
+
+/** `now` is the status the decision was made on: if somebody changed it since, theirs stays. */
+async function setStatus(id, next, now) {
   if (now === next) return "Nothing to change.";
   if (!canChange(now, next)) throw new Error(`This account is "${now}", so it cannot become "${next}".`);
-  await activation.change({ userId: id, to: next, actorId: BY, reason: null, expected: now, now: new Date() });
+  const changed = await activation.change({ userId: id, to: next, actorId: BY, reason: null, expected: now, now: new Date() });
+  if (!changed.ok) throw new Error(`Somebody else just made this account "${changed.status}", so its status was not changed. Look again.`);
   return "Done.";
 }
 
@@ -43,10 +46,11 @@ async function setAdmin(make) {
   const id = await accountId();
   const { changed } = await grants[make ? "grant" : "revoke"]({ email: value, role: "admin", by: BY });
   // An administrator uses ResuMatch too. A suspended account stays suspended until somebody says otherwise.
-  if (make && (await activation.get(id))?.status === "suspended") {
+  const now = await statusOf(id);
+  if (make && now === "suspended") {
     return `Done, but the account is suspended. Use: status ${value} approved`;
   }
-  const approved = make ? await setStatus(id, "approved") : null;
+  const approved = make ? await setStatus(id, "approved", now) : null;
   return changed || approved === "Done." ? "Done." : "Nothing to change.";
 }
 
@@ -91,7 +95,10 @@ async function main() {
   if (action === "move-ids") return (await idsToMove(pool)).join(",");
   if (action === "move") return move();
   if (action === "grant" || action === "revoke") return setAdmin(action === "grant");
-  if (action === "status" && ["approved", "rejected", "suspended", "revoked"].includes(to)) return setStatus(await accountId(), to);
+  if (action === "status" && ["approved", "rejected", "suspended", "revoked"].includes(to)) {
+    const id = await accountId();
+    return setStatus(id, to, await statusOf(id));
+  }
   throw new Error(USAGE);
 }
 

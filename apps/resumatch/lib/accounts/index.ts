@@ -108,7 +108,14 @@ function create(own: OwnAccountsMode): Accounts {
     auth,
     guard,
     may: async (accountId, action) => (await guard.check(trustedUser(accountId), action)).allowed,
-    handleAccess,
+    async handleAccess(request) {
+      const user = request.method === "GET" ? null : await auth.userFromRequest(request);
+      const response = await handleAccess(request);
+      // The account may have been deleted while this request ran. What it
+      // wrote after that has no owner left to delete it (see deleteAccount).
+      if (user && (await users.usersById([user.id])).length === 0) await erasePerson(pool, user.id);
+      return response;
+    },
   };
 }
 
@@ -166,4 +173,7 @@ export async function deleteAccount(accountId: string): Promise<void> {
   await pool.query("UPDATE app_auth_audit SET user_id = NULL WHERE user_id = $1", [accountId]);
   await pool.query("DELETE FROM app_auth_codes WHERE email = (SELECT email FROM app_auth_users WHERE id = $1)", [accountId]);
   await pool.query("DELETE FROM app_auth_users WHERE id = $1", [accountId]);
+  // A request that was already running may have written in between. One that
+  // writes after this line finds no account any more and cleans up itself.
+  await erasePerson(pool, accountId);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Passkeys, SignOut, type UiLocale } from "@asafarim/app-auth/react";
+import { Passkeys, type UiLocale } from "@asafarim/app-auth/react";
 import { useTranslation } from "@asafarim/shared-i18n";
 import { Alert, Button, ConfirmDialog } from "@asafarim/ui";
 import { useState } from "react";
@@ -9,24 +9,32 @@ export function AccountSecurity({ locale }: { locale: UiLocale }) {
   return (
     <>
       <Passkeys locale={locale} />
-      <SignOut everywhere locale={locale} afterSignOut="/" />
+      <SignOutEverywhere />
     </>
   );
 }
 
-export function DeleteAccount() {
+/** Not the package's button: that one leaves the page even when signing out failed. */
+function SignOutEverywhere() {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  async function remove() {
-    setConfirming(false);
+  async function signOut() {
     setBusy(true);
     setFailed(false);
-    const response = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
-    if (response?.status === 200) {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ everywhere: true }),
+    }).catch(() => null);
+    if (response?.ok) {
       window.location.assign("/");
+      return;
+    }
+    // This session ended already, so the others were not signed out either.
+    if (response?.status === 401) {
+      window.location.assign("/login?callbackUrl=/account");
       return;
     }
     setBusy(false);
@@ -35,10 +43,44 @@ export function DeleteAccount() {
 
   return (
     <>
+      <Button variant="secondary" disabled={busy} onClick={() => void signOut()}>
+        {t("resumatch.account.signOutEverywhere")}
+      </Button>
+      {failed ? <Alert tone="error">{t("resumatch.account.signOutEverywhere.failed")}</Alert> : null}
+    </>
+  );
+}
+
+export function DeleteAccount() {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<"failed" | "unknown" | null>(null);
+
+  async function remove() {
+    setConfirming(false);
+    setBusy(true);
+    setProblem(null);
+    const response = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
+    if (response?.status === 200) {
+      window.location.assign("/");
+      return;
+    }
+    if (response?.status === 401) {
+      window.location.assign("/login?callbackUrl=/account");
+      return;
+    }
+    setBusy(false);
+    // Only 207 says that the account is still there.
+    setProblem(response?.status === 207 ? "failed" : "unknown");
+  }
+
+  return (
+    <>
       <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>
         {t("resumatch.account.delete")}
       </Button>
-      {failed ? <Alert tone="error">{t("resumatch.account.delete.failed")}</Alert> : null}
+      {problem ? <Alert tone="error">{t(`resumatch.account.delete.${problem}`)}</Alert> : null}
       <ConfirmDialog
         open={confirming}
         title={t("resumatch.account.delete")}

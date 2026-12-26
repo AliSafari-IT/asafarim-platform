@@ -84,6 +84,29 @@ describe.skipIf(!TEST_DB)("moving people to ResuMatch's own accounts", () => {
     expect(await account("off")).toMatchObject({ disabled: true, status: null });
   });
 
+  it("switches off an account made here before, when the platform's was switched off", async () => {
+    await seed("gone");
+    await pool.query("INSERT INTO app_auth_users (id, email) VALUES ($1, $2)", [randomUUID(), mail("gone")]);
+    const { id } = (await account("gone"))!;
+    await pool.query("INSERT INTO access_control_activations (user_id, status, updated_at) VALUES ($1, 'approved', now())", [id]);
+    await moveAccounts(pool, [person("gone", { active: false })], { apply: true });
+    expect(await account("gone")).toMatchObject({ disabled: true });
+  });
+
+  it("keeps the costs, audit events and AI budget of the empty workspace it replaces", async () => {
+    const ws = await seed("spent");
+    await pool.query("INSERT INTO app_auth_users (id, email) VALUES ($1, $2)", [randomUUID(), mail("spent")]);
+    const empty = await db.workspace.create({ data: { accountId: (await account("spent"))!.id, aiMonthlyBudgetUsd: 0 } });
+    await db.auditEvent.create({ data: { workspaceId: empty.id, action: "workspace.created" } });
+    await db.aiUsageLedger.create({ data: { workspaceId: empty.id, kind: "tailor", provider: "fixture", model: "fixture-1", costUsd: 1 } });
+    expect(mine((await moveAccounts(pool, [person("spent")], { apply: true })).moved)).toEqual(["spent"]);
+    const kept = await db.workspace.findUniqueOrThrow({ where: { id: ws.id }, include: { auditEvents: true } });
+    expect(kept.auditEvents).toHaveLength(1);
+    expect(Number(kept.aiMonthlyBudgetUsd)).toBe(0);
+    expect(await db.aiUsageLedger.count({ where: { workspaceId: ws.id } })).toBe(1);
+    expect(await db.workspace.count({ where: { id: empty.id } })).toBe(0);
+  });
+
   it("somebody who already registered: takes over an empty workspace, never one with data, and keeps a suspension", async () => {
     for (const name of ["early", "both"]) {
       await seed(name);

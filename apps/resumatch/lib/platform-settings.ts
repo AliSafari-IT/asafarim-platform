@@ -1,5 +1,5 @@
 import { createSettingsClient } from "@asafarim/settings-client";
-import { authMode } from "./accounts";
+import { authModeKind } from "./accounts/mode";
 import { getOwnSetting } from "./settings";
 
 /**
@@ -26,4 +26,4 @@ const client = createSettingsClient({
 });
 
 export const getPlatformSetting: typeof client.getSetting = (key, fallback) =>
-  authMode().kind === "platform" ? client.getSetting(key, fallback) : getOwnSetting(key, fallback);
+  authModeKind(process.env) === "platform" ? client.getSetting(key, fallback) : getOwnSetting(key, fallback);

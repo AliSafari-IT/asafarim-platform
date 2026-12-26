@@ -34,6 +34,12 @@ vi.mock("next/headers", () => ({
     },
   }),
 }));
+/** Storage keys whose delete fails, to test the retry. */
+const stuck = new Set<string>();
+vi.mock("../documents/storage", async (original) => {
+  const real = await original<typeof import("../documents/storage")>();
+  return { ...real, deleteDocumentBytes: async (key: string) => (stuck.has(key) ? false : real.deleteDocumentBytes(key)) };
+});
 vi.mock("next/server", async (original) => ({ ...(await original<object>()), after: () => undefined }));
 
 describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
@@ -194,29 +200,112 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
 
     const { DELETE } = await import("../../app/api/account/route");
     expect((await DELETE()).status).toBe(200);
-    const left = await db.workspace.findUniqueOrThrow({ where: { id: ws.id }, include: { targetJobs: true } });
-    expect(left).toMatchObject({ accountId: null, platformUserId: null, targetJobs: [] });
+    expect(await db.workspace.findUnique({ where: { id: ws.id } })).toBeNull();
+    expect(await db.targetJob.count({ where: { workspaceId: ws.id } })).toBe(0);
     const { pool } = accounts.accounts();
     expect((await pool.query("SELECT 1 FROM app_auth_users WHERE id = $1", [id])).rows).toEqual([]);
     expect((await pool.query("SELECT 1 FROM access_control_activations WHERE user_id = $1", [id])).rows).toEqual([]);
     expect(location(await visit("/profile")).pathname).toBe("/login");
     expect((await DELETE()).status).toBe(401);
-    await db.workspace.delete({ where: { id: ws.id } });
+  });
+
+  it("deletes the account only once every stored file is gone, and keeps the record and the costs", async () => {
+    const { id } = await register();
+    await setStatus(id, "approved");
+    const ws = (await workspace())!;
+    const key = `test/${ws.id}`;
+    const subject = `cost-${ws.id}`;
+    await db.aiUsageLedger.create({ data: { workspaceId: ws.id, kind: "tailor", provider: "fixture", model: subject, costUsd: 0.4 } });
+    const job = await db.targetJob.create({ data: { workspaceId: ws.id, sourceUrl: "https://jobs.example.test/1", title: "Baker", status: "FETCHED" } });
+    const application = await db.application.create({ data: { workspaceId: ws.id, targetJobId: job.id } });
+    const event = await db.applicationEvent.create({ data: { workspaceId: ws.id, applicationId: application.id, kind: "NOTE", occurredAt: new Date(), timeZone: "UTC", idempotencyKey: ws.id } });
+    await db.applicationEventAttachment.create({
+      data: { workspaceId: ws.id, eventId: event.id, kind: "PDF", contentType: "application/pdf", filename: "a.pdf", byteSize: 1, contentHash: "h", storageKey: key },
+    });
+    const { DELETE } = await import("../../app/api/account/route");
+    stuck.add(key);
+    for (let i = 0; i < 2; i += 1) {
+      expect((await DELETE()).status).toBe(207);
+      expect(await db.pendingObjectDeletion.findMany({ where: { workspaceId: ws.id }, select: { storageKey: true } })).toEqual([{ storageKey: key }]);
+    }
+    stuck.clear();
+    expect((await DELETE()).status).toBe(200);
+    expect(await db.pendingObjectDeletion.count({ where: { storageKey: key } })).toBe(0);
+
+    const { workspaceId } = await db.aiUsageLedger.findFirstOrThrow({ where: { model: subject } });
+    expect(workspaceId).not.toBe(ws.id);
+    const record = await db.workspace.findUniqueOrThrow({ where: { id: workspaceId }, include: { auditEvents: true } });
+    expect(record).toMatchObject({ accountId: null, platformUserId: null });
+    expect(record.auditEvents.map((e) => e.action)).toContain("datarights.erased");
+    await db.workspace.delete({ where: { id: workspaceId } });
+  });
+
+  it("does not close a workspace that got a file meanwhile, and refuses later writes to a closed one", async () => {
+    const { closeErasedWorkspace } = await import("../profile/dataRights");
+    const ws = await db.workspace.create({ data: { accountId: randomUUID() } });
+    const upload = () =>
+      db.candidateDocument.create({
+        data: { workspaceId: ws.id, storageKey: randomUUID(), originalFilename: "cv.pdf", contentType: "application/pdf", byteSize: 1, contentHash: "h", status: "UPLOADED", retainUntil: new Date() },
+      });
+    const { id } = await upload();
+    expect(await closeErasedWorkspace(ws.id)).toBe(false);
+    await db.candidateDocument.delete({ where: { id } });
+    // At the same moment: either the file is seen, or it is refused. Never both gone and saved.
+    const [closed, uploaded] = await Promise.allSettled([closeErasedWorkspace(ws.id), upload()]);
+    const kept = await db.candidateDocument.count({ where: { workspaceId: ws.id } });
+    expect(closed).toEqual({ status: "fulfilled", value: uploaded.status === "rejected" });
+    expect(kept).toBe(uploaded.status === "fulfilled" ? 1 : 0);
+    await db.candidateDocument.deleteMany({ where: { workspaceId: ws.id } });
+    if (kept) expect(await closeErasedWorkspace(ws.id)).toBe(true);
+    await expect(upload()).rejects.toThrow();
+  });
+
+  it("leaves nothing of an access request that ends after its account was deleted", async () => {
+    const { id } = await register();
+    const { auth, pool, handleAccess } = accounts.accounts();
+    // The request knows who asks; then the account goes, before it writes.
+    const known = await auth.userFromRequest(post("/api/access/request", {}));
+    const spy = vi.spyOn(auth, "userFromRequest").mockResolvedValue(known);
+    const query = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>;
+    let deleted = false;
+    const late = vi.spyOn(pool, "connect").mockImplementation((async () => {
+      if (!deleted) {
+        deleted = true;
+        await accounts.deleteAccount(id);
+      }
+      late.mockRestore();
+      return pool.connect();
+    }) as never);
+    await handleAccess(post("/api/access/request", { message: "please" }));
+    spy.mockRestore();
+    expect(deleted).toBe(true);
+    for (const table of ["access_control_activations", "access_control_history"]) {
+      expect(await query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [id]), table).toMatchObject({ rows: [] });
+    }
+  });
+
+  it("does not say somebody is signed out when the server could not do it", async () => {
+    await register();
+    const { signOutHere } = await import("./session");
+    const spy = vi.spyOn(accounts.accounts().auth, "handle").mockResolvedValue(Response.json({}, { status: 503 }));
+    await expect(signOutHere()).rejects.toThrow("Signing out failed (503)");
+    spy.mockRestore();
   });
 
   it("keeps settings in its own database", async () => {
-    const { setSetting } = await import("../settings");
+    const { saveSettings } = await import("../settings");
     const { getPlatformSetting } = await import("../platform-settings");
     const key = "resumatch.aiMonthlyBudgetUsd";
     const by = randomUUID();
-    await setSetting(key, null, by);
+    await saveSettings({ [key]: null }, by);
     expect(await getPlatformSetting(key, 20)).toBe(20);
-    expect(await setSetting(key, 7.5, by)).toBe(true);
+    expect(await saveSettings({ [key]: 7.5 }, by)).toBe(true);
     expect(await getPlatformSetting(key, 20)).toBe(7.5);
-    expect(await setSetting(key, -1, by)).toBe(false);
-    expect(await setSetting(key, Number.NaN, by)).toBe(false);
+    for (const wrong of [{ [key]: -1 }, { [key]: Number.NaN }, { [key]: 9, "resumatch.ai.openaiModel": "gpt 4" }]) {
+      expect(await saveSettings(wrong, by)).toBe(false);
+    }
     expect(await getPlatformSetting(key, 20)).toBe(7.5);
-    await setSetting(key, null, by);
+    await saveSettings({ [key]: null }, by);
   });
 
   it("with room for one more call, lets exactly one of 20 parallel calls start", async () => {

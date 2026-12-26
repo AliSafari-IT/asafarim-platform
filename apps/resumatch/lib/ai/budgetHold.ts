@@ -12,10 +12,15 @@ import { logError } from "../observability/logger";
  * goes and the real cost is in the ledger.
  */
 
-/** More than an ordinary call costs, small next to any real budget. */
+/**
+ * A fixed amount, not an estimate: what the call will cost is not known when
+ * the budget is checked. A long answer of an expensive model costs more, so
+ * calls that run together can still end a little over the budget, as a single
+ * last call always could. Small next to any real budget.
+ */
 export const HOLD_USD = 0.05;
 
-/** Longer than any call takes, retries included: a process that stopped must not block a budget. */
+/** A process that stopped must not block a budget for long. A call that takes longer renews its hold. */
 const HOLD_MINUTES = 15;
 
 /** Any fixed number: the lock that puts all budget decisions in one row. */
@@ -61,6 +66,21 @@ export async function withBudgetLock(
     },
     { maxWait: 15_000, timeout: 15_000 },
   );
+}
+
+/** Renews the hold while its call runs, however long a provider takes. Returns how to stop that. */
+export function keepBudgetHold(holdId: string): () => void {
+  const timer = setInterval(
+    () => {
+      const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);
+      getJobmatchDb()
+        .aiBudgetHold.updateMany({ where: { id: holdId }, data: { expiresAt } })
+        .catch((error: unknown) => logError("ai.budget_hold.renew_failed", error));
+    },
+    (HOLD_MINUTES / 3) * 60_000,
+  );
+  timer.unref();
+  return () => clearInterval(timer);
 }
 
 /** Never throws: the call is over, and a hold that stays behind expires. */

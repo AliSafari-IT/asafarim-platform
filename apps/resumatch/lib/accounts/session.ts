@@ -56,7 +56,7 @@ export async function signOutHere(): Promise<void> {
   }
   const [{ cookies, headers }, { redirect }] = await Promise.all([import("next/headers"), import("next/navigation")]);
   const { auth, mode } = accounts();
-  await auth.handle(
+  const response = await auth.handle(
     new Request(`${mode.origin}${auth.basePath}/logout`, {
       method: "POST",
       headers: {
@@ -67,6 +67,9 @@ export async function signOutHere(): Promise<void> {
       body: "{}",
     })
   );
+  // 401: this session had ended already. Anything else that failed left it
+  // open on the server, so nobody may be told that they are signed out.
+  if (!response.ok && response.status !== 401) throw new Error(`Signing out failed (${response.status})`);
   (await cookies()).set(auth.cookieNames.session, "", {
     path: "/",
     maxAge: 0,

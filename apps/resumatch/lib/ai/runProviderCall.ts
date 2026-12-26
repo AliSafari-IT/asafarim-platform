@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { releaseBudgetHold } from "./budgetHold";
+import { keepBudgetHold, releaseBudgetHold } from "./budgetHold";
 import { assertCanRunProviderCall, type ProviderCallKind } from "../tailoring/ai/quota";
 import { errorCodeOf, recordCallOutcome, type CallOutcome, type RecordCallOutcome } from "./callOutcome";
 
@@ -89,6 +89,7 @@ export async function runProviderCallWithBudget<TContext, T>(
   const sleep = opts.sleep ?? defaultSleep;
   // Keeps room in the budgets for this call until its cost is recorded.
   const holdId = randomUUID();
+  const stopRenewing = keepBudgetHold(holdId);
   let phase: "budget" | "prepare" | "attempts" = "budget";
   let attempts = 0;
   let usedFallback = false;
@@ -175,6 +176,7 @@ export async function runProviderCallWithBudget<TContext, T>(
           : (attemptEnd ?? "attempt_hook_failed");
   }
 
+  stopRenewing();
   await releaseBudgetHold(holdId);
 
   try {

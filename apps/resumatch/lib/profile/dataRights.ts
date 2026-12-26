@@ -1,5 +1,6 @@
 import "server-only";
 import { authMode } from "../accounts";
+import type { Prisma } from "../db/generated";
 import { getJobmatchDb } from "../db/client";
 import { deleteDocumentBytes } from "../documents/storage";
 import { logError } from "../observability/logger";
@@ -726,20 +727,25 @@ export async function eraseWorkspaceData(workspaceId: string): Promise<ErasureRe
   }
 
   // Timeline attachments (application-timeline.md): bytes first, verified.
-  // Their rows go with their applications below; a failed delete is
-  // counted so the erasure reports "objects_pending" rather than complete.
-  const timelineFiles = await db.applicationEventAttachment.findMany({ where: { workspaceId }, select: { id: true, storageKey: true } });
-  for (const file of timelineFiles) {
+  // Their rows go with their applications below, so the key of a file that
+  // could not be deleted is kept apart, for the next erasure to try again.
+  const [timelineFiles, waiting] = await Promise.all([
+    db.applicationEventAttachment.findMany({ where: { workspaceId }, select: { storageKey: true } }),
+    db.pendingObjectDeletion.findMany({ where: { workspaceId }, select: { storageKey: true } }),
+  ]);
+  const removedKeys: string[] = [];
+  const keysToRetry: string[] = [];
+  for (const { storageKey } of [...timelineFiles, ...waiting]) {
+    let removed = false;
     try {
-      if (await deleteDocumentBytes(file.storageKey)) objectsDeleted += 1;
-      else {
-        objectsFailed += 1;
-        logError("datarights.erase.attachment_failed", new Error("ObjectStillPresent"), { jobId: file.id });
-      }
+      removed = await deleteDocumentBytes(storageKey);
+      if (!removed) logError("datarights.erase.attachment_failed", new Error("ObjectStillPresent"));
     } catch (error) {
-      objectsFailed += 1;
-      logError("datarights.erase.attachment_failed", error, { jobId: file.id });
+      logError("datarights.erase.attachment_failed", error);
     }
+    if (removed) objectsDeleted += 1;
+    else objectsFailed += 1;
+    (removed ? removedKeys : keysToRetry).push(storageKey);
   }
 
   const profile = await db.candidateProfile.findUnique({
@@ -764,6 +770,8 @@ export async function eraseWorkspaceData(workspaceId: string): Promise<ErasureRe
     // Timeline entries hold correspondence the candidate pasted. They
     // cascade with their application; deleted explicitly so nothing
     // depends on that.
+    await tx.pendingObjectDeletion.createMany({ data: keysToRetry.map((storageKey) => ({ storageKey, workspaceId })), skipDuplicates: true });
+    await tx.pendingObjectDeletion.deleteMany({ where: { workspaceId, storageKey: { in: removedKeys } } });
     await tx.applicationEventAttachment.deleteMany({ where: { workspaceId } });
     await tx.applicationEvent.deleteMany({ where: { workspaceId } });
     await tx.applicationEmailDraft.deleteMany({ where: { workspaceId } });
@@ -866,8 +874,10 @@ export async function eraseWorkspaceData(workspaceId: string): Promise<ErasureRe
  * Reads back what erasure should have removed (#933), so "erased" is a
  * checked statement rather than an assumption. Counts only.
  */
-export async function remainingWorkspaceRows(workspaceId: string): Promise<Record<string, number>> {
-  const db = getJobmatchDb();
+export async function remainingWorkspaceRows(
+  workspaceId: string,
+  db: Prisma.TransactionClient = getJobmatchDb(),
+): Promise<Record<string, number>> {
   const where = { workspaceId };
   const [documents, profiles, targetJobs, tailoredResumes, coverLetters, applications, previews, feedback, evidence, evidenceRevisions, writingPreferences, contactPreferences, sentEmails, emailDrafts, tailorDrafts, applicationEvents, applicationEventAttachments] = await Promise.all([
     db.candidateDocument.count({ where }),
@@ -894,4 +904,35 @@ export async function remainingWorkspaceRows(workspaceId: string): Promise<Recor
     db.jobFitCorrection.count({ where }),
   ]);
   return { documents, profiles, targetJobs, tailoredResumes, coverLetters, applications, previews, feedback, evidence, evidenceRevisions, writingPreferences, contactPreferences, sentEmails, emailDrafts, tailorDrafts, applicationEvents, applicationEventAttachments, fitAssessments, fitAnswers, fitCorrections };
+}
+
+/**
+ * After an erasure, for good: removes the workspace itself, unless anything is
+ * left in it. False: something is, for example a file uploaded meanwhile.
+ *
+ * The lock makes writers wait, and once the row is gone their rows have
+ * nothing to belong to, so a request that was already running can't leave
+ * data behind. What has to stay (audit events, AI costs: action names, times
+ * and amounts) moves to a new workspace that belongs to nobody. It is the
+ * record that the erasure happened.
+ */
+export async function closeErasedWorkspace(workspaceId: string): Promise<boolean> {
+  return getJobmatchDb().$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM workspaces WHERE id = ${workspaceId} FOR UPDATE`;
+    const where = { workspaceId };
+    const left = [
+      ...Object.values(await remainingWorkspaceRows(workspaceId, tx)),
+      await tx.profilePhoto.count({ where }),
+      await tx.documentPdf.count({ where }),
+      await tx.pendingObjectDeletion.count({ where }),
+    ];
+    if (left.some((count) => count > 0)) return false;
+    const data = { workspaceId: (await tx.workspace.create({ data: {}, select: { id: true } })).id };
+    await tx.auditEvent.updateMany({ where, data });
+    await tx.aiCostEvent.updateMany({ where, data });
+    await tx.aiUsageLedger.updateMany({ where, data });
+    await tx.aiCallOutcome.updateMany({ where, data });
+    await tx.workspace.delete({ where: { id: workspaceId } });
+    return true;
+  });
 }

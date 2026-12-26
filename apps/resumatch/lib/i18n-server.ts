@@ -14,7 +14,8 @@ export async function getTranslator() {
   return { locale, t: getServerTranslator(locale, dictionariesFor(authMode().kind !== "platform")) };
 }
 
-/** For the account packages' own forms, which have these four languages. */
+/** For the account packages' own forms, which have these four languages. Locales here are regional: `nl-BE`. */
 export function uiLocale(locale: string): "en" | "nl" | "fr" | "de" {
-  return locale === "nl" || locale === "fr" || locale === "de" ? locale : "en";
+  const language = locale.toLowerCase().split("-")[0];
+  return language === "nl" || language === "fr" || language === "de" ? language : "en";
 }

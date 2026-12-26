@@ -33,16 +33,22 @@ export async function storedSettings(): Promise<Partial<Record<SettingKey, strin
   return Object.fromEntries(rows.filter((row) => isKey(row.key)).map((row) => [row.key, String(row.value)]));
 }
 
-/** Null removes the stored value, so the environment applies again. False: not a valid value, nothing is changed. */
-export async function setSetting(key: SettingKey, value: unknown, adminId: string): Promise<boolean> {
+/** All or nothing. Null removes a stored value, so the environment applies again. False: a value is not valid, nothing is changed. */
+export async function saveSettings(values: Partial<Record<SettingKey, unknown>>, adminId: string): Promise<boolean> {
   const db = getJobmatchDb();
-  if (value === null) {
-    await db.appSetting.deleteMany({ where: { key } });
-    return true;
+  const writes = [];
+  for (const [key, value] of Object.entries(values)) {
+    if (!isKey(key)) return false;
+    if (value === null) {
+      writes.push(db.appSetting.deleteMany({ where: { key } }));
+      continue;
+    }
+    const parsed = SETTINGS[key].safeParse(value);
+    if (!parsed.success) return false;
+    const data = { value: parsed.data, updatedBy: adminId };
+    writes.push(db.appSetting.upsert({ where: { key }, create: { key, ...data }, update: data }));
   }
-  const parsed = SETTINGS[key].safeParse(value);
-  if (!parsed.success) return false;
-  const data = { value: parsed.data, updatedBy: adminId };
-  await db.appSetting.upsert({ where: { key }, create: { key, ...data }, update: data });
+  // Prisma sends nothing before this line.
+  await db.$transaction(writes);
   return true;
 }

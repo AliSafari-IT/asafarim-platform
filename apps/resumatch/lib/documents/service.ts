@@ -101,6 +101,12 @@ export async function uploadDocument(
     return { ok: false, reasonCode: "EXTRACTION_ERROR" };
   }
 
+  // Erased while the bytes were on their way: without a row nobody would ever find them again.
+  if (!(await db.candidateDocument.findUnique({ where: { id: document.id }, select: { id: true } }))) {
+    await deleteDocumentBytes(storageKey).catch((error: unknown) => logError("document.upload.erased_meanwhile", error));
+    return { ok: false, reasonCode: "EXTRACTION_ERROR" };
+  }
+
   await recordAuditEvent(workspaceId, "document.uploaded", {
     jobId: document.id,
     count: bytes.length,

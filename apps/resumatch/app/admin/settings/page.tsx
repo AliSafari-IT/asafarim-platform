@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentAdmin } from "../../../lib/accounts/session";
 import { getEnv } from "../../../lib/env";
 import { getTranslator } from "../../../lib/i18n-server";
-import { setSetting, storedSettings, type SettingKey } from "../../../lib/settings";
+import { saveSettings, storedSettings, type SettingKey } from "../../../lib/settings";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,11 +22,12 @@ async function save(form: FormData) {
   "use server";
   const admin = await currentAdmin();
   if (!admin) notFound();
-  let ok = true;
-  for (const { key, money } of FIELDS) {
+  // An empty field means the standard value, as the page says.
+  const values = FIELDS.map(({ key, money }) => {
     const text = String(form.get(key) ?? "").trim();
-    if (!(await setSetting(key, text === "" ? null : money ? Number(text) : text, admin.id))) ok = false;
-  }
+    return [key, text === "" ? null : money ? Number(text) : text] as const;
+  });
+  const ok = await saveSettings(Object.fromEntries(values), admin.id);
   redirect(`/admin/settings?${ok ? "saved" : "invalid"}=1`);
 }
 
