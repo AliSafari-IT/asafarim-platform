@@ -16,10 +16,10 @@
       "kind": "app",
       "folder": "apps/admin",
       "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
-      "sha": "c2283957",
-      "date": "2026-12-25",
+      "sha": "c49918b6",
+      "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 112,
+      "commits": 113,
       "dependents": 0
     },
     {
@@ -93,10 +93,10 @@
       "kind": "package",
       "folder": "packages/auth",
       "description": "Shared Auth.js v5 authentication for the ASafariM Platform",
-      "sha": "d547019c",
+      "sha": "c49918b6",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 68,
+      "commits": 69,
       "dependents": 13
     },
     {
@@ -108,7 +108,7 @@
       "date": "2026-10-03",
       "since": "2026-07-04",
       "commits": 3,
-      "dependents": 25
+      "dependents": 26
     },
     {
       "name": "@asafarim/country-language-selector",
@@ -126,10 +126,10 @@
       "kind": "package",
       "folder": "packages/db",
       "description": "Shared PostgreSQL/Prisma database package for the ASafariM Platform",
-      "sha": "d547019c",
+      "sha": "c49918b6",
       "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 68,
+      "commits": 69,
       "dependents": 10
     },
     {
@@ -148,10 +148,10 @@
       "kind": "app",
       "folder": "apps/hub",
       "description": "ASafariM Hub - logged-in user dashboard (hub.asafarim.com)",
-      "sha": "c3fb250b",
-      "date": "2026-12-25",
+      "sha": "c49918b6",
+      "date": "2026-12-26",
       "since": "2026-07-04",
-      "commits": 96,
+      "commits": 97,
       "dependents": 0
     },
     {
@@ -170,11 +170,22 @@
       "kind": "app",
       "folder": "apps/resumatch",
       "description": "ResuMatch - AI-powered CV tailoring: paste a job URL, tailor your resume to it (resumatch.asafarim.com)",
-      "sha": "c2283957",
-      "date": "2026-12-25",
+      "sha": "c49918b6",
+      "date": "2026-12-26",
       "since": "2026-09-18",
-      "commits": 196,
+      "commits": 197,
       "dependents": 0
+    },
+    {
+      "name": "@asafarim/safe-fetch",
+      "kind": "package",
+      "folder": "packages/safe-fetch",
+      "description": "Server-side fetch for addresses a user supplied: public https only, checked on the address the connection actually goes to.",
+      "sha": "c49918b6",
+      "date": "2026-12-26",
+      "since": "2026-12-26",
+      "commits": 1,
+      "dependents": 3
     },
     {
       "name": "@asafarim/seed-manager",
@@ -236,10 +247,10 @@
       "kind": "app",
       "folder": "apps/tasks-ai",
       "description": "TasksAI - AI-native work execution: scattered intent to trusted execution (tasks-ai.asafarim.com)",
-      "sha": "4fc26a1b",
-      "date": "2026-12-23",
+      "sha": "c49918b6",
+      "date": "2026-12-26",
       "since": "2026-09-06",
-      "commits": 99,
+      "commits": 100,
       "dependents": 0
     },
     {
@@ -346,10 +357,10 @@
       "kind": "app",
       "folder": "apps/timelineai",
       "description": "TimelineAI: create polished, visual timelines — project, historical, roadmap, Gantt, calendar, and interactive.",
-      "sha": "9e62bb7b",
+      "sha": "c49918b6",
       "date": "2026-12-26",
       "since": "2026-08-08",
-      "commits": 102,
+      "commits": 103,
       "dependents": 0
     },
     {
@@ -357,10 +368,10 @@
       "kind": "app",
       "folder": "apps/vionto",
       "description": "",
-      "sha": "9e62bb7b",
+      "sha": "c49918b6",
       "date": "2026-12-26",
       "since": "2026-07-15",
-      "commits": 152,
+      "commits": 153,
       "dependents": 0
     }
   ],
