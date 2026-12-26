@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Session } from "next-auth";
 import { auth } from "./auth";
@@ -6,6 +7,22 @@ import { hasRole } from "./roles";
 /** Current session, or null when not signed in. */
 export async function getSession(): Promise<Session | null> {
   return auth();
+}
+
+/** Hub's page that asks for the code from the authenticator app, then returns to `callbackUrl`. */
+export function secondStepUrl(callbackUrl: string): string {
+  const url = new URL("/second-step", process.env.NEXT_PUBLIC_HUB_URL ?? "http://localhost:3001");
+  url.searchParams.set("callbackUrl", callbackUrl);
+  return url.toString();
+}
+
+/** This app's public origin. Hub checks it against the platform's own before returning there. */
+async function currentOrigin(): Promise<string> {
+  const list = await headers();
+  const host = list.get("x-forwarded-host") ?? list.get("host") ?? "";
+  const protocol =
+    list.get("x-forwarded-proto") ?? (process.env.NODE_ENV === "production" ? "https" : "http");
+  return `${protocol}://${host}/`;
 }
 
 /**
@@ -34,7 +51,8 @@ export async function requireUser(options?: {
 /**
  * Require a signed-in user with at least one of the given roles.
  * Unauthenticated users are redirected to sign-in; authenticated users
- * without the role are redirected to `deniedUrl` (default "/denied").
+ * without the role are redirected to `deniedUrl` (default "/denied"). An
+ * admin who hasn't passed the second step yet is sent to Hub to do that.
  */
 export async function requireRole(
   role: string | string[],
@@ -43,6 +61,9 @@ export async function requireRole(
   const session = await requireUser(options);
 
   if (!hasRole(session, role)) {
+    if (session.secondStepPending) {
+      redirect(secondStepUrl(options?.callbackUrl ?? (await currentOrigin())));
+    }
     redirect(options?.deniedUrl ?? "/denied");
   }
 

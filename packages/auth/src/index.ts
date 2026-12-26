@@ -52,7 +52,15 @@ export {
   type NavModuleGroup,
 } from "./modules";
 export { hasPermission, getUserPermissions } from "./permissions";
-export { getSession, requireUser, requireRole } from "./session";
+export { getSession, requireUser, requireRole, secondStepUrl } from "./session";
+export {
+  confirmSecondStep,
+  passSecondStep,
+  removeSecondStep,
+  renewRecoveryCodes,
+  startSecondStep,
+  type SecondStepResult,
+} from "./second-step";
 export { generateUniqueUsername, slugifyUsername } from "./username";
 export { requestEmailLoginCode, type RequestCodeResult } from "./email-code";
 export { createTransport, getSmtpConfig } from "./mailer";

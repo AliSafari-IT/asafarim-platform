@@ -8,6 +8,7 @@ import {
 } from "./providers";
 import { AccountStatusUnavailableError, createAccountStatusClient, type AccountStatusLookup } from "./account-status";
 import { TERMS_VERSION } from "./legal";
+import { rolesAfterSecondStep } from "./second-step-rules";
 import { generateUniqueUsername } from "./username";
 import { parseUserAgent, getClientIpFromHeaders } from "./device-context";
 import "./types";
@@ -175,6 +176,11 @@ class RegistrationClosedError extends Error {
   }
 }
 
+const SIGN_IN_USER = {
+  userRoles: { select: { role: { select: { name: true } } } },
+  secondStep: { select: { confirmedAt: true } },
+} as const;
+
 async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
   const accountUser = account
     ? await prisma.account.findUnique({
@@ -191,21 +197,21 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
   let dbUser = accountUser
     ? await prisma.user.findUnique({
         where: { id: accountUser.userId },
-        include: { userRoles: { select: { role: { select: { name: true } } } } },
+        include: SIGN_IN_USER,
       })
     : null;
 
   if (!dbUser && user.id) {
     dbUser = await prisma.user.findUnique({
       where: { id: user.id },
-      include: { userRoles: { select: { role: { select: { name: true } } } } },
+      include: SIGN_IN_USER,
     });
   }
 
   if (!dbUser && user.email) {
     dbUser = await prisma.user.findUnique({
       where: { email: user.email },
-      include: { userRoles: { select: { role: { select: { name: true } } } } },
+      include: SIGN_IN_USER,
     });
   }
 
@@ -228,7 +234,7 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
         // continuing means agreeing to the terms (#1033).
         termsAcceptances: { create: { termsVersion: TERMS_VERSION, method: "google" } },
       },
-      include: { userRoles: { select: { role: { select: { name: true } } } } },
+      include: SIGN_IN_USER,
     });
   }
 
@@ -265,7 +271,7 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
     dbUser = await prisma.user.update({
       where: { id: dbUser.id },
       data: updates,
-      include: { userRoles: { select: { role: { select: { name: true } } } } },
+      include: SIGN_IN_USER,
     });
   }
 
@@ -312,7 +318,7 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
 
   return prisma.user.findUnique({
     where: { id: dbUser.id },
-    include: { userRoles: { select: { role: { select: { name: true } } } } },
+    include: SIGN_IN_USER,
   });
 }
 
@@ -332,6 +338,7 @@ async function loadSessionUser(userId: string) {
       isActive: true,
       sessionVersion: true,
       userRoles: { select: { role: { select: { name: true } } } },
+      secondStep: { select: { confirmedAt: true } },
     },
   });
   return dbUser?.isActive ? dbUser : null;
@@ -339,11 +346,20 @@ async function loadSessionUser(userId: string) {
 
 type SessionUser = NonNullable<Awaited<ReturnType<typeof loadSessionUser>>>;
 
+/** Admin roles count in this session only once its second step is done, if the account has one. */
+function applyRolesToToken(token: Record<string, unknown>, roles: string[], hasSecondStep: boolean) {
+  const held = rolesAfterSecondStep(roles, hasSecondStep, token.secondStepAt);
+  token.roles = held.roles;
+  token.secondStepPending = held.pending;
+}
+
 function applyDbUserToToken(token: Record<string, unknown>, dbUser: SessionUser | null) {
   if (!dbUser) return;
   token.sub = dbUser.id;
-  token.roles = dbUser.userRoles.map(
-    (ur: { role: { name: string } }) => ur.role.name
+  applyRolesToToken(
+    token,
+    dbUser.userRoles.map((ur: { role: { name: string } }) => ur.role.name),
+    Boolean(dbUser.secondStep?.confirmedAt)
   );
   token.name = dbUser.name;
   token.picture = dbUser.image;
@@ -381,7 +397,9 @@ async function recheckThroughAdmin<T extends Record<string, unknown>>(token: T, 
   try {
     const status = await accountStatus(userId);
     if (!status?.isActive || isSignedOutElsewhere(token, status.sessionVersion)) return null;
-    return { ...token, roles: status.roles, isActive: true };
+    const checked = { ...token, isActive: true };
+    applyRolesToToken(checked, status.roles, status.hasSecondStep ?? false);
+    return checked;
   } catch (error) {
     if (error instanceof AccountStatusUnavailableError && error.backingOff) return token;
     console.error(
@@ -549,6 +567,8 @@ export const authConfig: NextAuthConfig = {
     async jwt({ token, user, account }) {
       if (user) {
         const dbUser = await ensureAuthUser(user, account);
+        // Every sign-in asks for the second step again.
+        delete token.secondStepAt;
         applyDbUserToToken(token, dbUser);
         // Set at sign-in only: a later read compares it, never renews it.
         token.sessionVersion = dbUser?.sessionVersion ?? 0;
@@ -604,6 +624,8 @@ export const authConfig: NextAuthConfig = {
           token.emailVerified ? new Date(token.emailVerified as string) : null
         ) as typeof session.user.emailVerified;
         session.user.isActive = token.isActive as boolean;
+        if (token.secondStepPending) session.secondStepPending = true;
+        if (typeof token.secondStepAt === "number") session.secondStepAt = token.secondStepAt;
         if (typeof token.name === "string" || token.name === null) {
           session.user.name = (token.name as string | null) ?? null;
         }

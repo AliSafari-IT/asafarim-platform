@@ -23,6 +23,7 @@
     "jose": "^6.2.12",
     "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

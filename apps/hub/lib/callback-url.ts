@@ -13,5 +13,5 @@ export const normalizeCallbackUrl = createCallbackUrlNormalizer({
   selfOrigin: new URL(getPlatformLinks().hub).origin,
   trustedOrigins: getTrustedPlatformOrigins(),
   fallback: DEFAULT_CALLBACK,
-  signInPaths: ["/sign-in", "/sign-up"],
+  signInPaths: ["/sign-in", "/sign-up", "/second-step"],
 });

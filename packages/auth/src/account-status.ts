@@ -1,5 +1,6 @@
 import type { Session } from "next-auth";
 import { rolesInclude } from "./roles";
+import { rolesAfterSecondStep } from "./second-step-rules";
 
 /**
  * The account's current standing, read live instead of from the JWT.
@@ -28,6 +29,8 @@ export interface AccountStatus {
   roles: string[];
   /** Sessions issued under a lower number have ended. Absent from an Admin that predates it. */
   sessionVersion?: number;
+  /** Admin roles need a code from the account's authenticator app. Absent from an Admin that predates it. */
+  hasSecondStep?: boolean;
 }
 
 /** Wire shape of `GET /api/internal/account-status?userId=…`. `null`: no such account. */
@@ -92,11 +95,12 @@ export function parseAccountStatusResponse(body: unknown): AccountStatus | null 
   ) {
     throw new AccountStatusUnavailableError("malformed account-status response");
   }
-  const { isActive, roles, sessionVersion } = account as AccountStatus;
+  const { isActive, roles, sessionVersion, hasSecondStep } = account as AccountStatus;
   return {
     isActive,
     roles: [...roles],
     ...(typeof sessionVersion === "number" ? { sessionVersion } : {}),
+    ...(typeof hasSecondStep === "boolean" ? { hasSecondStep } : {}),
   };
 }
 
@@ -206,5 +210,7 @@ export async function hasCurrentRole(
     options.onError?.(error);
     return false;
   }
-  return !!status && status.isActive && rolesInclude(status.roles, role);
+  if (!status?.isActive) return false;
+  const { roles } = rolesAfterSecondStep(status.roles, status.hasSecondStep ?? false, session.secondStepAt);
+  return rolesInclude(roles, role);
 }

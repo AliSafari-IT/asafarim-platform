@@ -158,6 +158,13 @@ describe("hasCurrentRole", () => {
     expect(await hasCurrentRole(session(["standard_user"]), "admin", lookup)).toBe(true);
   });
 
+  it("refuses an admin whose session hasn't passed the second step", async () => {
+    const lookup = answer({ isActive: true, roles: ["admin"], hasSecondStep: true });
+    expect(await hasCurrentRole(session(["admin"]), "admin", lookup)).toBe(false);
+    const passed = { ...session(["admin"]), secondStepAt: Math.floor(Date.now() / 1000) };
+    expect(await hasCurrentRole(passed, "admin", lookup)).toBe(true);
+  });
+
   it("denies, and reports, when the lookup fails", async () => {
     const onError = vi.fn();
     const failure = new AccountStatusUnavailableError("down");

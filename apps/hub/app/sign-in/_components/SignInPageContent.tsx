@@ -7,7 +7,7 @@ import { signIn, useSession } from "next-auth/react";
 import { Alert, Button, FormRow, Input, Kicker, Label } from "@asafarim/ui";
 import { SIGN_IN_ERROR_CODES } from "@asafarim/auth/sign-in-errors";
 import { normalizeCallbackUrl } from "@/lib/callback-url";
-import { navigateAfterSignIn } from "./navigate-after-sign-in";
+import { isSecondStepPending, navigateAfterSignIn, secondStepPath } from "./navigate-after-sign-in";
 import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "../../_components/PasswordField";
 import { MethodTabs, type SignInMethod } from "./MethodTabs";
@@ -85,7 +85,7 @@ function SignInPageContentInner() {
         return;
       }
       setSceneState("success");
-      navigateAfterSignIn(callbackUrl, router);
+      navigateAfterSignIn(callbackUrl, router, await isSecondStepPending());
     } catch {
       setError("Something went wrong. Please try again.");
       setSceneState("error");
@@ -97,7 +97,7 @@ function SignInPageContentInner() {
   async function handleGoogleSignIn() {
     setIsLoading(true);
     setSceneState("checking");
-    await signIn("google", { callbackUrl, redirect: true });
+    await signIn("google", { callbackUrl: secondStepPath(callbackUrl), redirect: true });
   }
 
   return (

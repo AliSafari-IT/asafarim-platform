@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { getSession, secondStepUrl } from "@asafarim/auth";
 import { getAuthedUser } from "@/lib/server/auth";
 import { isAdmin } from "@/lib/server/profiles";
 import { AdminShell } from "./AdminShell";
@@ -17,6 +18,9 @@ export default async function AdminLayout({
   }
 
   if (!isAdmin(user)) {
+    if ((await getSession())?.secondStepPending) {
+      redirect(secondStepUrl(`${process.env.NEXT_PUBLIC_EDUMATCH_URL ?? "http://localhost:3009"}/admin`));
+    }
     redirect("/");
   }
 

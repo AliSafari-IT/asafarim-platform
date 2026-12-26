@@ -41,6 +41,10 @@ model User {
   /// Raised to sign the user out everywhere. A session issued under a lower number has ended.
   sessionVersion Int @default(0)
 
+  // Authenticator app: once confirmed, admin roles need a code from it
+  secondStep    UserSecondStep?
+  recoveryCodes UserRecoveryCode[]
+
   // Auth.js relations
   accounts Account[]
   sessions Session[]
@@ -330,6 +334,35 @@ model PlatformSetting {
   updatedAt DateTime @updatedAt
 
   @@index([key])
+}
+
+/// A user's authenticator app. Counts only once `confirmedAt` is set, after a first correct code.
+model UserSecondStep {
+  userId      String    @id
+  /// Encrypted with SETTINGS_ENCRYPTION_KEY (see src/secret-cipher.ts)
+  secret      String
+  confirmedAt DateTime?
+  /// The 30-second period of the last accepted code: each code works once
+  lastPeriod  Int       @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Single-use codes for when the authenticator app is not at hand. Only hashes are stored.
+model UserRecoveryCode {
+  id       String    @id @default(cuid())
+  userId   String
+  codeHash String
+  usedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, codeHash])
 }
 
 // ─── Audit Log ─────────────────────────────────────────────────

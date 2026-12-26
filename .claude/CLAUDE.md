@@ -58,7 +58,7 @@ pnpm deploy:prod          # runs infra/scripts/deploy-prod.sh
 ## Architecture
 
 ### Authentication (Auth.js v5)
-**Hub** (`apps/hub`, port 3001) is the central sign-in gateway. All other apps redirect unauthenticated users to Hub and share a cookie domain (`.asafarim.com` prod / `localhost` dev). Providers: Email+password (bcryptjs), Email OTP (nodemailer SMTP), Google OAuth. Sessions are JWT (no DB adapter). Auth logic lives in `packages/auth`.
+**Hub** (`apps/hub`, port 3001) is the central sign-in gateway. All other apps redirect unauthenticated users to Hub and share a cookie domain (`.asafarim.com` prod / `localhost` dev). Providers: Email+password (bcryptjs), Email OTP (nodemailer SMTP), Google OAuth. Sessions are JWT (no DB adapter). Auth logic lives in `packages/auth`. An admin can add an authenticator app (`second-step.ts`): until the code is entered, the session lacks the `admin`/`superadmin` roles in every app, so check roles through the session, never straight from `UserRole`. Locked out: `infra/scripts/reset-second-step.sh`.
 
 ### Database Strategy
 Two ORM layers coexist to avoid schema conflicts:

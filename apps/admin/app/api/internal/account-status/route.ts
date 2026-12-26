@@ -6,7 +6,8 @@ import { prisma } from "@asafarim/db";
 /**
  * GET /api/internal/account-status?userId=<platform user id>
  *
- * An account's current `isActive`, role names and `sessionVersion`, for admin gates in apps on
+ * An account's current `isActive`, role names, `sessionVersion` and
+ * whether admin roles need the second sign-in step, for admin gates in apps on
  * their own isolated database (ResuMatch, …), which can't read the platform
  * `User` table and would otherwise trust the roles frozen into the session
  * JWT at sign-in. Consumed through `createAccountStatusClient` in
@@ -51,6 +52,7 @@ export async function GET(request: Request) {
         isActive: true,
         sessionVersion: true,
         userRoles: { select: { role: { select: { name: true } } } },
+        secondStep: { select: { confirmedAt: true } },
       },
     });
     const body: AccountStatusWireResponse = {
@@ -58,6 +60,7 @@ export async function GET(request: Request) {
         ? {
             isActive: user.isActive,
             sessionVersion: user.sessionVersion,
+            hasSecondStep: Boolean(user.secondStep?.confirmedAt),
             roles: user.userRoles.map((userRole: { role: { name: string } }) => userRole.role.name),
           }
         : null,

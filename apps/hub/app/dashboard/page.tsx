@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser, hasRole, ROLES, getAccessibleApps } from "@asafarim/auth";
 import { prisma } from "@asafarim/db";
-import { Badge, ButtonLink, getPlatformLinks } from "@asafarim/ui";
+import { Alert, Badge, ButtonLink, getPlatformLinks } from "@asafarim/ui";
 import {
   countSignInsSince,
   getRecentSignIns,
@@ -109,6 +109,13 @@ export default async function DashboardPage() {
           </ButtonLink>
         </div>
       </header>
+
+      {session.secondStepPending ? (
+        <Alert tone="info">
+          Your admin access is waiting for a code from your authenticator app.{" "}
+          <a href="/second-step">Enter the code</a>
+        </Alert>
+      ) : null}
 
       <section className={styles.stats} aria-label="Account summary">
         {stats.map((stat) => (
