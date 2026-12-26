@@ -30,6 +30,8 @@ export type TutorMatchInput = {
   maxDistanceKm?: number;
   preferOnline?: boolean;
   limit?: number;
+  /** Safeguarding: set for a student who is (or may be) a minor. */
+  onlyClearedForMinors?: boolean;
 };
 
 /**
@@ -55,7 +57,12 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
 export async function findNearbyTutors(
   input: TutorMatchInput,
 ): Promise<ScoredTutor[]> {
-  const { studentLocation, maxDistanceKm = 50, limit = 20 } = input;
+  const {
+    studentLocation,
+    maxDistanceKm = 50,
+    limit = 20,
+    onlyClearedForMinors = false,
+  } = input;
 
   const requireVerified = unverifiedTutorsExcluded();
   const tutors = await prisma.eduTutorProfile.findMany({
@@ -65,6 +72,7 @@ export async function findNearbyTutors(
         { homeLat: { not: null }, homeLng: { not: null } },
       ],
       ...(requireVerified ? { verifiedAt: { not: null } } : {}),
+      ...(onlyClearedForMinors ? { clearedForMinorsAt: { not: null } } : {}),
     },
     select: {
       userId: true,

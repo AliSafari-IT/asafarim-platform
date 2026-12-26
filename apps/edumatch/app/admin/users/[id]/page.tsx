@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@asafarim/shared-i18n";
+import { EDU_APPROVED_ROLE, isEduAdminRole } from "@/lib/roles";
 
 type StudentProfile = {
   id: string;
@@ -83,6 +84,7 @@ export default function UserDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async (id: string) => {
     setLoading(true);
@@ -106,6 +108,27 @@ export default function UserDetailPage() {
   useEffect(() => {
     if (params.id) void load(params.id);
   }, [load, params.id]);
+
+  const approved = user?.roles.includes(EDU_APPROVED_ROLE) ?? false;
+
+  async function toggleAccess() {
+    if (!user) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/users/${user.id}/approval`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved: !approved }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await load(user.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to update");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div>
@@ -146,6 +169,37 @@ export default function UserDetailPage() {
               ))}
             </div>
           </div>
+
+          {/* Access to EduMatch */}
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-panel)] p-4">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--color-text)]">
+                {t("edumatch.admin.users.access.title")}
+              </h2>
+              <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                {isEduAdminRole(user.roles)
+                  ? t("edumatch.admin.users.access.admin")
+                  : approved
+                    ? t("edumatch.admin.users.access.approved")
+                    : t("edumatch.admin.users.access.waiting")}
+              </p>
+            </div>
+            {!isEduAdminRole(user.roles) && (
+              <button
+                type="button"
+                data-testid="toggle-access"
+                disabled={saving}
+                onClick={() => void toggleAccess()}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 ${
+                  approved ? "bg-red-600 hover:bg-red-700" : "bg-green-700 hover:bg-green-800"
+                }`}
+              >
+                {approved
+                  ? t("edumatch.admin.users.access.remove")
+                  : t("edumatch.admin.users.access.approve")}
+              </button>
+            )}
+          </section>
 
           {/* Account */}
           <section className="rounded-lg border border-[var(--color-border)] bg-[var(--color-panel)] p-4">

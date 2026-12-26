@@ -43,6 +43,7 @@ import {
   type IntakeTurnView,
 } from "./learning-intake";
 import type { Attachment } from "./validation";
+import { gdpr } from "@/content/gdpr";
 
 export class BriefError extends Error {
   constructor(
@@ -151,7 +152,8 @@ function fieldsToRowData(fields: BriefFields) {
       : Prisma.DbNull) as Prisma.InputJsonValue,
     deadlineAt: fields.deadlineAt ?? null,
     deadlineKind: fields.deadlineKind ?? null,
-    accessibilityNeeds: fields.accessibilityNeeds ?? null,
+    // An empty value is how the student removes it on the review screen.
+    accessibilityNeeds: fields.accessibilityNeeds || null,
     estimatedSessions: fields.estimatedSessions ?? null,
     sessionMinutes: fields.sessionMinutes ?? null,
     confidence: computeBriefCompleteness(fields),
@@ -572,6 +574,12 @@ export async function patchBrief(
   }
 
   const { attachments, ...fields } = patch;
+  if (existing.confirmedAt && fields.accessibilityNeeds) {
+    throw new BriefError(
+      "Learning support needs can't be added after the brief is confirmed.",
+      "INVALID_STATE",
+    );
+  }
   const merged: BriefFields = { ...rowToFields(existing) };
   for (const [key, value] of Object.entries(fields)) {
     if (value !== undefined) (merged as Record<string, unknown>)[key] = value;
@@ -594,10 +602,15 @@ export async function patchBrief(
  * The student approves the brief for sharing. This is the only door between
  * "my private conversation" and "a document tutors can read", so it also
  * creates the EduInquiry the existing quote/booking machinery hangs off.
+ *
+ * Learning support needs go along only when the student agreed to that.
+ * Without a yes they are removed from the brief here, before the inquiry text
+ * is made from it, so no later step can show them to a tutor.
  */
 export async function confirmBrief(
   briefId: string,
   studentId: string,
+  { shareSupportNeeds = false }: { shareSupportNeeds?: boolean } = {},
 ): Promise<BriefView> {
   const existing = await loadBrief(briefId, studentId);
   if (existing.status === "ARCHIVED") {
@@ -614,16 +627,26 @@ export async function confirmBrief(
     );
   }
 
+  const accessibilityNeeds = shareSupportNeeds
+    ? existing.accessibilityNeeds
+    : null;
+
   const inquiryId =
-    existing.inquiryId ?? (await createInquiryForBrief(studentId, existing));
+    existing.inquiryId ??
+    (await createInquiryForBrief(studentId, { ...existing, accessibilityNeeds }));
 
   const row = await prisma.eduLearningBrief.update({
     where: { id: briefId },
-    data: { status: "CONFIRMED", confirmedAt: new Date(), inquiryId },
+    data: {
+      status: "CONFIRMED",
+      confirmedAt: new Date(),
+      inquiryId,
+      accessibilityNeeds,
+    },
     include: { turns: true },
   });
 
-  void recordEduAuditEvent({
+  await recordEduAuditEvent({
     actorId: studentId,
     actorRole: "STUDENT",
     action: "BRIEF_CONFIRMED",
@@ -631,7 +654,16 @@ export async function confirmBrief(
     entityId: briefId,
     prevState: existing.status,
     nextState: "CONFIRMED",
-    metadata: { inquiryId },
+    metadata: {
+      inquiryId,
+      // Proof of the choice, never the needs themselves.
+      ...(existing.accessibilityNeeds
+        ? {
+            supportNeedsConsent: shareSupportNeeds,
+            noticeVersion: gdpr.version,
+          }
+        : {}),
+    },
   });
 
   return toBriefView(row);

@@ -132,6 +132,14 @@ export const briefPatchSchema = briefFieldsSchema.extend({
 });
 export type BriefPatch = z.infer<typeof briefPatchSchema>;
 
+/**
+ * What the student sends when confirming. Learning support needs can say
+ * something about health, so sharing them takes a separate, explicit yes.
+ */
+export const briefConfirmSchema = z.object({
+  shareSupportNeeds: z.boolean().default(false),
+});
+
 /** The opening message of an intake conversation. */
 export const intakeStartSchema = z.object({
   message: z.string().trim().min(2).max(4000),

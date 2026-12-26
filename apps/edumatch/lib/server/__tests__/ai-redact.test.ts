@@ -59,6 +59,11 @@ describe("redactForProvider: personal data and secrets are removed", () => {
     expect(r("call 04701234560470654321")).toBe("call [PHONE]");
   });
 
+  it("keeps a date but not the phone number beside it", () => {
+    expect(r("12-01-2027 0470 12 34 57")).toBe("12-01-2027 [PHONE]");
+    expect(r("0470 12 34 56 12/01/2027")).toBe("[PHONE] 12/01/2027");
+  });
+
   it("counts every phone number in a split match", () => {
     const { counts } = redactForProvider("0470 12 34 56 / 02 123 45 67");
     expect(counts).toEqual({ "[PHONE]": 2 });
@@ -92,6 +97,9 @@ describe("redactForProvider: homework content is not mangled", () => {
     "The sequence 1, 2, 3, 4, 5, 6, 7, 8, 9 — what comes next?",
     "The French Revolution started on 1789-07-14.",
     "My essay is due 2026-10-18 at 23:59.",
+    "My exam is on 12-01-2027 14:00.",
+    "My exam is on 12/01/2027 14:00 and 2027-01-12 09:30.",
+    "Holidays from 12/01/2027 - 15/01/2027.",
     "Prove that 1000000007 is prime.",
     "Multiply 123456789 by 987654321.",
     "for (let i = 0; i < 10; i++) { total += i * 2; }",

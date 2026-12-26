@@ -8,6 +8,7 @@
  */
 import { parseConfig, type Language } from "@asafarim/gdpr-be";
 import { toBaseLanguage } from "@asafarim/shared-i18n";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 const HOSTING = {
   en: "Our hosting provider",
@@ -69,7 +70,7 @@ export const gdpr = parseConfig({
   controller: {
     name: "ASafariM Digital",
     address: "Hasselt, Belgium",
-    email: "contact@asafarim.com",
+    email: CONTACT_EMAIL,
   },
   site: {
     name: "EduMatch",
@@ -89,10 +90,10 @@ export const gdpr = parseConfig({
         de: "Ihr Konto und Profil",
       },
       purpose: {
-        en: "To sign you in with your ASafariM account and set up EduMatch for you. The privacy notice of asafarim.com explains the account itself.",
-        nl: "Om u aan te melden met uw ASafariM-account en EduMatch voor u in te stellen. De privacyverklaring van asafarim.com legt het account zelf uit.",
-        fr: "Pour vous connecter avec votre compte ASafariM et configurer EduMatch pour vous. La déclaration de confidentialité d’asafarim.com explique le compte lui-même.",
-        de: "Um Sie mit Ihrem ASafariM-Konto anzumelden und EduMatch für Sie einzurichten. Die Datenschutzerklärung von asafarim.com erklärt das Konto selbst.",
+        en: "To sign you in with your ASafariM account and set up EduMatch for you. An administrator approves each account before it can be used. The privacy notice of asafarim.com explains the account itself.",
+        nl: "Om u aan te melden met uw ASafariM-account en EduMatch voor u in te stellen. Een beheerder keurt elk account goed voordat het kan worden gebruikt. De privacyverklaring van asafarim.com legt het account zelf uit.",
+        fr: "Pour vous connecter avec votre compte ASafariM et configurer EduMatch pour vous. Un administrateur approuve chaque compte avant son utilisation. La déclaration de confidentialité d’asafarim.com explique le compte lui-même.",
+        de: "Um Sie mit Ihrem ASafariM-Konto anzumelden und EduMatch für Sie einzurichten. Ein Administrator gibt jedes Konto frei, bevor es genutzt werden kann. Die Datenschutzerklärung von asafarim.com erklärt das Konto selbst.",
       },
       people: {
         en: "Students, parents, guardians and tutors",
@@ -141,10 +142,10 @@ export const gdpr = parseConfig({
         de: "Kinder und ihre Eltern oder Vormunde",
       },
       purpose: {
-        en: "To let a parent or guardian create and manage the profile of a child who is too young to do so, and to have them make the bookings. The learning brief of a child with such a profile goes only to tutors we have cleared for working with minors. The age is 13 in Belgium, 15 in France and 16 in the Netherlands, Luxembourg, Germany and every other country.",
-        nl: "Om een ouder of voogd het profiel te laten maken en beheren van een kind dat daar te jong voor is, en hen de boekingen te laten doen. De leerfiche van een kind met zo’n profiel gaat alleen naar tutors die we voor werk met minderjarigen hebben goedgekeurd. De leeftijd is 13 in België, 15 in Frankrijk en 16 in Nederland, Luxemburg, Duitsland en elk ander land.",
-        fr: "Pour permettre à un parent ou tuteur légal de créer et gérer le profil d’un enfant trop jeune pour le faire, et pour qu’il fasse les réservations. La fiche d’apprentissage d’un enfant qui a un tel profil n’est envoyée qu’aux enseignants que nous avons approuvés pour travailler avec des mineurs. L’âge est de 13 ans en Belgique, 15 ans en France et 16 ans aux Pays-Bas, au Luxembourg, en Allemagne et dans tout autre pays.",
-        de: "Damit ein Elternteil oder Vormund das Profil eines Kindes anlegen und verwalten kann, das dafür zu jung ist, und damit diese Person die Buchungen vornimmt. Die Lernübersicht eines Kindes mit einem solchen Profil geht nur an Tutoren, die wir für die Arbeit mit Minderjährigen zugelassen haben. Die Altersgrenze ist 13 Jahre in Belgien, 15 in Frankreich und 16 in den Niederlanden, Luxemburg, Deutschland und jedem anderen Land.",
+        en: "To let a parent or guardian create and manage the profile of a child who is too young to do so, and to have them make the bookings. Requests from anyone under 18, or whose age we don't know, go only to tutors we have cleared for working with minors. The age for managing your own profile is 13 in Belgium, 15 in France and 16 in the Netherlands, Luxembourg, Germany and every other country.",
+        nl: "Om een ouder of voogd het profiel te laten maken en beheren van een kind dat daar te jong voor is, en hen de boekingen te laten doen. Aanvragen van iedereen onder 18, of van wie we de leeftijd niet kennen, gaan alleen naar tutors die we voor werk met minderjarigen hebben goedgekeurd. De leeftijd om zelf een profiel te beheren is 13 in België, 15 in Frankrijk en 16 in Nederland, Luxemburg, Duitsland en elk ander land.",
+        fr: "Pour permettre à un parent ou tuteur légal de créer et gérer le profil d’un enfant trop jeune pour le faire, et pour qu’il fasse les réservations. Les demandes de toute personne de moins de 18 ans, ou dont nous ne connaissons pas l’âge, ne vont qu’aux enseignants que nous avons approuvés pour travailler avec des mineurs. L’âge pour gérer soi-même son profil est de 13 ans en Belgique, 15 ans en France et 16 ans aux Pays-Bas, au Luxembourg, en Allemagne et dans tout autre pays.",
+        de: "Damit ein Elternteil oder Vormund das Profil eines Kindes anlegen und verwalten kann, das dafür zu jung ist, und damit diese Person die Buchungen vornimmt. Anfragen von Personen unter 18 Jahren oder mit unbekanntem Alter gehen nur an Tutoren, die wir für die Arbeit mit Minderjährigen zugelassen haben. Die Altersgrenze für ein selbst verwaltetes Profil ist 13 Jahre in Belgien, 15 in Frankreich und 16 in den Niederlanden, Luxemburg, Deutschland und jedem anderen Land.",
       },
       people: {
         en: "Children whose profile is managed for them, and the parents or guardians who do so",
@@ -197,10 +198,10 @@ export const gdpr = parseConfig({
         de: "Fragen und KI-Hilfe",
       },
       purpose: {
-        en: "To explain your question, keep the conversation and write your learning brief: a summary of what you want to learn. A filter also checks each homework question first. It refuses cheating and points you to people who can help when something is wrong. Please leave out names, addresses, phone numbers and other private details.",
-        nl: "Om uw vraag uit te leggen, het gesprek te bewaren en uw leerfiche te schrijven: een samenvatting van wat u wilt leren. Een filter controleert ook eerst elke huiswerkvraag. Het weigert bedrog en verwijst u naar mensen die kunnen helpen als er iets ergs is. Laat namen, adressen, telefoonnummers en andere privégegevens weg.",
-        fr: "Pour expliquer votre question, conserver la conversation et rédiger votre fiche d’apprentissage : un résumé de ce que vous voulez apprendre. Un filtre vérifie aussi d’abord chaque question de devoirs. Il refuse la triche et vous oriente vers des personnes qui peuvent aider en cas de problème grave. N’indiquez pas de noms, d’adresses, de numéros de téléphone ni d’autres détails privés.",
-        de: "Um Ihre Frage zu erklären, das Gespräch aufzubewahren und Ihre Lernübersicht zu schreiben: eine Zusammenfassung dessen, was Sie lernen möchten. Ein Filter prüft außerdem zuerst jede Hausaufgabenfrage. Er lehnt Betrug ab und verweist Sie an Menschen, die helfen können, wenn etwas nicht stimmt. Bitte lassen Sie Namen, Adressen, Telefonnummern und andere private Angaben weg.",
+        en: "To explain your question, keep the conversation and write your learning brief: a summary of what you want to learn. A filter also checks each homework question first. It refuses cheating and points you to people who can help when something is wrong. Before your text goes to the AI provider, we remove the e-mail addresses and phone numbers we recognise in it, but not those in photos, recordings and files. Please leave out names, addresses, phone numbers and other private details.",
+        nl: "Om uw vraag uit te leggen, het gesprek te bewaren en uw leerfiche te schrijven: een samenvatting van wat u wilt leren. Een filter controleert ook eerst elke huiswerkvraag. Het weigert bedrog en verwijst u naar mensen die kunnen helpen als er iets ergs is. Voordat uw tekst naar de AI-aanbieder gaat, halen we de e-mailadressen en telefoonnummers eruit die we herkennen, maar niet die in foto’s, opnames en bestanden. Laat namen, adressen, telefoonnummers en andere privégegevens weg.",
+        fr: "Pour expliquer votre question, conserver la conversation et rédiger votre fiche d’apprentissage : un résumé de ce que vous voulez apprendre. Un filtre vérifie aussi d’abord chaque question de devoirs. Il refuse la triche et vous oriente vers des personnes qui peuvent aider en cas de problème grave. Avant l’envoi de votre texte au fournisseur d’IA, nous en retirons les adresses e-mail et numéros de téléphone que nous reconnaissons, mais pas ceux des photos, enregistrements et fichiers. N’indiquez pas de noms, d’adresses, de numéros de téléphone ni d’autres détails privés.",
+        de: "Um Ihre Frage zu erklären, das Gespräch aufzubewahren und Ihre Lernübersicht zu schreiben: eine Zusammenfassung dessen, was Sie lernen möchten. Ein Filter prüft außerdem zuerst jede Hausaufgabenfrage. Er lehnt Betrug ab und verweist Sie an Menschen, die helfen können, wenn etwas nicht stimmt. Bevor Ihr Text an den KI-Anbieter geht, entfernen wir daraus die E-Mail-Adressen und Telefonnummern, die wir erkennen, nicht aber die in Fotos, Aufnahmen und Dateien. Bitte lassen Sie Namen, Adressen, Telefonnummern und andere private Angaben weg.",
       },
       people: STUDENTS,
       data: [
@@ -248,10 +249,10 @@ export const gdpr = parseConfig({
         de: "Besonderer Unterstützungsbedarf",
       },
       purpose: {
-        en: "To let a tutor take your needs into account, for example dyslexia. This can say something about your health, so share it only if you want tutors to know. You can change or remove it in your learning brief before any tutor sees it.",
-        nl: "Om een tutor rekening te laten houden met uw noden, bijvoorbeeld dyslexie. Dit kan iets over uw gezondheid zeggen, dus deel het alleen als u wilt dat tutors het weten. U kunt het in uw leerfiche aanpassen of verwijderen voordat een tutor het ziet.",
-        fr: "Pour qu’un enseignant puisse tenir compte de vos besoins, par exemple une dyslexie. Cela peut révéler quelque chose sur votre santé : ne le partagez que si vous voulez que les enseignants le sachent. Vous pouvez le modifier ou le supprimer dans votre fiche avant qu’un enseignant la voie.",
-        de: "Damit ein Tutor auf Ihre Bedürfnisse eingehen kann, zum Beispiel auf eine Legasthenie. Das kann etwas über Ihre Gesundheit aussagen. Teilen Sie es nur mit, wenn Tutoren es wissen sollen. Sie können es in Ihrer Lernübersicht ändern oder entfernen, bevor ein Tutor sie sieht.",
+        en: "To let a tutor take your needs into account, for example dyslexia. This can say something about your health, so tutors see it only if you say yes to that when you approve your learning brief. Without your yes we remove it from the brief.",
+        nl: "Om een tutor rekening te laten houden met uw noden, bijvoorbeeld dyslexie. Dit kan iets over uw gezondheid zeggen, dus tutors zien het alleen als u daar ja op zegt wanneer u uw leerfiche goedkeurt. Zonder uw ja halen we het uit de fiche.",
+        fr: "Pour qu’un enseignant puisse tenir compte de vos besoins, par exemple une dyslexie. Cela peut révéler quelque chose sur votre santé : les enseignants ne le voient que si vous l’acceptez en approuvant votre fiche. Sans votre accord, nous le retirons de la fiche.",
+        de: "Damit ein Tutor auf Ihre Bedürfnisse eingehen kann, zum Beispiel auf eine Legasthenie. Das kann etwas über Ihre Gesundheit aussagen. Tutoren sehen es nur, wenn Sie dem beim Bestätigen Ihrer Lernübersicht zustimmen. Ohne Ihre Zustimmung entfernen wir es aus der Übersicht.",
       },
       people: STUDENTS,
       data: [
@@ -328,10 +329,10 @@ export const gdpr = parseConfig({
       legalBasis: "contract",
       recipients: [
         {
-          en: "Tutors: your learning brief or question with its files once you ask for tutors, and the name and e-mail address of the student or parent once a quote is accepted",
-          nl: "Tutors: uw leerfiche of vraag met de bestanden zodra u om tutors vraagt, en de naam en het e-mailadres van de leerling of ouder zodra een offerte is aanvaard",
-          fr: "Les enseignants : votre fiche ou votre question avec ses fichiers dès que vous demandez des enseignants, et le nom et l’adresse e-mail de l’élève ou du parent dès qu’un devis est accepté",
-          de: "Tutoren: Ihre Lernübersicht oder Frage mit den Dateien, sobald Sie nach Tutoren fragen, sowie Name und E-Mail-Adresse des Schülers oder Elternteils, sobald ein Angebot angenommen ist",
+          en: "Tutors: your learning brief or question with its files once you ask for tutors, and the student's name once a quote is accepted",
+          nl: "Tutors: uw leerfiche of vraag met de bestanden zodra u om tutors vraagt, en de naam van de leerling zodra een offerte is aanvaard",
+          fr: "Les enseignants : votre fiche ou votre question avec ses fichiers dès que vous demandez des enseignants, et le nom de l’élève dès qu’un devis est accepté",
+          de: "Tutoren: Ihre Lernübersicht oder Frage mit den Dateien, sobald Sie nach Tutoren fragen, sowie der Name des Schülers, sobald ein Angebot angenommen ist",
         },
         ADMINS,
         HOSTING,

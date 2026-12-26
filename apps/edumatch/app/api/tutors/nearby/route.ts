@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireStudent, requireTutor } from "@/lib/server/profiles";
 import { handleEduError, badRequest, serverError } from "@/lib/server";
 import { findNearbyTutors, scoreTutors } from "@/lib/server/tutor-matching";
+import { isTreatedAsMinor } from "@/lib/server/minors";
 import { geocodeAddress } from "@/lib/server/geocoding";
 import { z } from "zod";
 
@@ -33,7 +34,7 @@ const nearbySchema = z.object({
  */
 export async function GET(req: Request) {
   try {
-    await requireStudent(); // Must be authenticated student
+    const { profile } = await requireStudent(); // Must be authenticated student
 
     const { searchParams } = new URL(req.url);
     const raw = {
@@ -68,6 +69,7 @@ export async function GET(req: Request) {
       maxDistanceKm: parsed.data.maxDistanceKm,
       preferOnline: parsed.data.preferOnline,
       limit: parsed.data.limit,
+      onlyClearedForMinors: isTreatedAsMinor(profile),
     });
     const scored = scoreTutors(
       tutors,
@@ -102,7 +104,7 @@ export async function GET(req: Request) {
  */
 export async function POST(req: Request) {
   try {
-    await requireStudent();
+    const { profile } = await requireStudent();
 
     const body = (await req.json().catch(() => ({}))) as {
       address?: string;
@@ -145,6 +147,7 @@ export async function POST(req: Request) {
       maxDistanceKm: params.maxDistanceKm,
       preferOnline: params.preferOnline,
       limit: params.limit,
+      onlyClearedForMinors: isTreatedAsMinor(profile),
     });
     const scored = scoreTutors(tutors, params.subject, params.gradeLevel, params.preferOnline);
 

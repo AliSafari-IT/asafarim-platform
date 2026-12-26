@@ -61,6 +61,7 @@ export default function LearnPage() {
   const [needsProfile, setNeedsProfile] = useState(false);
 
   const [candidates, setCandidates] = useState<TutorCandidateView[]>([]);
+  const [dateOfBirthMissing, setDateOfBirthMissing] = useState(false);
   const [quoteRequestId, setQuoteRequestId] = useState<string | null>(null);
 
   const transcriptEnd = useRef<HTMLDivElement>(null);
@@ -152,17 +153,20 @@ export default function LearnPage() {
     }
   }
 
-  async function confirmBrief() {
+  async function confirmBrief(shareSupportNeeds: boolean) {
     if (!briefId) return;
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/learning/briefs/${briefId}/confirm`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shareSupportNeeds }),
       });
       const data = (await res.json()) as {
         brief?: BriefView;
         candidates?: TutorCandidateView[];
+        dateOfBirthMissing?: boolean;
         error?: string;
       };
       if (!res.ok || !data.brief) {
@@ -171,6 +175,7 @@ export default function LearnPage() {
       }
       setBrief(data.brief);
       setCandidates(data.candidates ?? []);
+      setDateOfBirthMissing(data.dateOfBirthMissing ?? false);
       setPhase("REVIEW");
     } catch {
       setError(t("edumatch.learn.error.network"));
@@ -346,6 +351,7 @@ export default function LearnPage() {
         <BriefReview
           brief={brief}
           candidates={candidates}
+          dateOfBirthMissing={dateOfBirthMissing}
           busy={busy}
           onEdit={saveBriefEdits}
           onBack={() => setPhase("TALKING")}

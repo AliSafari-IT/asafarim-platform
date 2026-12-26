@@ -1,5 +1,6 @@
 import { auth } from "@asafarim/auth";
 import { NextResponse } from "next/server";
+import { hasEduAccess } from "../roles";
 
 export type AuthedUser = {
   email: string;
@@ -10,17 +11,20 @@ export type AuthedUser = {
 
 /**
  * Resolve the authenticated user from the next-auth session.
- * Returns null for anonymous requests.
+ * Returns null for anonymous requests, and for people an administrator has not
+ * approved for EduMatch (see lib/roles.ts).
  */
 export async function getAuthedUser(): Promise<AuthedUser | null> {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return null;
+  const roles = session.user.roles ?? [];
+  if (!hasEduAccess(roles)) return null;
   return {
     id: userId,
     email: session.user.email ?? "",  
     tenantId: null,
-    roles: session.user.roles ?? [],
+    roles,
   };
 }
 

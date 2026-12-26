@@ -15,7 +15,8 @@
  * - `[PHONE]` needs 9–15 digits. An unbroken digit run counts only when it
  *   starts with `+` or `0` (how phone numbers are written in the countries
  *   EduMatch serves). Decimals (`3.14159265`) and runs of single digits
- *   (`1 0 0 0 1 0 0 0 1`, a matrix) are never phones.
+ *   (`1 0 0 0 1 0 0 0 1`, a matrix) are never phones, and a written date
+ *   (`12-01-2027`) is kept.
  *
  * Pure and dependency-free. The citation-span mapping from tasks-ai is not
  * copied: the tutor does not cite spans of the input.
@@ -54,7 +55,26 @@ function recheckParts(match: string, separator: RegExp): string | null {
   return parts.map((p, i) => (i % 2 === 1 ? p : phoneOrKeep(p))).join("");
 }
 
+/** A written date with a four-digit year: 12-01-2027, 12/01/2027 or 2027-01-12. */
+const DATE =
+  /(?<!\S)((?:0?[1-9]|[12]\d|3[01])([-/.])(?:0?[1-9]|1[0-2])\2(?:19|20)\d{2}|(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?!\S)/;
+
 function phoneOrKeep(match: string): string {
+  // "12-01-2027 14:00" has enough digits for a phone number, and losing it
+  // would lose an exam date. Keep the date and check what is around it.
+  const date = DATE.exec(match);
+  if (date) {
+    const before = match.slice(0, date.index).trimEnd();
+    const rest = match.slice(date.index + date[1].length);
+    const after = rest.trimStart();
+    return (
+      phoneOrKeep(before) +
+      match.slice(before.length, date.index) +
+      date[1] +
+      rest.slice(0, rest.length - after.length) +
+      phoneOrKeep(after)
+    );
+  }
   const digits = match.replace(/\D/g, "");
   if (digits.length > 15) {
     // Too long for one phone number: usually two numbers the greedy pattern

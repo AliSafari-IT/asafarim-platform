@@ -47,6 +47,9 @@ export type EduAuditAction =
   | "BRIEF_CONFIRMED"
   | "SESSION_RECORDED"
   | "REVIEW_SUBMITTED"
+  // Access to EduMatch
+  | "ACCESS_APPROVED"
+  | "ACCESS_REMOVED"
   // Tutor verification
   | "TUTOR_VERIFICATION_REQUESTED"
   | "TUTOR_VERIFICATION_NEEDS_CHANGES"

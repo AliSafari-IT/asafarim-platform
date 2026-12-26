@@ -83,6 +83,30 @@ describe("setTutorVerificationStatus", () => {
     expect(call.data.verifiedAt).toBeInstanceOf(Date);
   });
 
+  it.each([
+    ["VERIFIED", true, true],
+    ["VERIFIED", false, false],
+    ["NEEDS_CHANGES", true, false],
+    ["REJECTED", true, false],
+  ] as const)(
+    "%s with background check %s clears for minors: %s",
+    async (status, backgroundCheck, cleared) => {
+      vi.mocked(prisma.eduTutorVerification.create).mockResolvedValue({
+        id: "v1",
+      } as never);
+      await setTutorVerificationStatus({
+        tutorId: "t1",
+        reviewerId: "a1",
+        status,
+        checklist: { backgroundCheck },
+      });
+      const call = vi.mocked(prisma.eduTutorProfile.update).mock.calls[0]?.[0] as {
+        data: { clearedForMinorsAt: Date | null };
+      };
+      expect(call.data.clearedForMinorsAt !== null).toBe(cleared);
+    },
+  );
+
   it("REJECTED clears verifiedAt", async () => {
     vi.mocked(prisma.eduTutorVerification.create).mockResolvedValue({
       id: "v1",

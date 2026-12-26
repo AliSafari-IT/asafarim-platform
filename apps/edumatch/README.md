@@ -239,6 +239,15 @@ Auth roles are derived at runtime:
 - `TUTOR`: user has an `EduTutorProfile`.
 - `ADMIN`: user has global `admin`, `superadmin`, or `edumatch_admin` RBAC role.
 
+EduMatch is a showcase, so signing in is not enough: an administrator approves
+each account under `/admin/users/[id]`, which gives it the `edumatch_approved`
+role (`lib/roles.ts`). Everyone else sees the public pages and `/pending`.
+`proxy.ts` checks this for pages and API routes, and `getAuthedUser()` checks it
+again with the current roles. Admins always have access.
+
+Students under 18, or without a date of birth, are only shown to tutors with
+`clearedForMinorsAt`. An administrator sets it while verifying the tutor.
+
 Admin access is enforced at two levels:
 1. **Route guard** — `app/admin/layout.tsx` server-side checks redirect
    unauthenticated and non-admin users before rendering any admin UI.
