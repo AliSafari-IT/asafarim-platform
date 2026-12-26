@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { isPublicHttpsUrl, safeFetch } from "@asafarim/safe-fetch";
 import { z } from "zod";
 import type { RequestContext } from "../context";
 import { ApiError } from "../errors";
@@ -161,7 +162,7 @@ export async function effectiveRetention(ctx: RequestContext) {
 export async function configureAuditStream(ctx: RequestContext, url: string) {
   requireOwner(ctx);
   await assertFeature(ctx, "analytics");
-  if (!url.startsWith("https://")) throw new ApiError("validation_failed", { url: "must be https" });
+  if (!isPublicHttpsUrl(url)) throw new ApiError("validation_failed", { url: "must be a public https address" });
   const secret = randomBytes(24).toString("base64url");
   const row = await ctx.db.auditStream.upsert({
     where: { workspaceId: ctx.workspaceId },
@@ -187,11 +188,10 @@ export async function flushAuditStreams(db: RequestContext["db"]): Promise<{ pus
     const ts = Math.floor(Date.now() / 1000);
     const sig = createHmac("sha256", s.secret).update(`${ts}.${body}`).digest("hex");
     try {
-      const res = await fetch(s.url, {
+      const res = await safeFetch(s.url, {
         method: "POST",
         headers: { "content-type": "application/json", "x-tasksai-timestamp": String(ts), "x-tasksai-signature": sig },
         body,
-        signal: AbortSignal.timeout(10_000),
       });
       if (res.ok) {
         await db.auditStream.update({ where: { id: s.id }, data: { cursor: events[events.length - 1].occurredAt } });
