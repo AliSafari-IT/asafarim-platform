@@ -10,6 +10,6 @@ export function limitResponse(error: unknown): NextResponse | null {
   if (!(error instanceof ViontoLimitError)) return null;
   return NextResponse.json(
     { error: error.message, code: error.reason },
-    { status: error.reason === "active_renders" ? 429 : 503 },
+    { status: error.reason === "active_renders" || error.reason === "user_budget" ? 429 : 503 },
   );
 }

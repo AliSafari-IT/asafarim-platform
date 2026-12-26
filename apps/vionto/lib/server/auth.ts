@@ -9,18 +9,19 @@ export type AuthedUser = {
 };
 
 // ─── Permission Cache ────────────────────────────────────────────
-// Simple in-memory cache to avoid repeated DB queries per request.
-// In production with serverless, this is per-request; with long-running
-// Node.js, consider TTL or Redis.
-let _permissionCache: Map<string, string[]> = new Map();
+// Saves a query per request. Kept for a minute at most, so a removed role
+// stops working soon after.
+const PERMISSION_TTL_MS = 60_000;
+const permissionCache = new Map<string, { permissions: string[]; expiresAt: number }>();
 
 /**
  * Load user permissions from DB by resolving all roles → permissions.
  * Superadmin bypasses this entirely.
  */
 export async function getUserPermissions(userId: string): Promise<string[]> {
-  const cached = _permissionCache.get(userId);
-  if (cached) return cached;
+  const cached = permissionCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) return cached.permissions;
+  permissionCache.delete(userId);
 
   const userWithRoles = await prisma.user.findUnique({
     where: { id: userId },
@@ -55,7 +56,7 @@ export async function getUserPermissions(userId: string): Promise<string[]> {
   }
 
   const result = Array.from(permissions);
-  _permissionCache.set(userId, result);
+  permissionCache.set(userId, { permissions: result, expiresAt: Date.now() + PERMISSION_TTL_MS });
   return result;
 }
 

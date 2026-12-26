@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { UsageLine } from "@asafarim/ai-cost-ledger";
-import { getNumberSetting, getSetting, prisma, type Prisma } from "@asafarim/db";
+import { getNumberSetting, getSetting, prisma, Prisma } from "@asafarim/db";
 
 /**
  * Limits on what Vionto may spend on, and do with, the platform's resources:
- * an off switch and a monthly budget for AI calls paid with the platform's
- * own provider keys, and a cap on one person's unfinished renders.
+ * an off switch and a monthly budget, in total and per person, for AI calls
+ * paid with the platform's own provider keys, and a cap on one person's unfinished renders.
  *
  * **Reserve, then call.** Checking the budget and then calling a provider is
  * a race: parallel requests would all pass. So every paid call first reserves
@@ -24,6 +24,7 @@ import { getNumberSetting, getSetting, prisma, type Prisma } from "@asafarim/db"
 
 export const VIONTO_AI_ENABLED_KEY = "vionto.ai.enabled";
 export const VIONTO_AI_MONTHLY_BUDGET_KEY = "vionto.ai.monthlyBudgetUsd";
+export const VIONTO_AI_USER_BUDGET_KEY = "vionto.ai.monthlyUserBudgetUsd";
 export const VIONTO_MAX_ACTIVE_RENDERS_KEY = "vionto.render.maxActivePerUser";
 
 /** Used when the settings store can't be read. The AI settings have no such fallback: without them no call is made. */
@@ -36,11 +37,12 @@ const ACTIVE_RENDER_STATES = ["queued", "running", "paused"];
 /** A render untouched this long is stuck, and must not lock its owner out. */
 export const STALE_RENDER_MS = 6 * 60 * 60 * 1000;
 
-export type LimitReason = "disabled" | "budget" | "unavailable" | "active_renders";
+export type LimitReason = "disabled" | "budget" | "user_budget" | "unavailable" | "active_renders";
 
 const MESSAGES: Record<LimitReason, string> = {
   disabled: "AI features are paused right now.",
   budget: "Vionto has reached its AI limit for this month.",
+  user_budget: "You have reached your AI limit for this month.",
   unavailable: "AI features are temporarily unavailable. Please try again later.",
   active_renders: "You already have the maximum number of videos rendering. Wait for one to finish or cancel it.",
 };
@@ -103,13 +105,16 @@ function utcMonth(now: Date): { from: Date; to: Date } {
   };
 }
 
-/** Platform-paid spend this month: priced rows, unpriced rows at cautious prices, and open holds. */
-async function committedMicros(tx: Prisma.TransactionClient, now: Date): Promise<number> {
+/**
+ * Platform-paid spend this month, by everyone or by one person: priced rows,
+ * unpriced rows at cautious prices, and open holds.
+ */
+async function committedMicros(tx: Prisma.TransactionClient, now: Date, userId?: string): Promise<number> {
   const { from, to } = utcMonth(now);
   // Holds before the ledger: a call writes its ledger row before its hold is
   // released, so it can be counted twice for a moment but never missed.
   const holds = await tx.viontoAiSpendHold.aggregate({
-    where: { createdAt: { gte: from, lt: to } },
+    where: { userId, createdAt: { gte: from, lt: to } },
     _sum: { amountMicros: true },
   });
   const [priced] = await tx.$queryRaw<{ micros: bigint }[]>`
@@ -118,9 +123,11 @@ async function committedMicros(tx: Prisma.TransactionClient, now: Date): Promise
                              ELSE COALESCE("actualCostMicros", "estimatedCostMicros") END), 0)::bigint AS micros
     FROM "ViontoAiCostEvent"
     WHERE "credentialSource" = 'platform' AND "fixture" = false
-      AND "occurredAt" >= ${from} AND "occurredAt" < ${to}`;
+      AND "occurredAt" >= ${from} AND "occurredAt" < ${to}
+      ${userId ? Prisma.sql`AND "userId" = ${userId}` : Prisma.empty}`;
   const unpriced = await tx.viontoAiCostEvent.findMany({
     where: {
+      userId,
       credentialSource: "platform",
       fixture: false,
       entryType: { not: "adjustment" },
@@ -137,24 +144,40 @@ async function committedMicros(tx: Prisma.TransactionClient, now: Date): Promise
   );
 }
 
+interface Budget {
+  totalMicros: number;
+  userMicros: number;
+}
+
 /**
- * This month's budget in micros; throws when AI is switched off. Reads with
+ * This month's budgets; throws when AI is switched off. Reads with
  * `getSetting`, which throws when the store can't be read: the forgiving
  * helpers would answer "enabled" and ignore an operator's off switch.
  */
-async function readBudget(): Promise<number> {
-  const [enabled, budgetUsd] = await Promise.all([
+async function readBudget(): Promise<Budget> {
+  const [enabled, budgetUsd, userBudgetUsd] = await Promise.all([
     getSetting(VIONTO_AI_ENABLED_KEY),
     getSetting(VIONTO_AI_MONTHLY_BUDGET_KEY),
+    getSetting(VIONTO_AI_USER_BUDGET_KEY),
   ]);
   if (typeof budgetUsd !== "number") throw new Error(`${VIONTO_AI_MONTHLY_BUDGET_KEY} is not a number`);
+  if (typeof userBudgetUsd !== "number") throw new Error(`${VIONTO_AI_USER_BUDGET_KEY} is not a number`);
   if (enabled !== true) throw new ViontoLimitError("disabled");
-  return budgetUsd * MICROS_PER_USD;
+  return { totalMicros: budgetUsd * MICROS_PER_USD, userMicros: userBudgetUsd * MICROS_PER_USD };
 }
 
-async function assertWithinBudget(tx: Prisma.TransactionClient, budgetMicros: number, amountMicros: number, now: Date) {
-  const committed = await committedMicros(tx, now);
-  if (committed + amountMicros > budgetMicros) throw new ViontoLimitError("budget");
+async function assertWithinBudget(
+  tx: Prisma.TransactionClient,
+  budget: Budget,
+  input: { userId: string; amountMicros: number },
+  now: Date,
+) {
+  if ((await committedMicros(tx, now)) + input.amountMicros > budget.totalMicros) {
+    throw new ViontoLimitError("budget");
+  }
+  if ((await committedMicros(tx, now, input.userId)) + input.amountMicros > budget.userMicros) {
+    throw new ViontoLimitError("user_budget");
+  }
 }
 
 function failClosed(error: unknown): never {
@@ -177,10 +200,10 @@ export async function reserveAiSpend(input: {
   try {
     // Read before taking the lock: the settings helper uses its own pooled
     // connection, and requests waiting for the lock may hold all the others.
-    const budgetMicros = await readBudget();
+    const budget = await readBudget();
     await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('vionto:ai-budget', 0))`;
-      await assertWithinBudget(tx, budgetMicros, input.amountMicros, now);
+      await assertWithinBudget(tx, budget, input, now);
       await tx.viontoAiSpendHold.create({
         data: {
           id,
@@ -227,9 +250,12 @@ export async function withAiSpend<T>(
 }
 
 /** An early answer for work that spends later (a render's narration). Reserves nothing. */
-export async function assertAiSpendAvailable(amountMicros: number, now: Date = new Date()): Promise<void> {
+export async function assertAiSpendAvailable(
+  input: { userId: string; amountMicros: number },
+  now: Date = new Date(),
+): Promise<void> {
   try {
-    await assertWithinBudget(prisma, await readBudget(), amountMicros, now);
+    await assertWithinBudget(prisma, await readBudget(), input, now);
   } catch (error) {
     failClosed(error);
   }
