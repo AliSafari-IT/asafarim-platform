@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession, changePassword } from "@asafarim/auth";
+import { getSession, changePassword, keepCurrentSession } from "@asafarim/auth";
 
 export const runtime = "nodejs";
 
@@ -8,7 +8,8 @@ export const runtime = "nodejs";
  *
  * Changes the signed-in user's password. If they already have one set, the
  * current password must be supplied and verified first; otherwise (an
- * OAuth-only account) this sets an initial password.
+ * OAuth-only account) this sets an initial password. Every other device is
+ * signed out.
  */
 export async function POST(request: Request) {
   const session = await getSession();
@@ -26,5 +27,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
+  await keepCurrentSession(session.user.id, result.sessionVersion);
   return NextResponse.json({ message: "Password updated." });
 }

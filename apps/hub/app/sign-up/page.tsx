@@ -150,8 +150,8 @@ function SignUpPageContent() {
               <>
                 <Alert tone="info">
                   {created.codeSent
-                    ? "Account created. Enter the code we emailed you to confirm your address."
-                    : "Account created, but we couldn't send the confirmation code. Request a new one below."}
+                    ? "Almost done. Enter the code we emailed you to confirm your address."
+                    : "Almost done, but we couldn't send the confirmation code. Request a new one below."}
                 </Alert>
                 <EmailCodeForm
                   callbackUrl={callbackUrl}

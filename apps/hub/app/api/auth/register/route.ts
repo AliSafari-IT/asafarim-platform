@@ -9,7 +9,8 @@ export const runtime = "nodejs";
  *
  * Self-registration: username/email/password (+ optional address). See
  * @asafarim/auth's registerUser for validation, uniqueness checks, and
- * password hashing.
+ * password hashing. The answer is the same when the address already has an
+ * account.
  *
  * Gated on the "registration.open" platform setting (admin console →
  * Settings), read through @asafarim/db's shared settings helper — the
@@ -39,5 +40,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
-  return NextResponse.json({ message: "Account created successfully.", user: result.user }, { status: 201 });
+  return NextResponse.json({ message: "Check your inbox to confirm your email address." }, { status: 201 });
 }

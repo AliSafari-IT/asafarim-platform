@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { prisma } from "@asafarim/db";
 import { hashPassword, verifyPassword } from "./providers";
+import { createTransport } from "./mailer";
+import { beginSignInAttempt } from "./sign-in-attempts";
 import { slugifyUsername } from "./username";
 
 export const UpdateProfileInputSchema = z.object({
@@ -60,11 +62,32 @@ export const ChangePasswordInputSchema = z.object({
 });
 export type ChangePasswordInput = z.infer<typeof ChangePasswordInputSchema>;
 
-export type ChangePasswordResult = { ok: true } | { ok: false; status: 400 | 401; error: string };
+export type ChangePasswordResult =
+  | { ok: true; sessionVersion: number }
+  | { ok: false; status: 400 | 401 | 429; error: string };
+
+/** Best effort: tells the owner, in case it wasn't them. */
+async function sendPasswordChangedNotice(to: string): Promise<void> {
+  try {
+    const { transporter, from } = await createTransport({ timeoutMs: 10_000 });
+    await transporter.sendMail({
+      from,
+      to,
+      subject: "Your ASafariM password was changed",
+      text: "The password of your ASafariM account was just changed, and all other devices were signed out.\n\nIf this wasn't you, sign in with an email code, set a new password in your account settings and tell us through the contact form on asafarim.com.",
+    });
+  } catch (error) {
+    console.error("[auth] password change notice failed:", error instanceof Error ? error.message : error);
+  }
+}
 
 /**
  * Changes (or sets, for OAuth-only accounts) a user's password. If the user
- * already has a password, `currentPassword` must be supplied and correct.
+ * already has a password, `currentPassword` must be supplied and correct;
+ * wrong guesses count towards the same limit as failed sign-ins.
+ *
+ * Every session ends, including the caller's: pass the returned
+ * `sessionVersion` to `keepCurrentSession` to keep this device signed in.
  */
 export async function changePassword(userId: string, rawInput: unknown): Promise<ChangePasswordResult> {
   const parsed = ChangePasswordInputSchema.safeParse(rawInput);
@@ -73,7 +96,7 @@ export async function changePassword(userId: string, rawInput: unknown): Promise
   }
   const input = parsed.data;
 
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { password: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, password: true } });
   if (!user) {
     return { ok: false, status: 401, error: "Not signed in." };
   }
@@ -82,13 +105,23 @@ export async function changePassword(userId: string, rawInput: unknown): Promise
     if (!input.currentPassword) {
       return { ok: false, status: 400, error: "Current password is required." };
     }
+    const attempt = await beginSignInAttempt({ userId, identifier: user.email });
+    if (!attempt.allowed) {
+      return { ok: false, status: 429, error: "Too many wrong passwords. Please try again in 15 minutes." };
+    }
     const valid = await verifyPassword(input.currentPassword, user.password);
     if (!valid) {
       return { ok: false, status: 401, error: "Current password is incorrect." };
     }
+    await attempt.clear();
   }
 
   const hashed = await hashPassword(input.newPassword);
-  await prisma.user.update({ where: { id: userId }, data: { password: hashed } });
-  return { ok: true };
+  const { sessionVersion } = await prisma.user.update({
+    where: { id: userId },
+    data: { password: hashed, sessionVersion: { increment: 1 } },
+    select: { sessionVersion: true },
+  });
+  await sendPasswordChangedNotice(user.email);
+  return { ok: true, sessionVersion };
 }

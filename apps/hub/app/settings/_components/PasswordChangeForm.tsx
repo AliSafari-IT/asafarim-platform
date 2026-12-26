@@ -58,7 +58,7 @@ export function PasswordChangeForm({ hasPassword }: { hasPassword: boolean }) {
       ) : null}
       {saved ? (
         <div className={styles.pwFull}>
-          <Alert tone="info">Password updated.</Alert>
+          <Alert tone="info">Password updated. Your other devices were signed out.</Alert>
         </div>
       ) : null}
 

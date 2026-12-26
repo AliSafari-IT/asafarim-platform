@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@asafarim/db", () => ({
   prisma: {
     user: { findUnique: vi.fn(), update: vi.fn() },
-    emailLoginCode: { findFirst: vi.fn(), update: vi.fn() },
+    emailLoginCode: { findFirst: vi.fn(), updateMany: vi.fn() },
     auditLog: { create: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
   },
 }));
@@ -24,7 +24,7 @@ import { MAX_FAILURES_PER_ACCOUNT, MAX_FAILURES_PER_IP } from "./sign-in-attempt
 
 const mockPrisma = prisma as unknown as {
   user: Record<"findUnique" | "update", ReturnType<typeof vi.fn>>;
-  emailLoginCode: Record<"findFirst" | "update", ReturnType<typeof vi.fn>>;
+  emailLoginCode: Record<"findFirst" | "updateMany", ReturnType<typeof vi.fn>>;
   auditLog: Record<"create" | "count" | "deleteMany", ReturnType<typeof vi.fn>>;
 };
 const mockBcrypt = bcrypt as unknown as { compare: ReturnType<typeof vi.fn> };
@@ -48,6 +48,7 @@ function resetMocks() {
   mockBcrypt.compare.mockResolvedValue(false);
   mockPrisma.auditLog.create.mockResolvedValue({ id: "attempt-1" });
   mockPrisma.auditLog.count.mockResolvedValue(1);
+  mockPrisma.emailLoginCode.updateMany.mockResolvedValue({ count: 1 });
 }
 
 describe("credentialsProvider.authorize", () => {
@@ -273,6 +274,14 @@ describe("unconfirmed email addresses", () => {
 
   it("a wrong code confirms nothing", async () => {
     expect(await authorizeEmailCode({ email: "ali@example.com", code: "ZZZ999" })).toBeNull();
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it("the right code fails once its attempts are used up, or when it was just used", async () => {
+    mockPrisma.emailLoginCode.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(await authorizeEmailCode({ email: "ali@example.com", code: "abc123" })).toBeNull();
+    mockPrisma.emailLoginCode.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    expect(await authorizeEmailCode({ email: "ali@example.com", code: "abc123" })).toBeNull();
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 

@@ -4,6 +4,7 @@ import { hashPassword } from "./providers";
 import { slugifyUsername } from "./username";
 import { ensureDefaultRole } from "./config";
 import { TERMS_VERSION } from "./legal";
+import { admitRequest } from "./request-limits";
 import { CreateLocationInputSchema, createUserLocation } from "./locations";
 
 export const RegisterInputSchema = z.object({
@@ -20,9 +21,18 @@ export type RegisterInput = z.infer<typeof RegisterInputSchema>;
 export type RegisterResult =
   | {
       ok: true;
-      user: { id: string; email: string; name: string | null; username: string | null };
+      /**
+       * Null when the address already has an account. Never tell the caller:
+       * the owner finds out from the confirmation code sent to the address,
+       * which signs them in to the account they have.
+       */
+      user: { id: string; email: string; name: string | null; username: string | null } | null;
     }
-  | { ok: false; status: 400 | 409; error: string };
+  | { ok: false; status: 400 | 409 | 429; error: string };
+
+const HOUR_MS = 60 * 60 * 1000;
+export const MAX_REGISTRATIONS_PER_VISITOR = 10;
+export const MAX_REGISTRATIONS_PER_HOUR = 100;
 
 /**
  * Self-registration: validates input, enforces email/username uniqueness,
@@ -46,19 +56,28 @@ export async function registerUser(rawInput: unknown): Promise<RegisterResult> {
     return { ok: false, status: 400, error: "Username must be at least 3 characters." };
   }
 
+  const admitted = await admitRequest({
+    action: "register_requested",
+    email: normalizedEmail,
+    perVisitor: { max: MAX_REGISTRATIONS_PER_VISITOR, windowMs: HOUR_MS },
+    overall: { max: MAX_REGISTRATIONS_PER_HOUR, windowMs: HOUR_MS },
+  });
+  if (!admitted) {
+    return { ok: false, status: 429, error: "Too many sign-ups right now. Please try again in an hour." };
+  }
+
   const [existingEmail, existingUsername] = await Promise.all([
     prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } }),
     prisma.user.findUnique({ where: { username: normalizedUsername }, select: { id: true } }),
   ]);
 
-  if (existingEmail) {
-    return { ok: false, status: 409, error: "An account with this email already exists." };
-  }
   if (existingUsername) {
     return { ok: false, status: 409, error: "This username is already taken." };
   }
 
+  // Before the next check, so that both answers take as long.
   const hashedPassword = await hashPassword(input.password);
+  if (existingEmail) return { ok: true, user: null };
 
   const user = await prisma.user.create({
     data: {

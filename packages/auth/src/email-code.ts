@@ -10,12 +10,14 @@
  *  - Codes are stored as SHA-256 hashes — the plaintext is never persisted.
  *  - Codes are single-use and expire after EMAIL_LOGIN_CODE_TTL_MINUTES.
  *  - Request rate limit: max EMAIL_CODE_MAX_REQUESTS per email per
- *    EMAIL_CODE_REQUEST_WINDOW_MINUTES.
+ *    EMAIL_CODE_REQUEST_WINDOW_MINUTES, a limit per visitor in the same
+ *    window, and a cap on codes sent per hour.
  *  - Verify rate limit: max EMAIL_CODE_MAX_ATTEMPTS failed attempts per code.
  */
 import crypto from "node:crypto";
 import { prisma } from "@asafarim/db";
 import { createTransport } from "./mailer";
+import { admitRequest } from "./request-limits";
 
 // ─── Config ─────────────────────────────────────────────────────────────────
 
@@ -76,12 +78,24 @@ export function hashCode(code: string): string {
 
 // ─── Rate limiting ──────────────────────────────────────────────────────────
 
+/** Generous enough for an office or school behind one address. */
+export const MAX_CODE_REQUESTS_PER_VISITOR = 20;
+/** Codes really sent, to anyone. Protects the mail server's reputation. */
+export const MAX_CODES_SENT_PER_HOUR = 200;
+
 async function isRequestRateLimited(email: string): Promise<boolean> {
-  const windowStart = new Date(Date.now() - getRequestWindowMinutes() * 60 * 1000);
-  const count = await prisma.emailLoginCode.count({
-    where: { email, createdAt: { gte: windowStart } },
+  const windowMs = getRequestWindowMinutes() * 60 * 1000;
+  const admitted = await admitRequest({
+    action: "login_code_requested",
+    email,
+    perEmail: { max: getMaxRequests(), windowMs },
+    perVisitor: { max: MAX_CODE_REQUESTS_PER_VISITOR, windowMs },
   });
-  return count >= getMaxRequests();
+  if (!admitted) return true;
+  const sent = await prisma.emailLoginCode.count({
+    where: { createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+  });
+  return sent >= MAX_CODES_SENT_PER_HOUR;
 }
 
 // ─── Code lifecycle ─────────────────────────────────────────────────────────

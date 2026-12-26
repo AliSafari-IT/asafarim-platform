@@ -3,6 +3,7 @@ import { requireUser } from "@asafarim/auth";
 import { prisma } from "@asafarim/db";
 import { getRecentSignIns, timeAgo } from "../_lib/account-insights";
 import { PasswordChangeForm } from "./_components/PasswordChangeForm";
+import { SignOutOthersButton } from "./_components/SignOutOthersButton";
 import styles from "./settings.module.css";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -16,7 +17,7 @@ const SECTIONS = [
 
 const PLANNED = [
   { title: "Notifications", body: "Email preferences for platform and product updates." },
-  { title: "Remote sign-out", body: "See active sessions per device and sign them out." },
+  { title: "Device list", body: "See active sessions per device and sign them out one by one." },
 ];
 
 export default async function SettingsPage() {
@@ -128,8 +129,9 @@ export default async function SettingsPage() {
             <div className={styles.panelHead}>
               <div>
                 <h2 id="activity-title">Recent sign-ins</h2>
-                <p>Your last {signIns.length || 10} sign-ins. Don’t recognise one? Change your password.</p>
+                <p>Your last {signIns.length || 10} sign-ins. Don’t recognise one? Sign out your other devices and change your password.</p>
               </div>
+              <SignOutOthersButton />
             </div>
             {signIns.length > 0 ? (
               <div className={styles.tableWrap}>
