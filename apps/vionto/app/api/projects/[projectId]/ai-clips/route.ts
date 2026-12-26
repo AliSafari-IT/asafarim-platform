@@ -194,6 +194,9 @@ export async function POST(
     // finish, so each hold stays until then. The whole batch is reserved
     // first: it is either submitted in full or refused in full. A person's own
     // key is theirs to spend and needs no hold.
+    // One time for the holds and the clips (whose creation dates their charge),
+    // so a batch sent as the month ends counts in a single month.
+    const submittedAt = new Date();
     const unsubmitted = new Set<string>();
     if (paidWith === "env") {
       try {
@@ -204,6 +207,7 @@ export async function POST(
               userId: user.id,
               operation: "ai_motion_clip",
               amountMicros: clipMicros,
+              now: submittedAt,
             })
           );
         }
@@ -236,6 +240,7 @@ export async function POST(
             costSource: costEstimate ? costEstimate.source : null,
             credentialSource: paidWith,
             pricingSnapshot: costEstimate ? (costEstimate.snapshot as Prisma.InputJsonValue) : undefined,
+            createdAt: submittedAt,
           },
           select: CLIP_SELECT,
         });
