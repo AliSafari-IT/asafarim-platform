@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **pnpm 11 + Turborepo 2** monorepo with three workspace groups:
 - `apps/*` — 11 Next.js 16 applications (web, hub, showcase, admin, vionto, testora, appbuilder, edumatch, timelineai, labs, resumatch)
-- `packages/*` — 13 shared packages (`@asafarim/auth`, `@asafarim/db`, `@asafarim/ui`, `@asafarim/config`, etc.)
+- `packages/*` — shared packages (`@asafarim/auth`, `@asafarim/db`, `@asafarim/ui`, `@asafarim/config`, etc.)
 - `benchmarks/*` — 4 benchmark suites
 
 All apps: Next.js 16 App Router, TypeScript 5.7, Tailwind CSS 4, React 19, Turbopack, standalone Docker output.
@@ -91,6 +91,7 @@ In dev, `pnpm dev` spawns both worker processes via `turbo worker:dev`.
 | `@asafarim/vionto-schemas` | Zod validation schemas for Vionto |
 | `@asafarim/timeline-contract` | TimelineAI-owned date-precision contract, date parser, conflict detection, and versioned event-import shape (source-only, no deps) |
 | `@asafarim/tool-handoff` | Versioned AI Workbench handoff envelope + destination payloads and the validator Testora/TasksAI/TimelineAI run before import (source-only, no deps) |
+| `@asafarim/safe-fetch` | Server-side `fetch` for user-supplied addresses: public https only, checked on the address actually connected to (source-only, no deps). Use it for any URL a user can enter |
 | `@asafarim/ai-cost-ledger` | AI provider cost-event contract (micros, usage buckets, pricing snapshots, aggregation) — ADR 0003 |
 
 ### Theming

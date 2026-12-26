@@ -29,6 +29,7 @@ const account = {
   password: "hash",
   emailVerified: null as Date | null,
   isActive: true,
+  sessionVersion: 0,
   userRoles: [{ role: { name: "guest" } }],
 };
 const jwt = (args: object) => authConfig.callbacks!.jwt!(args as never);
@@ -55,6 +56,23 @@ describe("an existing session", () => {
     expect(await jwt({ token: oldCookie() })).toBeNull();
     db.user.findUnique.mockResolvedValue(null);
     expect(await jwt({ token: oldCookie() })).toBeNull();
+  });
+
+  it("ends once the user is signed out everywhere, unless it is newer", async () => {
+    db.user.findUnique.mockResolvedValue({ ...account, sessionVersion: 2 });
+    expect(await jwt({ token: oldCookie() })).toBeNull();
+    expect(await jwt({ token: { ...oldCookie(), sessionVersion: 1 } })).toBeNull();
+    expect(await jwt({ token: { ...oldCookie(), sessionVersion: 2 } })).toMatchObject({ sessionVersion: 2 });
+  });
+
+  it("starts at the account's current version", async () => {
+    db.user.findUnique.mockResolvedValue({ ...account, emailVerified: new Date(), sessionVersion: 3 });
+    const token = await jwt({
+      token: {},
+      user: { id: "u1", email: account.email },
+      account: { provider: "credentials", type: "credentials", providerAccountId: "u1" },
+    });
+    expect(token).toMatchObject({ sub: "u1", sessionVersion: 3 });
   });
 
   it("keeps the token as issued, without a query, in an app with no platform database", async () => {
@@ -91,6 +109,10 @@ describe("an existing session", () => {
     it("ends when the account is deactivated or deleted", async () => {
       expect(await (await withAdmin(answer({ isActive: false, roles: ["guest"] })))()).toBeNull();
       expect(await (await withAdmin(answer(null)))()).toBeNull();
+    });
+
+    it("ends once the user is signed out everywhere", async () => {
+      expect(await (await withAdmin(answer({ isActive: true, roles: [], sessionVersion: 1 })))()).toBeNull();
     });
 
     it("still ends a deactivated account's session when another lookup has just failed", async () => {
@@ -139,6 +161,17 @@ describe("signing in to an unconfirmed account", () => {
       emailVerified: expect.any(Date),
       password: null,
     });
+  });
+
+  it("Google does not confirm an address other than its own", async () => {
+    vi.stubEnv("SUPERADMIN_EMAILS", '["a@example.com"]');
+    await jwt({
+      token: {},
+      user: { id: "u1", email: "someone-else@example.com" },
+      account: { provider: "google", type: "oidc", providerAccountId: "p1" },
+    });
+    expect(db.user.update).not.toHaveBeenCalled();
+    expect(db.userRole.upsert).not.toHaveBeenCalled();
   });
 
   it("a password never confirms it, nor unlocks the superadmin allowlist", async () => {

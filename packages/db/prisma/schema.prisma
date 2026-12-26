@@ -38,6 +38,9 @@ model User {
   isActive      Boolean   @default(true)
   deactivatedAt DateTime?
 
+  /// Raised to sign the user out everywhere. A session issued under a lower number has ended.
+  sessionVersion Int @default(0)
+
   // Auth.js relations
   accounts Account[]
   sessions Session[]

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { prisma, sendMail } = vi.hoisted(() => ({
   prisma: {
     user: { findUnique: vi.fn(), findFirst: vi.fn() },
+    auditLog: { create: vi.fn(async () => ({ id: "request" })), count: vi.fn(), deleteMany: vi.fn() },
     emailLoginCode: { count: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
     $transaction: vi.fn(async (operations: Promise<unknown>[]) => Promise.all(operations)),
   },
@@ -18,7 +19,9 @@ vi.mock("./mailer", () => ({
   }),
 }));
 
-import { requestEmailLoginCode } from "./email-code";
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }) }));
+
+import { MAX_CODES_SENT_PER_HOUR, MAX_CODE_REQUESTS_PER_VISITOR, requestEmailLoginCode } from "./email-code";
 
 function userNamed(name: string | null) {
   const user = { id: "user-1", email: "person@example.com", name, isActive: true };
@@ -29,6 +32,37 @@ function userNamed(name: string | null) {
 beforeEach(() => {
   vi.clearAllMocks();
   prisma.emailLoginCode.count.mockResolvedValue(0);
+  prisma.auditLog.count.mockResolvedValue(1);
+});
+
+describe("limits", () => {
+  type Count = { where: { ipAddress?: string; entityId?: string } };
+
+  it("refuses a visitor who asks for many addresses, and forgets the refused request", async () => {
+    userNamed("Person");
+    prisma.auditLog.count.mockImplementation(async ({ where }: Count) =>
+      where.ipAddress === "203.0.113.9" ? MAX_CODE_REQUESTS_PER_VISITOR + 1 : 1
+    );
+    expect(await requestEmailLoginCode("person@example.com")).toMatchObject({ ok: false, status: 429 });
+    expect(prisma.auditLog.deleteMany).toHaveBeenCalledWith({ where: { id: "request" } });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("answers alike for an address without an account, also past the limit", async () => {
+    userNamed("Person");
+    const known = await requestEmailLoginCode("person@example.com");
+    prisma.user.findUnique.mockResolvedValue(null);
+    expect(await requestEmailLoginCode("nobody@example.com")).toEqual(known);
+    prisma.auditLog.count.mockImplementation(async ({ where }: Count) => (where.entityId ? 6 : 1));
+    expect(await requestEmailLoginCode("nobody@example.com")).toMatchObject({ ok: false, status: 429 });
+  });
+
+  it("stops sending at the hourly cap", async () => {
+    userNamed("Person");
+    prisma.emailLoginCode.count.mockResolvedValue(MAX_CODES_SENT_PER_HOUR);
+    expect(await requestEmailLoginCode("person@example.com")).toMatchObject({ ok: false, status: 429 });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
 });
 
 describe("sign-in code email", () => {

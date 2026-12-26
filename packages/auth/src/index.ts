@@ -1,13 +1,14 @@
 import "./types";
 
 export { handlers, auth, signIn, signOut } from "./auth";
-export { authConfig, ensureDefaultRole, recordSignInEvent } from "./config";
+export { authConfig, ensureDefaultRole, isSuperadminEmail, recordSignInEvent } from "./config";
 export {
   parseUserAgent,
   getClientIpFromHeaders,
   type DeviceContext,
 } from "./device-context";
 export { hashPassword, verifyPassword } from "./providers";
+export { endOtherSessions, keepCurrentSession } from "./session-version";
 export { ROLES, hasRole, isAdmin, rolesInclude, type RoleName } from "./roles";
 export {
   ACCOUNT_STATUS_API_PATH,

@@ -73,6 +73,11 @@ function getSuperadminEmails(): Set<string> {
   }
 }
 
+/** Whether signing in with this (confirmed) address makes someone superadmin. */
+export function isSuperadminEmail(email: string): boolean {
+  return getSuperadminEmails().has(email.trim().toLowerCase());
+}
+
 /**
  * Grants the `superadmin` role to a user whose email is in the
  * `SUPERADMIN_EMAILS` allowlist, idempotently (upsert, never duplicated).
@@ -83,8 +88,7 @@ function getSuperadminEmails(): Set<string> {
  */
 export async function applySuperadminAllowlist(userId: string, email?: string | null) {
   if (!email) return;
-  const allowlist = getSuperadminEmails();
-  if (!allowlist.has(email.trim().toLowerCase())) return;
+  if (!isSuperadminEmail(email)) return;
 
   const superadmin = await prisma.role.findUnique({
     where: { name: "superadmin" },
@@ -238,9 +242,13 @@ async function ensureAuthUser(user: AuthUserLike, account?: AuthAccountLike) {
       dbUser.name || dbUser.email?.split("@")[0] || "user"
     );
   }
-  // Google vouches for the address. A password proves nothing about it, and an
+  // Google vouches for the address it reports, which is no longer the
+  // account's own once an admin has changed that. A password proves nothing about it, and an
   // email code has already marked it verified (providers.ts).
-  if (!dbUser.emailVerified && account?.provider === "google") {
+  const googleVouches =
+    account?.provider === "google" &&
+    user.email?.trim().toLowerCase() === dbUser.email.toLowerCase();
+  if (!dbUser.emailVerified && googleVouches) {
     updates.emailVerified = new Date();
     // Whoever signed up with this address never confirmed it, so their
     // password must not keep working on the real owner's account.
@@ -322,6 +330,7 @@ async function loadSessionUser(userId: string) {
       username: true,
       emailVerified: true,
       isActive: true,
+      sessionVersion: true,
       userRoles: { select: { role: { select: { name: true } } } },
     },
   });
@@ -343,6 +352,16 @@ function applyDbUserToToken(token: Record<string, unknown>, dbUser: SessionUser 
   token.isActive = dbUser.isActive;
 }
 
+/**
+ * Whether the user was signed out everywhere after this session began.
+ * Sessions from before versions existed count as 0. A token can be ahead of
+ * a cached answer, so only a lower number ends the session.
+ */
+function isSignedOutElsewhere(token: Record<string, unknown>, current: number | undefined): boolean {
+  const issued = typeof token.sessionVersion === "number" ? token.sessionVersion : 0;
+  return issued < (current ?? 0);
+}
+
 let accountStatus: AccountStatusLookup | undefined;
 
 /**
@@ -361,7 +380,7 @@ async function recheckThroughAdmin<T extends Record<string, unknown>>(token: T, 
   });
   try {
     const status = await accountStatus(userId);
-    if (!status?.isActive) return null;
+    if (!status?.isActive || isSignedOutElsewhere(token, status.sessionVersion)) return null;
     return { ...token, roles: status.roles, isActive: true };
   } catch (error) {
     if (error instanceof AccountStatusUnavailableError && error.backingOff) return token;
@@ -531,6 +550,8 @@ export const authConfig: NextAuthConfig = {
       if (user) {
         const dbUser = await ensureAuthUser(user, account);
         applyDbUserToToken(token, dbUser);
+        // Set at sign-in only: a later read compares it, never renews it.
+        token.sessionVersion = dbUser?.sessionVersion ?? 0;
         // When the person last proved a credential to Hub itself (password or email code), in seconds. An OAuth
         // callback is not such proof (the provider may answer from its own existing session), so it clears the
         // stamp. Refresh and update never set it. Hub's account-link consent (P3b) requires a recent stamp.
@@ -567,7 +588,7 @@ export const authConfig: NextAuthConfig = {
           console.error("[auth] could not re-check the session:", error);
           return token;
         }
-        if (!dbUser) return null;
+        if (!dbUser || isSignedOutElsewhere(token, dbUser.sessionVersion)) return null;
         applyDbUserToToken(token, dbUser);
       }
 

@@ -1,13 +1,14 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { isPublicHttpsUrl, safeFetch } from "@asafarim/safe-fetch";
 import type { Prisma, PrismaClient } from "../db/generated";
 import type { RequestContext } from "../context";
 import { authorize } from "../authz";
 import { ApiError } from "../errors";
 
 const endpointSchema = z.object({
-  url: z.string().url().refine((u) => u.startsWith("https://"), "must be https"),
+  url: z.string().url().refine(isPublicHttpsUrl, "must be a public https address"),
   events: z.array(z.string().min(1).max(60)).min(1).max(30),
 });
 
@@ -115,7 +116,7 @@ export async function drainWebhooksOnce(client: PrismaClient): Promise<{ deliver
     const body = JSON.stringify({ event: d.event, data: d.payload, deliveredAt: now.toISOString() });
     const ts = Math.floor(Date.now() / 1000);
     try {
-      const res = await fetch(d.endpoint.url, {
+      const res = await safeFetch(d.endpoint.url, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -125,7 +126,7 @@ export async function drainWebhooksOnce(client: PrismaClient): Promise<{ deliver
           "x-tasksai-delivery": d.id,
         },
         body,
-        signal: AbortSignal.timeout(10_000),
+        ignoreBody: true,
       });
       if (res.ok) {
         await client.webhookDelivery.update({ where: { id: d.id }, data: { status: "delivered", responseCode: res.status } });

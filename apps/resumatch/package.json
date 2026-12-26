@@ -31,6 +31,7 @@
     "@asafarim/auth": "workspace:*",
     "@asafarim/country-language-selector": "workspace:*",
     "@asafarim/email-templates": "file:../../vendor/asafarim-email-templates-0.1.0.tgz",
+    "@asafarim/safe-fetch": "workspace:*",
     "@asafarim/settings-client": "workspace:*",
     "@asafarim/shared-i18n": "workspace:*",
     "@asafarim/storage": "workspace:*",

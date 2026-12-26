@@ -639,6 +639,9 @@ importers:
       '@asafarim/email-templates':
         specifier: file:../../vendor/asafarim-email-templates-0.1.0.tgz
         version: file:vendor/asafarim-email-templates-0.1.0.tgz(react@19.3.0)
+      '@asafarim/safe-fetch':
+        specifier: workspace:*
+        version: link:../../packages/safe-fetch
       '@asafarim/settings-client':
         specifier: workspace:*
         version: link:../../packages/settings-client
@@ -815,6 +818,9 @@ importers:
       '@asafarim/db-env-guard':
         specifier: workspace:*
         version: link:../../packages/db-env-guard
+      '@asafarim/safe-fetch':
+        specifier: workspace:*
+        version: link:../../packages/safe-fetch
       '@asafarim/shared-i18n':
         specifier: workspace:*
         version: link:../../packages/shared-i18n
@@ -1057,6 +1063,9 @@ importers:
       '@asafarim/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@asafarim/safe-fetch':
+        specifier: workspace:*
+        version: link:../../packages/safe-fetch
       '@asafarim/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -1668,6 +1677,21 @@ importers:
         version: 4.1.11(@types/node@24.13.2)(vite@8.4.1(@types/node@24.13.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(yaml@2.9.1))
 
   packages/db-env-guard:
+    devDependencies:
+      '@asafarim/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.11(@types/node@24.13.2)(vite@8.4.1(@types/node@24.13.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(yaml@2.9.1))
+
+  packages/safe-fetch:
     devDependencies:
       '@asafarim/config':
         specifier: workspace:*

@@ -34,6 +34,7 @@
     "@asafarim/auth": "workspace:*",
     "@asafarim/testora-tasksai-contract": "workspace:*",
     "@asafarim/shared-i18n": "workspace:*",
+    "@asafarim/safe-fetch": "workspace:*",
     "@asafarim/storage": "workspace:*",
     "@asafarim/theme-toggle": "workspace:*",
     "@asafarim/ui": "workspace:*",

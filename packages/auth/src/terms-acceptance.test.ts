@@ -13,18 +13,19 @@ vi.mock("@asafarim/db", () => ({
       update: vi.fn(),
     },
     userRole: { findFirst: vi.fn() },
-    auditLog: { create: vi.fn() },
+    auditLog: { create: vi.fn(), count: vi.fn(), deleteMany: vi.fn() },
   },
 }));
 
 import { getBooleanSetting, prisma } from "@asafarim/db";
 import { authConfig } from "./config";
 import { TERMS_VERSION } from "./legal";
-import { registerUser } from "./register";
+import { MAX_REGISTRATIONS_PER_HOUR, registerUser } from "./register";
 
 const db = prisma as unknown as {
   account: Record<"findUnique" | "upsert", ReturnType<typeof vi.fn>>;
   user: Record<"findUnique" | "create" | "update", ReturnType<typeof vi.fn>>;
+  auditLog: Record<"create" | "count" | "deleteMany", ReturnType<typeof vi.fn>>;
   userRole: { findFirst: ReturnType<typeof vi.fn> };
 };
 
@@ -59,6 +60,8 @@ function userExists(user: { username: string | null } = dbUser) {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getBooleanSetting).mockResolvedValue(true);
+  db.auditLog.create.mockResolvedValue({ id: "request" });
+  db.auditLog.count.mockResolvedValue(1);
   db.account.findUnique.mockResolvedValue(null);
   db.user.findUnique.mockResolvedValue(null);
   db.user.create.mockImplementation(async () => {
@@ -96,6 +99,20 @@ describe("accepting the terms with email + password (#1033)", () => {
     expect(db.user.create.mock.calls[0][0].data.termsAcceptances).toEqual({
       create: { termsVersion: TERMS_VERSION, method: "password" },
     });
+  });
+});
+
+describe("registering", () => {
+  it("doesn't reveal that an address already has an account", async () => {
+    db.user.findUnique.mockImplementation(async ({ where }: Where) => (where.email ? dbUser : null));
+    expect(await registerUser({ ...form, acceptTerms: true })).toEqual({ ok: true, user: null });
+    expect(db.user.create).not.toHaveBeenCalled();
+  });
+
+  it("stops at the limit", async () => {
+    db.auditLog.count.mockResolvedValue(MAX_REGISTRATIONS_PER_HOUR + 1);
+    expect(await registerUser({ ...form, acceptTerms: true })).toMatchObject({ ok: false, status: 429 });
+    expect(db.user.create).not.toHaveBeenCalled();
   });
 });
 

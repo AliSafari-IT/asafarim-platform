@@ -274,6 +274,8 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   // re-entering the whole relay config. The catalog defaults below are shown
   // in the console only and mirror the env defaults; they never replace an
   // env var that's set.
+  // Whoever controls the connection sees every sign-in code the platform
+  // sends, so host, port, TLS and login are as sensitive as the password.
   {
     key: "email.smtp.host",
     label: "SMTP host",
@@ -284,6 +286,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     defaultValue: "",
     maxLength: 253,
     highImpact: true,
+    sensitive: true,
   },
   {
     key: "email.smtp.port",
@@ -296,6 +299,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     min: 1,
     max: 65535,
     highImpact: true,
+    sensitive: true,
   },
   {
     key: "email.smtp.secure",
@@ -306,6 +310,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     type: "boolean",
     defaultValue: true,
     highImpact: true,
+    sensitive: true,
   },
   {
     key: "email.smtp.user",
@@ -317,6 +322,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     defaultValue: "",
     maxLength: 320,
     highImpact: true,
+    sensitive: true,
   },
   {
     key: "email.smtp.password",
@@ -511,6 +517,20 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     scope: "vionto",
     type: "number",
     defaultValue: 25,
+    min: 0,
+    max: 10000,
+    unit: "USD",
+    highImpact: true,
+  },
+  {
+    key: "vionto.ai.monthlyUserBudgetUsd",
+    label: "Vionto AI monthly budget per user",
+    description:
+      "How much of Vionto's platform-paid AI one person may use per UTC month, counted like the monthly budget and never above it. 0 stops platform-paid AI.",
+    group: "ai",
+    scope: "vionto",
+    type: "number",
+    defaultValue: 10,
     min: 0,
     max: 10000,
     unit: "USD",

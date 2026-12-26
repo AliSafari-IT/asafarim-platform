@@ -142,8 +142,13 @@ export async function authorizeEmailCode(
 
   if (!record) return null;
 
-  // Enforce per-code attempt limit (brute-force protection)
-  if (record.attempts >= getMaxVerifyAttempts()) return null;
+  // Count the attempt before looking at the code, in one step, so guesses
+  // sent at the same moment can't get past the limit.
+  const counted = await prisma.emailLoginCode.updateMany({
+    where: { id: record.id, usedAt: null, attempts: { lt: getMaxVerifyAttempts() } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (counted.count === 0) return null;
 
   // Constant-time comparison
   const storedBuf = Buffer.from(record.codeHash, "hex");
@@ -152,13 +157,14 @@ export async function authorizeEmailCode(
     storedBuf.length === submittedBuf.length &&
     crypto.timingSafeEqual(storedBuf, submittedBuf);
 
-  if (!match) {
-    await prisma.emailLoginCode.update({
-      where: { id: record.id },
-      data: { attempts: { increment: 1 } },
-    });
-    return null;
-  }
+  if (!match) return null;
+
+  // Single use, even when the same code arrives twice at once.
+  const consumed = await prisma.emailLoginCode.updateMany({
+    where: { id: record.id, usedAt: null },
+    data: { usedAt: now },
+  });
+  if (consumed.count === 0) return null;
 
   // User must exist and be active
   const user = await prisma.user.findUnique({
@@ -174,20 +180,7 @@ export async function authorizeEmailCode(
     },
   });
 
-  if (!user || !user.isActive) {
-    // Consume code anyway so it cannot be reused
-    await prisma.emailLoginCode.update({
-      where: { id: record.id },
-      data: { usedAt: now },
-    });
-    return null;
-  }
-
-  // Mark code as consumed (single-use enforcement)
-  await prisma.emailLoginCode.update({
-    where: { id: record.id },
-    data: { usedAt: now },
-  });
+  if (!user || !user.isActive) return null;
 
   if (!user.emailVerified) {
     // The code proves the mailbox. The password may have been set by someone

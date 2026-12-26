@@ -63,6 +63,7 @@ describe.skipIf(!TEST_DB)("Vionto limits", () => {
     await prisma.viontoAiSpendHold.deleteMany();
     await set(guard.VIONTO_AI_ENABLED_KEY, true);
     await set(guard.VIONTO_AI_MONTHLY_BUDGET_KEY, 10);
+    await set(guard.VIONTO_AI_USER_BUDGET_KEY, 10);
     await set(guard.VIONTO_MAX_ACTIVE_RENDERS_KEY, 2);
   });
 
@@ -86,6 +87,17 @@ describe.skipIf(!TEST_DB)("Vionto limits", () => {
     await event({ occurredAt: new Date("2031-04-30T23:59:59Z") });
     await expect(reserve(7_000_001)).rejects.toMatchObject({ reason: "budget" });
     await reserve(7_000_000);
+  });
+
+  it("lets one person use only their own share", async () => {
+    await set(guard.VIONTO_AI_USER_BUDGET_KEY, 5);
+    await event(); // $3
+    await expect(reserve(2_000_001)).rejects.toMatchObject({ reason: "user_budget" });
+    await reserve(2_000_000);
+    await expect(guard.assertAiSpendAvailable({ userId, amountMicros: 1 }, now)).rejects.toMatchObject({ reason: "user_budget" });
+    await guard.reserveAiSpend({ userId: "somebody-else", operation: "story", amountMicros: 5_000_000, now });
+    await expect(guard.reserveAiSpend({ userId: "a-third", operation: "story", amountMicros: 1, now }))
+      .rejects.toMatchObject({ reason: "budget" });
   });
 
   it("counts a call without a known price instead of treating it as free", async () => {

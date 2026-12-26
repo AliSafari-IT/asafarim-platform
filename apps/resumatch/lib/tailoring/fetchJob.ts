@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "@asafarim/safe-fetch";
 import { normalizeWhitespace } from "../extraction/text";
 import { assessFetchQuality, type FetchQuality } from "./fetchQuality";
 import { decodeHtmlEntities, extractJobPostingStructuredData } from "./jobPostingJsonLd";
@@ -105,7 +106,15 @@ export type JobFetchRefusal =
 
 export async function fetchJobPosting(
   url: string,
-  fetchImpl: typeof fetch = fetch,
+  // Refuses a public name that points at a private address, on the connection
+  // itself. Never follows redirects.
+  fetchImpl: (url: string, init: RequestInit & { headers: Record<string, string> }) => Promise<Response> = (target, init) =>
+    safeFetch(target, {
+      headers: init.headers,
+      signal: init.signal ?? undefined,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      maxBytes: MAX_RESPONSE_BYTES,
+    }),
 ): Promise<JobFetchResult> {
   if (!isPublicHttpsUrl(url)) return { ok: false, reasonCode: "URL_NOT_ALLOWED" };
 
@@ -145,6 +154,12 @@ export async function fetchJobPosting(
     // the full URL, and a pasted job URL is candidate-supplied data.
     if (error instanceof Error && error.name === "AbortError") {
       return { ok: false, reasonCode: "TIMEOUT" };
+    }
+    if (error instanceof Error && error.name === "ResponseTooLargeError") {
+      return { ok: false, reasonCode: "RESPONSE_TOO_LARGE" };
+    }
+    if (error instanceof Error && error.name === "AddressNotAllowedError") {
+      return { ok: false, reasonCode: "URL_NOT_ALLOWED" };
     }
     return { ok: false, reasonCode: "NETWORK_ERROR" };
   } finally {

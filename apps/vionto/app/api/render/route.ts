@@ -277,7 +277,10 @@ export async function POST(req: Request) {
       // Without recorded audio the worker pays for speech. Say no now rather
       // than after the job has waited in the queue; the worker checks again.
       if (!narrationTrack.storageKey) {
-        await assertAiSpendAvailable(estimateSpeechMicros(latestScript.narrationText ?? ""));
+        await assertAiSpendAvailable({
+          userId: user.id,
+          amountMicros: estimateSpeechMicros(latestScript.narrationText ?? ""),
+        });
       }
 
       // Resolve the target duration. Project value is authoritative; fall back to

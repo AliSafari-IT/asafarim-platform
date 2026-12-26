@@ -26,6 +26,8 @@ export const ACCOUNT_STATUS_API_PATH = "/api/internal/account-status";
 export interface AccountStatus {
   isActive: boolean;
   roles: string[];
+  /** Sessions issued under a lower number have ended. Absent from an Admin that predates it. */
+  sessionVersion?: number;
 }
 
 /** Wire shape of `GET /api/internal/account-status?userId=…`. `null`: no such account. */
@@ -90,8 +92,12 @@ export function parseAccountStatusResponse(body: unknown): AccountStatus | null 
   ) {
     throw new AccountStatusUnavailableError("malformed account-status response");
   }
-  const { isActive, roles } = account as AccountStatus;
-  return { isActive, roles: [...roles] };
+  const { isActive, roles, sessionVersion } = account as AccountStatus;
+  return {
+    isActive,
+    roles: [...roles],
+    ...(typeof sessionVersion === "number" ? { sessionVersion } : {}),
+  };
 }
 
 /**

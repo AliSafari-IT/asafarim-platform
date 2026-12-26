@@ -35,6 +35,8 @@ declare module "next-auth/jwt" {
     username?: string | null;
     emailVerified?: string | null;
     isActive?: boolean;
+    /** The account's `sessionVersion` when this session began. */
+    sessionVersion?: number;
     /** See Session.credentialAuthTime. */
     credentialAuthTime?: number;
   }
