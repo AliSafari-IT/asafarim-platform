@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { navigateAfterSignIn } from "./navigate-after-sign-in";
+const getSession = vi.hoisted(() => vi.fn());
+vi.mock("next-auth/react", () => ({ getSession }));
+
+import { isSecondStepPending, navigateAfterSignIn } from "./navigate-after-sign-in";
 
 const assign = vi.fn();
 let href = "";
@@ -59,5 +62,19 @@ describe("navigateAfterSignIn", () => {
     navigateAfterSignIn("/x/oidc/continue", router);
     expect(router.push).toHaveBeenCalledTimes(2);
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("an admin who still needs a code goes to that page first, with the destination kept", () => {
+    navigateAfterSignIn("https://admin.asafarim.com/", router, true);
+    expect(assign).toHaveBeenCalledWith("/second-step?callbackUrl=https%3A%2F%2Fadmin.asafarim.com%2F");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(href).toBe("");
+  });
+});
+
+describe("isSecondStepPending", () => {
+  it.each([[{ secondStepPending: true }, true], [{}, false], [null, false]])("session %j: %s", async (session, pending) => {
+    getSession.mockResolvedValue(session);
+    expect(await isSecondStepPending()).toBe(pending);
   });
 });

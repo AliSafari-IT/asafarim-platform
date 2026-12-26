@@ -9,55 +9,32 @@ export type AuthedUser = {
 };
 
 // ─── Permission Cache ────────────────────────────────────────────
-// Saves a query per request. Kept for a minute at most, so a removed role
-// stops working soon after.
+// Saves a query per request, by set of roles. Kept for a minute at most, so
+// a permission taken from a role stops working soon after.
 const PERMISSION_TTL_MS = 60_000;
 const permissionCache = new Map<string, { permissions: string[]; expiresAt: number }>();
 
 /**
- * Load user permissions from DB by resolving all roles → permissions.
- * Superadmin bypasses this entirely.
+ * The permissions of the roles this session has. Those are read live by
+ * `auth()`, and leave out admin roles still waiting for the second sign-in
+ * step. Superadmin bypasses this entirely.
  */
-export async function getUserPermissions(userId: string): Promise<string[]> {
-  const cached = permissionCache.get(userId);
+export async function getUserPermissions(roles: readonly string[]): Promise<string[]> {
+  if (roles.includes("superadmin")) return ["*"];
+  if (roles.length === 0) return [];
+
+  const key = [...roles].sort().join("\n");
+  const cached = permissionCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.permissions;
-  permissionCache.delete(userId);
 
-  const userWithRoles = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      userRoles: {
-        select: {
-          role: {
-            select: {
-              name: true,
-              rolePermissions: {
-                select: {
-                  permission: { select: { name: true } },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+  const granted = await prisma.rolePermission.findMany({
+    where: { role: { name: { in: [...roles] } } },
+    select: { permission: { select: { name: true } } },
+    distinct: ["permissionId"],
   });
-
-  if (!userWithRoles) return [];
-
-  const roleNames = userWithRoles.userRoles.map((ur) => ur.role.name);
-  if (roleNames.includes("superadmin")) return ["*"];
-
-  const permissions = new Set<string>();
-  for (const ur of userWithRoles.userRoles) {
-    for (const rp of ur.role.rolePermissions) {
-      permissions.add(rp.permission.name);
-    }
-  }
-
-  const result = Array.from(permissions);
-  permissionCache.set(userId, { permissions: result, expiresAt: Date.now() + PERMISSION_TTL_MS });
-  return result;
+  const permissions = granted.map((row) => row.permission.name);
+  permissionCache.set(key, { permissions, expiresAt: Date.now() + PERMISSION_TTL_MS });
+  return permissions;
 }
 
 /**
@@ -77,20 +54,12 @@ export async function requireViontoPermission(permission: string): Promise<Authe
   const user = await getAuthedUser();
   if (!user) throw new Error("Unauthorized");
 
-  const permissions = await getUserPermissions(user.id);
+  const permissions = await getUserPermissions(user.roles);
   if (!hasPermission(permissions, permission)) {
     throw new Error(`Forbidden: missing permission '${permission}'`);
   }
 
   return user;
-}
-
-/**
- * Convenience: check if user is a Vionto admin (has any admin permission).
- */
-export async function isViontoAdmin(userId: string): Promise<boolean> {
-  const permissions = await getUserPermissions(userId);
-  return hasPermission(permissions, "vionto.admin.system_settings");
 }
 
 export async function getAuthedUser(): Promise<AuthedUser | null> {
@@ -102,26 +71,26 @@ export async function getAuthedUser(): Promise<AuthedUser | null> {
   try {
     const existingById = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, userRoles: { select: { role: { select: { name: true } } } } },
+      select: { id: true, email: true },
     });
     if (existingById) {
       return {
         id: existingById.id,
         email: existingById.email,
-        roles: existingById.userRoles.map((item) => item.role.name),
+        roles: session.user.roles ?? [],
       };
     }
 
     if (email) {
       const existingByEmail = await prisma.user.findUnique({
         where: { email },
-        select: { id: true, email: true, userRoles: { select: { role: { select: { name: true } } } } },
+        select: { id: true, email: true },
       });
       if (existingByEmail) {
         return {
           id: existingByEmail.id,
           email: existingByEmail.email,
-          roles: existingByEmail.userRoles.map((item) => item.role.name),
+          roles: session.user.roles ?? [],
         };
       }
 

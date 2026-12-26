@@ -60,12 +60,12 @@ describe("emailAdminActor", () => {
   const session = (roles: string[], isActive = true) =>
     ({ user: { id: "u1", roles, isActive }, expires: "" }) as unknown as Session;
   const live = (status: AccountStatus | null): AccountStatusLookup => vi.fn(async () => status);
-  const admin = live({ isActive: true, roles: ["admin"] });
+  const admin = live({ isActive: true, roles: ["admin"], hasSecondStep: false });
 
   it("lets current platform admins and superadmins in", async () => {
     expect(await emailAdminActor(session(["admin"]), admin)).toEqual({ type: "platform_user", id: "u1" });
     expect(
-      await emailAdminActor(session(["superadmin"]), live({ isActive: true, roles: ["superadmin"] })),
+      await emailAdminActor(session(["superadmin"]), live({ isActive: true, roles: ["superadmin"], hasSecondStep: false })),
     ).not.toBeNull();
   });
 

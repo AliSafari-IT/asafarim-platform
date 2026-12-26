@@ -148,3 +148,30 @@ a.chip:hover { border-color: var(--accent); color: var(--accent); text-decoratio
 .pwForm :global(.ui-label) { margin-bottom: 6px; font-size: var(--text-xs); color: var(--muted); }
 .pwFooter { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 .pwNote { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+
+/* ─── Second sign-in step ─── */
+.stepGrid { display: grid; gap: var(--space-4); justify-items: start; }
+.stepGrid > * { max-width: 100%; }
+.stepGrid p { margin: 0; font-size: var(--text-sm); }
+.stepSetup { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-start; }
+/* Always black on white: phone cameras struggle with an inverted code. */
+.qr { width: 12rem; padding: 10px; border-radius: 12px; background: #fff; }
+.qr img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.stepText { flex: 1 1 16rem; display: grid; gap: var(--space-3); min-width: 0; }
+.secret { font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.codes {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: var(--space-2) var(--space-5);
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.stepActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.codeForm { display: grid; gap: var(--space-3); width: min(100%, 20rem); }
+.codeForm :global(.ui-formrow) { margin-bottom: 0; }

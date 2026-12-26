@@ -38,21 +38,26 @@ describe("GET /api/internal/account-status — authentication", () => {
 });
 
 describe("GET /api/internal/account-status", () => {
-  it("returns only isActive, sessionVersion and role names, uncached", async () => {
+  it("returns only isActive, sessionVersion, role names and whether there is a second step, uncached", async () => {
     const response = await GET(request("?userId=u1", "internal-secret"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({
-      account: { isActive: true, roles: ["admin", "standard_user"] },
+      account: { isActive: true, roles: ["admin", "standard_user"], hasSecondStep: false },
     });
     expect(findUnique.mock.calls[0]![0]).toMatchObject({ where: { id: "u1" } });
-    expect(Object.keys(findUnique.mock.calls[0]![0].select)).toEqual(["isActive", "sessionVersion", "userRoles"]);
+    expect(Object.keys(findUnique.mock.calls[0]![0].select)).toEqual([
+      "isActive",
+      "sessionVersion",
+      "userRoles",
+      "secondStep",
+    ]);
   });
 
   it("reports a deactivated account as inactive", async () => {
     findUnique.mockResolvedValue({ isActive: false, userRoles: [{ role: { name: "admin" } }] });
     const body = await (await GET(request("?userId=u1", "internal-secret"))).json();
-    expect(body).toEqual({ account: { isActive: false, roles: ["admin"] } });
+    expect(body).toEqual({ account: { isActive: false, roles: ["admin"], hasSecondStep: false } });
   });
 
   it("returns account null for an unknown user", async () => {

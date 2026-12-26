@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { requireUser } from "@asafarim/auth";
+import { ROLES, hasRole, requireUser } from "@asafarim/auth";
 import { prisma } from "@asafarim/db";
 import { getRecentSignIns, timeAgo } from "../_lib/account-insights";
 import { PasswordChangeForm } from "./_components/PasswordChangeForm";
+import { SecondStepSettings } from "./_components/SecondStepSettings";
 import { SignOutOthersButton } from "./_components/SignOutOthersButton";
 import styles from "./settings.module.css";
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Settings" };
 const SECTIONS = [
   { id: "security", label: "Password" },
   { id: "methods", label: "Sign-in methods" },
+  { id: "second-step", label: "Second sign-in step" },
   { id: "activity", label: "Recent sign-ins" },
   { id: "planned", label: "Coming next" },
 ];
@@ -31,10 +33,16 @@ export default async function SettingsPage() {
         password: true,
         emailVerified: true,
         accounts: { select: { provider: true } },
+        secondStep: { select: { confirmedAt: true } },
+        _count: { select: { recoveryCodes: { where: { usedAt: null } } } },
       },
     }),
     getRecentSignIns(session.user.id, 10),
   ]);
+
+  const secondStepOn = Boolean(user?.secondStep?.confirmedAt);
+  const showSecondStep = secondStepOn || hasRole(session, ROLES.ADMIN);
+  const sections = SECTIONS.filter((section) => section.id !== "second-step" || showSecondStep);
 
   const hasPassword = Boolean(user?.password);
   const providers = new Set(user?.accounts.map((a) => a.provider) ?? []);
@@ -73,7 +81,7 @@ export default async function SettingsPage() {
 
       <div className={styles.layout}>
         <nav className={styles.nav} aria-label="Settings sections">
-          {SECTIONS.map((section) => (
+          {sections.map((section) => (
             <a key={section.id} href={`#${section.id}`}>
               {section.label}
             </a>
@@ -124,6 +132,25 @@ export default async function SettingsPage() {
               ))}
             </ul>
           </section>
+
+          {showSecondStep ? (
+            <section
+              id="second-step"
+              className={`${styles.panel} ${styles.full}`}
+              aria-labelledby="second-step-title"
+            >
+              <div className={styles.panelHead}>
+                <div>
+                  <h2 id="second-step-title">Second sign-in step</h2>
+                  <p>Admin access asks for a code from an authenticator app on your phone.</p>
+                </div>
+                <span className={styles.chip} data-on={secondStepOn}>
+                  {secondStepOn ? "On" : "Off"}
+                </span>
+              </div>
+              <SecondStepSettings on={secondStepOn} recoveryCodesLeft={user?._count.recoveryCodes ?? 0} />
+            </section>
+          ) : null}
 
           <section id="activity" className={`${styles.panel} ${styles.full}`} aria-labelledby="activity-title">
             <div className={styles.panelHead}>

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAuthProxy } from "@asafarim/auth/proxy";
+import { REQUESTED_PATH_HEADER } from "@/lib/requested-path";
 import { hasEduAccess } from "@/lib/roles";
 
 const hubUrl = process.env.NEXT_PUBLIC_HUB_URL || process.env.HUB_URL || "http://localhost:3001";
@@ -31,10 +32,14 @@ const authProxy = createAuthProxy({
 
 export async function proxy(req: NextRequest) {
   const response = await authProxy(req);
+  // Lets a page send an admin to enter their code and back to where they were.
+  const headers = new Headers(req.headers);
+  headers.set(REQUESTED_PATH_HEADER, `${req.nextUrl.pathname}${req.nextUrl.search}`);
+  if (response.ok) return NextResponse.next({ request: { headers } });
   // A refused page shows the explanation instead of a line of JSON. A rewrite
   // keeps the address, so the page opens by itself once access is given.
   if (response.status === 403 && !req.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.rewrite(new URL("/pending", req.url));
+    return NextResponse.rewrite(new URL("/pending", req.url), { request: { headers } });
   }
   return response;
 }

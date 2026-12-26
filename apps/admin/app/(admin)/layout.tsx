@@ -9,9 +9,11 @@ import {
   requireRole,
   signOut,
 } from "@asafarim/auth";
+import { prisma } from "@asafarim/db";
 import { CountryLanguageSelector } from "@asafarim/country-language-selector";
 import { ThemeToggle } from "@asafarim/theme-toggle";
 import {
+  Alert,
   AppShell,
   AppSwitcher,
   Button,
@@ -35,6 +37,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   // this permission server-side and redirects to /denied without it.
   const canViewSeeds = await hasPermission(session, "seeds.view");
   const canViewAiCosts = await hasPermission(session, "ai_costs.view");
+
+  const secondStep = await prisma.userSecondStep.findUnique({
+    where: { userId: session.user.id },
+    select: { confirmedAt: true },
+  });
 
   const roles = session.user.roles ?? [];
   const overrides = await getModuleOverrides();
@@ -91,6 +98,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       }
       sideNav={<SideNav title="Console" items={navItems} />}
     >
+      {secondStep?.confirmedAt ? null : (
+        <Alert tone="info">
+          Your admin access has no second sign-in step yet.{" "}
+          <a href={`${links.hub}/settings#second-step`}>Set up an authenticator app</a>
+        </Alert>
+      )}
       {children}
     </AppShell>
   );

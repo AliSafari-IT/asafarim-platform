@@ -19,6 +19,10 @@ declare module "next-auth" {
      * Absent after an OAuth sign-in and on older sessions. Never renewed by refresh or update.
      */
     credentialAuthTime?: number;
+    /** The account has admin roles that this session gets only after a code from the authenticator app. */
+    secondStepPending?: boolean;
+    /** Seconds since the epoch when this session last passed the second step. */
+    secondStepAt?: number;
   }
 
   interface User {
@@ -39,5 +43,8 @@ declare module "next-auth/jwt" {
     sessionVersion?: number;
     /** See Session.credentialAuthTime. */
     credentialAuthTime?: number;
+    /** See Session.secondStepPending and Session.secondStepAt. */
+    secondStepPending?: boolean;
+    secondStepAt?: number;
   }
 }

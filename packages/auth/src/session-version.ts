@@ -7,7 +7,7 @@
  * callback in config.ts).
  */
 import { cookies } from "next/headers";
-import { encode, getToken } from "next-auth/jwt";
+import { encode, getToken, type JWT } from "next-auth/jwt";
 import { prisma } from "@asafarim/db";
 import { authConfig } from "./config";
 
@@ -15,14 +15,16 @@ import { authConfig } from "./config";
 const MAX_COOKIE_VALUE = 3_800;
 
 /**
- * Re-issues the current request's session cookie under the account's new
- * version, so the person who asked stays signed in on this device. If that
- * isn't possible they are signed out here too, and just sign in again. That
- * includes a session that had already ended: only one from the version just
- * before the new one is kept.
- * Only for route handlers and server actions, which can set cookies.
+ * Re-issues the current request's session cookie with the given changes.
+ * Returns whether that worked. With a new `sessionVersion`, only a session
+ * from the version just before it is kept, so one that had already ended
+ * never comes back. Only for route handlers and server actions,
+ * which can set cookies.
  */
-export async function keepCurrentSession(userId: string, sessionVersion: number): Promise<void> {
+export async function renewCurrentSession(
+  userId: string,
+  changes: Pick<JWT, "sessionVersion" | "secondStepAt" | "roles" | "secondStepPending">
+): Promise<boolean> {
   try {
     const { name, options } = authConfig.cookies!.sessionToken!;
     const secret = authConfig.secret as string;
@@ -33,11 +35,13 @@ export async function keepCurrentSession(userId: string, sessionVersion: number)
       cookieName: name!,
       salt: name!,
     });
-    if (token?.sub !== userId || (token.sessionVersion ?? 0) !== sessionVersion - 1) return;
+    if (token?.sub !== userId) return false;
+    const { sessionVersion } = changes;
+    if (sessionVersion !== undefined && (token.sessionVersion ?? 0) !== sessionVersion - 1) return false;
 
     const maxAge = authConfig.session!.maxAge!;
-    const value = await encode({ token: { ...token, sessionVersion }, secret, salt: name!, maxAge });
-    if (value.length > MAX_COOKIE_VALUE) return;
+    const value = await encode({ token: { ...token, ...changes }, secret, salt: name!, maxAge });
+    if (value.length > MAX_COOKIE_VALUE) return false;
 
     // Auth.js splits a large cookie into name.0, name.1, …; leftovers would
     // be read together with the new one.
@@ -47,9 +51,19 @@ export async function keepCurrentSession(userId: string, sessionVersion: number)
       }
     }
     jar.set(name!, value, { ...options, maxAge });
+    return true;
   } catch (error) {
     console.error("[auth] could not renew the current session:", error);
+    return false;
   }
+}
+
+/**
+ * Keeps this device signed in under the account's new version. If that isn't
+ * possible the person is signed out here too, and just signs in again.
+ */
+export async function keepCurrentSession(userId: string, sessionVersion: number): Promise<void> {
+  await renewCurrentSession(userId, { sessionVersion });
 }
 
 /** Signs the user out on every device except the one making this request. */

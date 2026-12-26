@@ -133,9 +133,9 @@ describe("hasCurrentRole", () => {
   const answer = (status: AccountStatus | null): AccountStatusLookup => vi.fn(async () => status);
 
   it("lets a current admin in, and a superadmin for any role", async () => {
-    expect(await hasCurrentRole(session(["admin"]), "admin", answer({ isActive: true, roles: ["admin"] }))).toBe(true);
+    expect(await hasCurrentRole(session(["admin"]), "admin", answer({ isActive: true, roles: ["admin"], hasSecondStep: false }))).toBe(true);
     expect(
-      await hasCurrentRole(session(["superadmin"]), "admin", answer({ isActive: true, roles: ["superadmin"] }))
+      await hasCurrentRole(session(["superadmin"]), "admin", answer({ isActive: true, roles: ["superadmin"], hasSecondStep: false }))
     ).toBe(true);
   });
 
@@ -154,8 +154,16 @@ describe("hasCurrentRole", () => {
   });
 
   it("trusts the live roles, not the token's, in both directions", async () => {
-    const lookup = answer({ isActive: true, roles: ["admin"] });
+    const lookup = answer({ isActive: true, roles: ["admin"], hasSecondStep: false });
     expect(await hasCurrentRole(session(["standard_user"]), "admin", lookup)).toBe(true);
+  });
+
+  it("refuses an admin whose session hasn't passed the second step", async () => {
+    const lookup = answer({ isActive: true, roles: ["admin"], hasSecondStep: true });
+    expect(await hasCurrentRole(session(["admin"]), "admin", lookup)).toBe(false);
+    expect(await hasCurrentRole(session(["admin"]), "admin", answer({ isActive: true, roles: ["admin"] }))).toBe(false);
+    const passed = { ...session(["admin"]), secondStepAt: Math.floor(Date.now() / 1000) };
+    expect(await hasCurrentRole(passed, "admin", lookup)).toBe(true);
   });
 
   it("denies, and reports, when the lookup fails", async () => {

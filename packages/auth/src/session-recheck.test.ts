@@ -84,6 +84,54 @@ describe("an existing session", () => {
     error.mockRestore();
   });
 
+  describe("of an admin with an authenticator app", () => {
+    const admin = {
+      ...account,
+      userRoles: [{ role: { name: "superadmin" } }, { role: { name: "guest" } }],
+      secondStep: { confirmedAt: new Date() },
+    };
+    const secondsAgo = (seconds: number) => Math.floor(Date.now() / 1000) - seconds;
+
+    it("has no admin roles until the code is entered, and again after 12 hours", async () => {
+      db.user.findUnique.mockResolvedValue(admin);
+      const waiting = { roles: ["guest"], secondStepPending: true };
+      expect(await jwt({ token: oldCookie() })).toMatchObject(waiting);
+      expect(await jwt({ token: { ...oldCookie(), secondStepAt: secondsAgo(13 * 3600) } })).toMatchObject(waiting);
+      expect(await jwt({ token: { ...oldCookie(), secondStepAt: secondsAgo(11 * 3600) } })).toMatchObject({
+        roles: ["superadmin", "guest"],
+        secondStepPending: false,
+      });
+    });
+
+    it("loses the admin roles after 12 hours also when the database can't answer", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      db.user.findUnique.mockRejectedValue(new Error("down"));
+      const token = (hours: number) => ({
+        ...oldCookie(),
+        roles: ["superadmin", "guest"],
+        secondStepAt: secondsAgo(hours * 3600),
+      });
+      expect(await jwt({ token: token(13) })).toMatchObject({ sub: "u1", roles: ["guest"], secondStepPending: true });
+      expect(await jwt({ token: token(11) })).toMatchObject({ roles: ["superadmin", "guest"] });
+      log.mockRestore();
+    });
+
+    it("asks again at every sign-in", async () => {
+      db.user.findUnique.mockResolvedValue({ ...admin, emailVerified: new Date() });
+      const token = await jwt({
+        token: { secondStepAt: secondsAgo(1) },
+        user: { id: "u1", email: account.email },
+        account: { provider: "credentials", type: "credentials", providerAccountId: "u1" },
+      });
+      expect(token).toMatchObject({ roles: ["guest"], secondStepPending: true });
+    });
+
+    it("is not asked while the setup is unconfirmed", async () => {
+      db.user.findUnique.mockResolvedValue({ ...admin, secondStep: { confirmedAt: null } });
+      expect(await jwt({ token: oldCookie() })).toMatchObject({ roles: ["superadmin", "guest"] });
+    });
+  });
+
   describe("in an app that can only ask Admin", () => {
     const answer = (account: unknown) => vi.fn(async (_url: URL) => Response.json({ account }));
     const withAdmin = async (fetchMock: ReturnType<typeof vi.fn>) => {
@@ -109,6 +157,16 @@ describe("an existing session", () => {
     it("ends when the account is deactivated or deleted", async () => {
       expect(await (await withAdmin(answer({ isActive: false, roles: ["guest"] })))()).toBeNull();
       expect(await (await withAdmin(answer(null)))()).toBeNull();
+    });
+
+    it("has no admin roles while the second step is open", async () => {
+      const read = await withAdmin(answer({ isActive: true, roles: ["admin", "guest"], hasSecondStep: true }));
+      expect(await read()).toMatchObject({ roles: ["guest"], secondStepPending: true });
+    });
+
+    it("has no admin roles when Admin doesn't say whether there is a second step", async () => {
+      const read = await withAdmin(answer({ isActive: true, roles: ["admin", "guest"] }));
+      expect(await read()).toMatchObject({ roles: ["guest"], secondStepPending: true });
     });
 
     it("ends once the user is signed out everywhere", async () => {

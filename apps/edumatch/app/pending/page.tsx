@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirectIfSecondStepPending } from "@/lib/server/second-step";
 import { PendingView } from "./PendingView";
 
 export const metadata: Metadata = {
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 /** Shown by proxy.ts to signed-in people who are not approved for EduMatch. */
-export default function PendingPage() {
+export default async function PendingPage() {
+  await redirectIfSecondStepPending();
   return <PendingView />;
 }

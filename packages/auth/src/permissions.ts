@@ -16,7 +16,11 @@ export async function hasPermission(
   const count = await prisma.rolePermission.count({
     where: {
       permission: { name: permission },
-      role: { userRoles: { some: { userId: session.user.id } } },
+      // Only roles this session has: admin roles may still wait for the second step.
+      role: {
+        name: { in: session.user.roles ?? [] },
+        userRoles: { some: { userId: session.user.id } },
+      },
     },
   });
 
