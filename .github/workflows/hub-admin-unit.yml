@@ -15,6 +15,7 @@ on:
     paths:
       - "apps/hub/**"
       - "apps/admin/**"
+      - "packages/admin-summary/**"
       - "packages/auth/**"
       - "packages/ui/**"
       - ".github/workflows/hub-admin-unit.yml"
@@ -22,6 +23,7 @@ on:
     paths:
       - "apps/hub/**"
       - "apps/admin/**"
+      - "packages/admin-summary/**"
       - "packages/auth/**"
       - "packages/ui/**"
       - ".github/workflows/hub-admin-unit.yml"

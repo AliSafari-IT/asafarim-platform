@@ -16,7 +16,7 @@ const PARSER_PACKAGES = ["./node_modules/unpdf/**/*", "./node_modules/mammoth/**
 const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
   turbopack: { root: path.resolve(appRoot, "../..") },
-  transpilePackages: ["@asafarim/ui", "@asafarim/theme-toggle", "@asafarim/auth", "@asafarim/db", "@asafarim/ai-cost-ledger", "@asafarim/safe-fetch"],
+  transpilePackages: ["@asafarim/ui", "@asafarim/theme-toggle", "@asafarim/auth", "@asafarim/db", "@asafarim/ai-cost-ledger", "@asafarim/safe-fetch", "@asafarim/admin-summary"],
   devIndicators: false,
   // The CV parsers run in a worker thread (lib/extraction/parseWorker.ts,
   // #528) that loads them with a plain `require`, so they must stay real

@@ -91,7 +91,7 @@ export type ProviderCallKind =
   | "job_fit"
   | "application_email";
 
-function monthStart(now = new Date()): Date {
+export function monthStart(now = new Date()): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 

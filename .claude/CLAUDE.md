@@ -92,6 +92,7 @@ In dev, `pnpm dev` spawns both worker processes via `turbo worker:dev`.
 | `@asafarim/timeline-contract` | TimelineAI-owned date-precision contract, date parser, conflict detection, and versioned event-import shape (source-only, no deps) |
 | `@asafarim/tool-handoff` | Versioned AI Workbench handoff envelope + destination payloads and the validator Testora/TasksAI/TimelineAI run before import (source-only, no deps) |
 | `@asafarim/safe-fetch` | Server-side `fetch` for user-supplied addresses: public https only, checked on the address actually connected to (source-only, no deps). Use it for any URL a user can enter |
+| `@asafarim/admin-summary` | Totals an app reports to the admin control station: strict contract without personal data, per-app key check (source-only) |
 | `@asafarim/ai-cost-ledger` | AI provider cost-event contract (micros, usage buckets, pricing snapshots, aggregation) — ADR 0003 |
 
 ### Theming

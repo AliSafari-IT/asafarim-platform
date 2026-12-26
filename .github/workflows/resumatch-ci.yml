@@ -12,12 +12,14 @@ on:
     branches: [main]
     paths:
       - "apps/resumatch/**"
+      - "packages/admin-summary/**"
       - "packages/auth/**"
       - "packages/ui/**"
       - ".github/workflows/resumatch-ci.yml"
   pull_request:
     paths:
       - "apps/resumatch/**"
+      - "packages/admin-summary/**"
       - "packages/auth/**"
       - "packages/ui/**"
       - ".github/workflows/resumatch-ci.yml"

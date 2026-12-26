@@ -33,10 +33,19 @@ const CONSOLE_MODULES: readonly NavModule[] = [
   {
     id: "console.overview",
     label: "Overview",
-    description: "Platform status board.",
+    description: "Control station: every app's health, totals and AI cost.",
+    group: "console",
+    // Real gate: the page itself. An admin who opens "/" is sent to /system.
+    defaultRoles: [ROLES.SUPERADMIN],
+    href: "/",
+  },
+  {
+    id: "console.system",
+    label: "System",
+    description: "Shared platform: database counts, app registry, worker queues.",
     group: "console",
     defaultRoles: [ROLES.ADMIN, ROLES.SUPERADMIN],
-    href: "/",
+    href: "/system",
   },
   {
     id: "console.users",
