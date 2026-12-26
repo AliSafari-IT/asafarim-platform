@@ -6,7 +6,7 @@ import { prisma } from "@asafarim/db";
 /**
  * GET /api/internal/account-status?userId=<platform user id>
  *
- * An account's current `isActive` and role names, for admin gates in apps on
+ * An account's current `isActive`, role names and `sessionVersion`, for admin gates in apps on
  * their own isolated database (ResuMatch, …), which can't read the platform
  * `User` table and would otherwise trust the roles frozen into the session
  * JWT at sign-in. Consumed through `createAccountStatusClient` in
@@ -49,6 +49,7 @@ export async function GET(request: Request) {
       where: { id: userId },
       select: {
         isActive: true,
+        sessionVersion: true,
         userRoles: { select: { role: { select: { name: true } } } },
       },
     });
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
       account: user
         ? {
             isActive: user.isActive,
+            sessionVersion: user.sessionVersion,
             roles: user.userRoles.map((userRole: { role: { name: string } }) => userRole.role.name),
           }
         : null,

@@ -5,6 +5,7 @@ import { prisma } from "@asafarim/db";
 import { ROLES, getSession, hasRole, hasPermission } from "@asafarim/auth";
 import type { Session } from "next-auth";
 import { writeAuditEvent } from "../../../lib/audit";
+import { loadAuthority, missingPermissions } from "../../../lib/privilege";
 
 export type ActionResult =
   | { ok: true; roleId?: string }
@@ -210,6 +211,17 @@ export async function setRolePermissions(input: {
         })
       ).map((p) => [p.id, p.name])
     );
+
+    const notHeld = missingPermissions(
+      await loadAuthority(actor.session),
+      toAdd.map((id) => permissionNames.get(id) ?? id)
+    );
+    if (notHeld.length > 0) {
+      return {
+        ok: false,
+        error: `You can only grant permissions you hold yourself. Not yours: ${notHeld.join(", ")}.`,
+      };
+    }
 
     await prisma.$transaction([
       ...(toRemove.length > 0

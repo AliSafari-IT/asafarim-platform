@@ -38,7 +38,7 @@ describe("GET /api/internal/account-status — authentication", () => {
 });
 
 describe("GET /api/internal/account-status", () => {
-  it("returns only isActive and role names, uncached", async () => {
+  it("returns only isActive, sessionVersion and role names, uncached", async () => {
     const response = await GET(request("?userId=u1", "internal-secret"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
@@ -46,7 +46,7 @@ describe("GET /api/internal/account-status", () => {
       account: { isActive: true, roles: ["admin", "standard_user"] },
     });
     expect(findUnique.mock.calls[0]![0]).toMatchObject({ where: { id: "u1" } });
-    expect(Object.keys(findUnique.mock.calls[0]![0].select)).toEqual(["isActive", "userRoles"]);
+    expect(Object.keys(findUnique.mock.calls[0]![0].select)).toEqual(["isActive", "sessionVersion", "userRoles"]);
   });
 
   it("reports a deactivated account as inactive", async () => {

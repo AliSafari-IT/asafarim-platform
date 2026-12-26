@@ -8,10 +8,18 @@ import {
   getSession,
   hasRole,
   hasPermission,
+  isSuperadminEmail,
   slugifyUsername,
 } from "@asafarim/auth";
 import type { Session } from "next-auth";
 import { writeAuditEvent } from "../../../lib/audit";
+import { notifyEmailChange } from "../../../lib/email-change-notice";
+import {
+  ROLE_REACH_SELECT,
+  TARGET_EXCEEDS_ACTOR,
+  exceedsAuthority,
+  loadAuthority,
+} from "../../../lib/privilege";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -69,10 +77,13 @@ export async function setUserActiveState(input: {
         id: true,
         email: true,
         isActive: true,
-        userRoles: { select: { role: { select: { name: true } } } },
+        userRoles: { select: { role: { select: ROLE_REACH_SELECT } } },
       },
     });
     if (!target) return { ok: false, error: "User not found." };
+    if (exceedsAuthority(await loadAuthority(actor.session), target.userRoles.map((ur) => ur.role))) {
+      return { ok: false, error: TARGET_EXCEEDS_ACTOR };
+    }
     if (target.isActive === input.active) return { ok: true };
 
     if (!input.active) {
@@ -160,9 +171,10 @@ async function bulkSetActive(formData: FormData, active: boolean): Promise<void>
         id: true,
         email: true,
         isActive: true,
-        userRoles: { select: { role: { select: { name: true } } } },
+        userRoles: { select: { role: { select: ROLE_REACH_SELECT } } },
       },
     });
+    const authority = await loadAuthority(actor.session);
 
     // Counted once, then tracked locally: re-counting per user would let a
     // batch walk the platform down to zero active superadmins one row at a
@@ -172,6 +184,10 @@ async function bulkSetActive(formData: FormData, active: boolean): Promise<void>
     for (const target of targets) {
       if (target.isActive === active) {
         unchanged += 1;
+        continue;
+      }
+      if (exceedsAuthority(authority, target.userRoles.map((ur) => ur.role))) {
+        refused.push(`${target.email} (more access than yours)`);
         continue;
       }
       const isSuperadmin = target.userRoles.some(
@@ -245,11 +261,15 @@ export async function assignRoleToUser(input: {
     const [target, role] = await Promise.all([
       prisma.user.findUnique({
         where: { id: input.userId },
-        select: { id: true, email: true },
+        select: {
+          id: true,
+          email: true,
+          userRoles: { select: { role: { select: ROLE_REACH_SELECT } } },
+        },
       }),
       prisma.role.findUnique({
         where: { id: input.roleId },
-        select: { id: true, name: true },
+        select: { id: true, ...ROLE_REACH_SELECT },
       }),
     ]);
     if (!target) return { ok: false, error: "User not found." };
@@ -262,6 +282,16 @@ export async function assignRoleToUser(input: {
       !actor.session.user.roles.includes(ROLES.SUPERADMIN)
     ) {
       return { ok: false, error: "Only a superadmin can grant superadmin." };
+    }
+    const authority = await loadAuthority(actor.session);
+    if (exceedsAuthority(authority, target.userRoles.map((ur) => ur.role))) {
+      return { ok: false, error: TARGET_EXCEEDS_ACTOR };
+    }
+    if (exceedsAuthority(authority, [role])) {
+      return {
+        ok: false,
+        error: "This role allows more than your own account does. Only a superadmin can assign it.",
+      };
     }
 
     await prisma.userRole.upsert({
@@ -309,7 +339,7 @@ export async function removeRoleFromUser(input: {
           select: {
             email: true,
             isActive: true,
-            userRoles: { select: { role: { select: { name: true } } } },
+            userRoles: { select: { role: { select: ROLE_REACH_SELECT } } },
           },
         },
       },
@@ -324,6 +354,14 @@ export async function removeRoleFromUser(input: {
       !actor.session.user.roles.includes(ROLES.SUPERADMIN)
     ) {
       return { ok: false, error: "Only a superadmin can revoke superadmin." };
+    }
+    if (
+      exceedsAuthority(
+        await loadAuthority(actor.session),
+        assignment.user.userRoles.map((ur) => ur.role)
+      )
+    ) {
+      return { ok: false, error: TARGET_EXCEEDS_ACTOR };
     }
 
     // The platform must always keep one active superadmin.
@@ -410,9 +448,24 @@ export async function updateUserIdentity(input: {
   try {
     const target = await prisma.user.findUnique({
       where: { id: input.userId },
-      select: { id: true, name: true, username: true, email: true },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        userRoles: { select: { role: { select: ROLE_REACH_SELECT } } },
+      },
     });
     if (!target) return { ok: false, error: "User not found." };
+    const authority = await loadAuthority(actor.session);
+    if (exceedsAuthority(authority, target.userRoles.map((ur) => ur.role))) {
+      return { ok: false, error: TARGET_EXCEEDS_ACTOR };
+    }
+    const emailChanged = target.email !== email;
+    // Such an address becomes superadmin at its next sign-in.
+    if (emailChanged && authority !== "all" && isSuperadminEmail(email)) {
+      return { ok: false, error: "Only a superadmin can use this email address." };
+    }
 
     const [emailTaken, usernameTaken] = await Promise.all([
       prisma.user.findFirst({
@@ -436,14 +489,26 @@ export async function updateUserIdentity(input: {
     if ((target.username ?? "") !== username) {
       changes.username = { from: target.username, to: username };
     }
-    if (target.email !== email) {
+    if (emailChanged) {
       changes.email = { from: target.email, to: email };
     }
     if (Object.keys(changes).length === 0) return { ok: true };
 
     await prisma.user.update({
       where: { id: target.id },
-      data: { name: name || null, username, email },
+      data: {
+        name: name || null,
+        username,
+        email,
+        // The new address has to be confirmed with an emailed code, as at
+        // sign-up. Whoever is signed in elsewhere has to do the same.
+        ...(emailChanged
+          ? {
+              emailVerified: null,
+              ...(target.id === actorId ? {} : { sessionVersion: { increment: 1 } }),
+            }
+          : {}),
+      },
     });
 
     await writeAuditEvent({
@@ -453,6 +518,7 @@ export async function updateUserIdentity(input: {
       entityId: target.id,
       changes,
     });
+    if (emailChanged) await notifyEmailChange({ from: target.email, to: email });
 
     refreshUserPaths(target.id);
     return { ok: true };
