@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // The budget under test comes from RESUMATCH_AI_MONTHLY_BUDGET_USD. Pin the
@@ -109,5 +110,61 @@ describe.skipIf(!TEST_DB)("generate-preview budget serialization (quota.ts)", ()
     // smarter check.
     await expect(assertCanRunProviderCall(workspaceId, "tailor")).resolves.toBeUndefined();
     await expect(assertCanRunProviderCall(workspaceId, "cover_letter")).resolves.toBeUndefined();
+  });
+
+  async function spent(costUsd: number) {
+    const ws = await db.workspace.create({ data: { platformUserId: `quota-race-test-${randomUUID()}` }, select: { id: true } });
+    workspaceId = ws.id;
+    await db.aiUsageLedger.create({ data: { workspaceId, kind: "tailor", provider: "fixture", model: "fixture-1", costUsd } });
+  }
+
+  it("sets aside what an expensive call can cost, so a second one waits for it", async () => {
+    await spent(19.9);
+    const { runProviderCallWithBudget } = await import("../../ai/runProviderCall");
+    const start = (call: () => Promise<string>) =>
+      runProviderCallWithBudget({
+        workspaceId,
+        kind: "tailor",
+        prepare: () => null,
+        plan: () => ({ provider: "anthropic", model: "claude-opus-4-1", prompt: { system: "", user: "x".repeat(4000) } }),
+        call,
+        onAttemptFailed: () => undefined,
+        isRetryable: () => false,
+      });
+    let second: unknown;
+    const first = await start(async () => {
+      second = await start(async () => "never");
+      return "first";
+    });
+    expect(first).toEqual({ ok: true, value: "first" });
+    expect(second).toMatchObject({ ok: false, error: { scope: "workspace" } });
+    expect(await db.aiBudgetHold.count({ where: { workspaceId } })).toBe(0);
+    await expect(start(async () => "third")).resolves.toEqual({ ok: true, value: "third" });
+  });
+
+  it("counts a call that is just being recorded once, not as a hold and as a cost", async () => {
+    const { duringHold } = await import("../../ai/budgetHold");
+    for (let round = 0; round < 15; round += 1) {
+      // Room for a $0.05 hold or its $0.02 cost, but not for both.
+      await spent(19.94);
+      const id = randomUUID();
+      await assertCanRunProviderCall(workspaceId, "tailor", { id, amountMicros: 50_000n });
+      const record = duringHold(id, () =>
+        recordUsage({
+          workspaceId,
+          kind: "tailor",
+          provider: "openai",
+          model: "gpt-4o-mini",
+          outputTokens: 33_334,
+          attribution: { subjectType: "target_job", subjectId: "job_race", targetJobId: "job_race" },
+        }),
+      );
+      const checks = Array.from({ length: 6 }, () => assertCanRunProviderCall(workspaceId, "tailor", { id: randomUUID(), amountMicros: 0n }));
+      await Promise.all([record, ...checks]);
+      expect(await db.aiBudgetHold.count({ where: { id } })).toBe(0);
+      expect(await db.aiCostEvent.count({ where: { workspaceId } })).toBe(1);
+      await db.aiUsageLedger.deleteMany({ where: { workspaceId } });
+      await db.workspace.delete({ where: { id: workspaceId } });
+    }
   });
 });

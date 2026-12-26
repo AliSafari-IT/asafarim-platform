@@ -98,6 +98,9 @@ model AiBudgetHold {
   workspaceId String
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
+  /// The most this call can cost (lib/costs/callCeiling.ts).
+  amountMicros BigInt
+
   /// A call whose process stopped no longer counts after this moment.
   expiresAt DateTime
 

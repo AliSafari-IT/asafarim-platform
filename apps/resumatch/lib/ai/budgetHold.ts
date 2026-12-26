@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { getJobmatchDb } from "../db/client";
 import type { Prisma } from "../db/generated";
 import { logError } from "../observability/logger";
@@ -7,24 +8,28 @@ import { logError } from "../observability/logger";
  * cost is only known afterwards, so without a hold every call that starts
  * before the first one ends would pass on the same old total.
  *
- * One row per call. While it exists it counts as HOLD_USD against the
- * workspace's budget and the service-wide one; when the call ends, the row
- * goes and the real cost is in the ledger.
+ * One row per call. While it exists, the most the call can cost
+ * (lib/costs/callCeiling.ts) counts against the workspace's budget and the
+ * service-wide one. In the step that records the real cost, the row goes.
+ *
+ * A call's own hold is not part of its own check: a call starts while there
+ * is any budget left, so the last one can still end a little over it.
  */
 
-/**
- * A fixed amount, not an estimate: what the call will cost is not known when
- * the budget is checked. A long answer of an expensive model costs more, so
- * calls that run together can still end a little over the budget, as a single
- * last call always could. Small next to any real budget.
- */
-export const HOLD_USD = 0.05;
+export interface BudgetHold {
+  id: string;
+  amountMicros: bigint;
+}
 
 /** A process that stopped must not block a budget for long. A call that takes longer renews its hold. */
 const HOLD_MINUTES = 15;
 
 /** Any fixed number: the lock that puts all budget decisions in one row. */
 const LOCK_KEY = 7_140_120_612;
+
+async function lock(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LOCK_KEY}::bigint)`;
+}
 
 /** Everybody's open holds but this call's own. */
 export async function holdsInProgress(
@@ -34,12 +39,10 @@ export async function holdsInProgress(
 ): Promise<{ workspaceUsd: number; globalUsd: number }> {
   const rows = await db.aiBudgetHold.findMany({
     where: { expiresAt: { gt: new Date() }, id: { not: exceptId } },
-    select: { workspaceId: true },
+    select: { workspaceId: true, amountMicros: true },
   });
-  return {
-    workspaceUsd: rows.filter((row) => row.workspaceId === workspaceId).length * HOLD_USD,
-    globalUsd: rows.length * HOLD_USD,
-  };
+  const usd = (of: typeof rows) => Number(of.reduce((sum, row) => sum + row.amountMicros, 0n)) / 1_000_000;
+  return { workspaceUsd: usd(rows.filter((row) => row.workspaceId === workspaceId)), globalUsd: usd(rows) };
 }
 
 /**
@@ -49,20 +52,46 @@ export async function holdsInProgress(
  */
 export async function withBudgetLock(
   workspaceId: string,
-  holdId: string,
+  { id, amountMicros }: BudgetHold,
   check: (tx: Prisma.TransactionClient) => Promise<void>,
 ): Promise<void> {
   const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000);
   await getJobmatchDb().$transaction(
     async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LOCK_KEY}::bigint)`;
+      await lock(tx);
       await check(tx);
       await tx.aiBudgetHold.deleteMany({ where: { expiresAt: { lte: new Date() } } });
       await tx.aiBudgetHold.upsert({
-        where: { id: holdId },
-        create: { id: holdId, workspaceId, expiresAt },
-        update: { expiresAt },
+        where: { id },
+        create: { id, workspaceId, amountMicros, expiresAt },
+        update: { amountMicros, expiresAt },
       });
+    },
+    { maxWait: 15_000, timeout: 15_000 },
+  );
+}
+
+/** The hold of the provider call that is running. */
+const currentHold = new AsyncLocalStorage<string>();
+
+/** Runs an attempt, so that recording its cost ends this hold. */
+export function duringHold<T>(holdId: string, run: () => T): T {
+  return currentHold.run(holdId, run);
+}
+
+/**
+ * Stores the cost of the running call, and ends its hold in the same step. No
+ * budget decision comes in between, so none counts the call twice or not at all.
+ */
+export async function settleBudgetHold<T>(write: (db: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  const holdId = currentHold.getStore();
+  if (!holdId) return write(getJobmatchDb());
+  return getJobmatchDb().$transaction(
+    async (tx) => {
+      await lock(tx);
+      const result = await write(tx);
+      await tx.aiBudgetHold.deleteMany({ where: { id: holdId } });
+      return result;
     },
     { maxWait: 15_000, timeout: 15_000 },
   );

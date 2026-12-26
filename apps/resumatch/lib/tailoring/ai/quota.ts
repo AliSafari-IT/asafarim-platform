@@ -1,6 +1,6 @@
 import { getJobmatchDb } from "../../db/client";
 import type { Prisma } from "../../db/generated";
-import { holdsInProgress, withBudgetLock } from "../../ai/budgetHold";
+import { holdsInProgress, withBudgetLock, type BudgetHold } from "../../ai/budgetHold";
 import { recordProviderCost, type CostAttribution } from "../../costs/ledger";
 import { billedUsageOf, type ProviderCallMeta } from "../../costs/providerMeta";
 import type { Outcome } from "@asafarim/ai-cost-ledger";
@@ -293,7 +293,7 @@ export async function budgetStatus(workspaceId: string, now = new Date()): Promi
  * site should wrap itself in to turn this exception into an honest
  * degraded result instead of an unhandled 500.
  *
- * With `holdId` the check and a hold on the budget are one step, so of many
+ * With `hold` the check and a hold on the budget are one step, so of many
  * calls that start together only as many pass as the budget has room for
  * (lib/ai/budgetHold.ts). The caller releases the hold when the call ends.
  * Without it this only looks.
@@ -301,7 +301,7 @@ export async function budgetStatus(workspaceId: string, now = new Date()): Promi
 export async function assertCanRunProviderCall(
   workspaceId: string,
   kind: ProviderCallKind,
-  holdId?: string,
+  hold?: BudgetHold,
 ): Promise<void> {
   // The ceilings first: they may come over the network, which must not
   // happen while other calls wait for the lock.
@@ -336,8 +336,8 @@ export async function assertCanRunProviderCall(
     }
   };
 
-  if (holdId === undefined) return check(getJobmatchDb(), { workspaceUsd: 0, globalUsd: 0 });
-  await withBudgetLock(workspaceId, holdId, async (tx) => check(tx, await holdsInProgress(tx, workspaceId, holdId)));
+  if (!hold) return check(getJobmatchDb(), { workspaceUsd: 0, globalUsd: 0 });
+  await withBudgetLock(workspaceId, hold, async (tx) => check(tx, await holdsInProgress(tx, workspaceId, hold.id)));
 }
 
 export interface RecordUsageInput {

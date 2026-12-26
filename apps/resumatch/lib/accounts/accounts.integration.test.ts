@@ -368,19 +368,20 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
   it("with room for one more call, lets exactly one of 20 parallel calls start", async () => {
     const { assertCanRunProviderCall, QuotaExceededError } = await import("../tailoring/ai/quota");
     const { releaseBudgetHold } = await import("../ai/budgetHold");
+    const hold = (id: string = randomUUID()) => ({ id, amountMicros: 50_000n });
     const ws = await db.workspace.create({ data: { accountId: randomUUID() } });
     try {
       await db.aiUsageLedger.create({ data: { workspaceId: ws.id, kind: "tailor", provider: "fixture", model: "fixture-1", costUsd: 19.97 } });
       const ids = Array.from({ length: 20 }, () => randomUUID());
-      const results = await Promise.allSettled(ids.map((id) => assertCanRunProviderCall(ws.id, "tailor", id)));
+      const results = await Promise.allSettled(ids.map((id) => assertCanRunProviderCall(ws.id, "tailor", hold(id))));
       const passed = ids.filter((_, i) => results[i]!.status === "fulfilled");
       expect(passed).toHaveLength(1);
       for (const r of results) if (r.status === "rejected") expect(r.reason).toBeInstanceOf(QuotaExceededError);
       // A retry of the same call keeps its own hold; another call gets in once it is released.
-      await assertCanRunProviderCall(ws.id, "tailor", passed[0]);
-      await expect(assertCanRunProviderCall(ws.id, "tailor", randomUUID())).rejects.toBeInstanceOf(QuotaExceededError);
+      await assertCanRunProviderCall(ws.id, "tailor", hold(passed[0]));
+      await expect(assertCanRunProviderCall(ws.id, "tailor", hold())).rejects.toBeInstanceOf(QuotaExceededError);
       await releaseBudgetHold(passed[0]!);
-      await assertCanRunProviderCall(ws.id, "tailor", randomUUID());
+      await assertCanRunProviderCall(ws.id, "tailor", hold());
     } finally {
       await db.workspace.delete({ where: { id: ws.id } });
     }

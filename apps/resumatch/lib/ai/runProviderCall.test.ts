@@ -11,7 +11,11 @@ vi.mock("../db/client", () => ({
 }));
 
 import type { CallOutcomeRecord } from "./callOutcome";
+import type { PlannedCall } from "../costs/callCeiling";
 import { MAX_ATTEMPTS, backoffMs, runProviderCallWithBudget } from "./runProviderCall";
+
+/** Priced: 1,000 bytes of prompt and at most 1,000 tokens back. */
+const plan = (): PlannedCall => ({ provider: "openai", model: "gpt-4o", prompt: { system: "s".repeat(400), user: "u".repeat(600) }, maxOutputTokens: 1000 });
 
 class FakeError extends Error {
   constructor(readonly retryable: boolean) {
@@ -29,6 +33,7 @@ function setup(call: (attempt: number) => Promise<string>) {
       workspaceId: "ws-1",
       kind: "tailor",
       prepare,
+      plan,
       call: (_ctx, attempt) => call(attempt),
       onAttemptFailed: (_err, ctx, attempt) => {
         expect(ctx).toEqual({ provider: "p" });
@@ -57,7 +62,11 @@ describe("runProviderCallWithBudget", () => {
     const call = vi.fn(async () => "ok");
     const { run, sleeps, failures } = setup(call);
     await expect(run()).resolves.toEqual({ ok: true, value: "ok" });
-    expect(assertCanRunProviderCall).toHaveBeenCalledWith("ws-1", "tailor", expect.any(String));
+    expect(assertCanRunProviderCall).toHaveBeenCalledWith("ws-1", "tailor", {
+      id: expect.any(String),
+      // 500 tokens at $2.50 and 1,000 at $10 per million.
+      amountMicros: 11_250n,
+    });
     expect(call).toHaveBeenCalledTimes(1);
     expect(failures).toEqual([]);
     expect(sleeps).toEqual([]);
@@ -105,7 +114,7 @@ describe("runProviderCallWithBudget", () => {
     const call = vi.fn(async () => "never");
     const { run, prepare, failures } = setup(call);
     await expect(run()).resolves.toEqual({ ok: false, error: refusal });
-    expect(prepare).not.toHaveBeenCalled();
+    expect(prepare).toHaveBeenCalledTimes(1);
     expect(call).not.toHaveBeenCalled();
     expect(failures).toEqual([]);
   });
@@ -128,6 +137,7 @@ describe("runProviderCallWithBudget", () => {
       workspaceId: "ws-1",
       kind: "extract",
       prepare: () => null,
+      plan,
       call,
       onAttemptFailed: () => {
         throw recordError;
@@ -216,6 +226,7 @@ describe("runProviderCallWithBudget outcome records (#512)", () => {
       workspaceId: "ws-1",
       kind: "extract",
       prepare: () => null,
+      plan,
       call: async () => {
         throw new FakeError(true);
       },
@@ -236,6 +247,7 @@ describe("runProviderCallWithBudget outcome records (#512)", () => {
       workspaceId: "ws-1",
       kind: "tailor",
       prepare: () => null,
+      plan,
       call: async () => "ok",
       onAttemptFailed: () => {},
       isRetryable: () => true,
@@ -252,6 +264,7 @@ describe("runProviderCallWithBudget outcome records (#512)", () => {
         workspaceId: "ws-9",
         kind: "job_meta",
         prepare: () => null,
+        plan,
         call: async () => 42,
         onAttemptFailed: () => {},
         isRetryable: () => false,
@@ -293,6 +306,7 @@ describe("runProviderCallWithBudget cross-provider fallback (#511)", () => {
         workspaceId: "ws-1",
         kind: "extract",
         prepare: async () => ({ name: "openai" }),
+        plan,
         fallback: opts.hasFallback === false ? null : { prepare: fallbackPrepare, isEligible: opts.isEligible },
         call: (ctx, attempt) => (ctx.name === "openai" ? opts.primary(attempt) : fallbackCall()),
         onAttemptFailed: (_err, ctx, attempt) => {
@@ -382,13 +396,13 @@ describe("runProviderCallWithBudget cross-provider fallback (#511)", () => {
     // Initial check plus one per retry pass; the check before the fallback refuses.
     for (let i = 0; i < MAX_ATTEMPTS; i++) assertCanRunProviderCall.mockResolvedValueOnce(undefined);
     assertCanRunProviderCall.mockRejectedValueOnce(refusal);
-    const { run, outcomes, fallbackPrepare } = setupFallback({
+    const { run, outcomes, fallbackCall } = setupFallback({
       primary: async () => {
         throw new FakeError(true);
       },
     });
     await expect(run()).resolves.toEqual({ ok: false, error: refusal });
-    expect(fallbackPrepare).not.toHaveBeenCalled();
+    expect(fallbackCall).not.toHaveBeenCalled();
     expect(outcomes[0]).toMatchObject({ outcome: "budget_refused", attempts: MAX_ATTEMPTS, usedFallback: false });
   });
 

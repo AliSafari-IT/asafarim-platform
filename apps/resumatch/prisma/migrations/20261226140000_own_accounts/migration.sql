@@ -10,6 +10,7 @@ ALTER COLUMN "platformUserId" DROP NOT NULL;
 CREATE TABLE "ai_budget_holds" (
     "id" UUID NOT NULL,
     "workspaceId" TEXT NOT NULL,
+    "amountMicros" BIGINT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "ai_budget_holds_pkey" PRIMARY KEY ("id")

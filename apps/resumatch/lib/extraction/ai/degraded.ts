@@ -141,6 +141,7 @@ export async function extractProfileWithFallback(
     kind: "extract",
     prepare: () => route(aiProvider),
     fallback: fallbackName ? { prepare: () => route(fallbackName) } : null,
+    plan: ({ name, modelVersion }) => ({ provider: name, model: modelVersion, prompt }),
     call: async ({ provider, name, modelVersion }) => {
       const started = Date.now();
       const output = await provider.extract({

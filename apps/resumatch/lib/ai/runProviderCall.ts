@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { keepBudgetHold, releaseBudgetHold } from "./budgetHold";
+import { callCeilingMicros, type PlannedCall } from "../costs/callCeiling";
+import { duringHold, keepBudgetHold, releaseBudgetHold } from "./budgetHold";
 import { assertCanRunProviderCall, type ProviderCallKind } from "../tailoring/ai/quota";
 import { errorCodeOf, recordCallOutcome, type CallOutcome, type RecordCallOutcome } from "./callOutcome";
 
 /**
- * The shared provider-call runtime (issue #510): budget check → attempt
+ * The shared provider-call runtime (issue #510): prepare → budget check → attempt
  * loop with retry → hand back either the value or the error that ended
  * the call. Every ResuMatch AI domain (tailor, cover letter, extraction,
  * summary rewrite, skill categorization, job-meta, AI job fetch) used to
@@ -50,9 +51,13 @@ export type ProviderCallResult<T> = { ok: true; value: T } | { ok: false; error:
 export interface RunProviderCallOptions<TContext, T> {
   workspaceId: string;
   kind: ProviderCallKind;
-  /** Runs once, after the budget check and before the first attempt, e.g.
-   *  to load the provider. An error here ends the call with no attempt. */
+  /** Runs once, before the budget check, e.g. to load the provider and
+   *  resolve the model. Never calls a provider. An error here ends the call
+   *  with no attempt. */
   prepare: () => Promise<TContext> | TContext;
+  /** What the provider will be asked. Decides how much of the budget is set
+   *  aside while the call runs. */
+  plan: (context: TContext) => PlannedCall;
   /** One attempt: the provider call plus whatever must succeed with it
    *  (spend recording, schema validation). A throw counts as a failed
    *  attempt. */
@@ -90,7 +95,9 @@ export async function runProviderCallWithBudget<TContext, T>(
   // Keeps room in the budgets for this call until its cost is recorded.
   const holdId = randomUUID();
   const stopRenewing = keepBudgetHold(holdId);
-  let phase: "budget" | "prepare" | "attempts" = "budget";
+  const checkBudget = (context: TContext) =>
+    assertCanRunProviderCall(opts.workspaceId, opts.kind, { id: holdId, amountMicros: callCeilingMicros(opts.plan(context)) });
+  let phase: "budget" | "prepare" | "attempts" = "prepare";
   let attempts = 0;
   let usedFallback = false;
   // Set by the attempt loop just before it gives up; still null if
@@ -100,9 +107,9 @@ export async function runProviderCallWithBudget<TContext, T>(
   let result: ProviderCallResult<T>;
   let outcome: CallOutcome;
   try {
-    await assertCanRunProviderCall(opts.workspaceId, opts.kind, holdId);
-    phase = "prepare";
     const context = await opts.prepare();
+    phase = "budget";
+    await checkBudget(context);
     phase = "attempts";
 
     let value: T | undefined;
@@ -111,11 +118,11 @@ export async function runProviderCallWithBudget<TContext, T>(
     for (let attempt = 1; ; attempt++) {
       attempts = attempt;
       try {
-        value = await opts.call(context, attempt);
+        value = await duringHold(holdId, () => opts.call(context, attempt));
         served = true;
         break;
       } catch (err) {
-        await opts.onAttemptFailed(err, context, attempt);
+        await duringHold(holdId, () => opts.onAttemptFailed(err, context, attempt));
         if (attempt >= MAX_ATTEMPTS) {
           lastError = err;
           break;
@@ -129,7 +136,7 @@ export async function runProviderCallWithBudget<TContext, T>(
         // `onAttemptFailed`), so check the budget again before paying for
         // another one. A refusal here ends the call as budget_refused.
         phase = "budget";
-        await assertCanRunProviderCall(opts.workspaceId, opts.kind, holdId);
+        await checkBudget(context);
         phase = "attempts";
       }
     }
@@ -142,21 +149,23 @@ export async function runProviderCallWithBudget<TContext, T>(
         attemptEnd = "exhausted";
         throw lastError;
       }
-      // #756: the primary's billed failures count before a second provider is paid.
-      phase = "budget";
-      await assertCanRunProviderCall(opts.workspaceId, opts.kind, holdId);
-      phase = "attempts";
       usedFallback = true;
       // A fallback that can't even load still ends the call as exhausted;
       // its error code says why.
       attemptEnd = "exhausted";
       const fallbackContext = await opts.fallback.prepare();
+      // #756: the primary's billed failures count before a second provider is paid.
+      usedFallback = false;
+      phase = "budget";
+      await checkBudget(fallbackContext);
+      phase = "attempts";
+      usedFallback = true;
       attemptEnd = null;
       attempts += 1;
       try {
-        value = await opts.call(fallbackContext, attempts);
+        value = await duringHold(holdId, () => opts.call(fallbackContext, attempts));
       } catch (err) {
-        await opts.onAttemptFailed(err, fallbackContext, attempts);
+        await duringHold(holdId, () => opts.onAttemptFailed(err, fallbackContext, attempts));
         attemptEnd = "exhausted";
         throw err;
       }

@@ -1,3 +1,4 @@
+import { anthropicMaxTokens } from "../../../costs/callCeiling";
 import { anthropicMeta, withBilledUsage } from "../../../costs/providerMeta";
 import type { TailorProvider, TailorProviderCall, TailorProviderOutput } from "../provider";
 import { TailorProviderError } from "../provider";
@@ -20,7 +21,6 @@ import { parseTailorSuggestions } from "../schema";
 
 const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_API_VERSION = "2023-06-01";
-const DEFAULT_MAX_TOKENS = 2048;
 
 /** USD per token — Claude Opus pricing as published by Anthropic at the
  *  time this was written. Best-effort spend observability, not a
@@ -54,7 +54,7 @@ export class AnthropicTailorProvider implements TailorProvider {
       throw new TailorProviderError("ANTHROPIC_API_KEY is not set", false);
     }
 
-    const maxTokens = Number(process.env.ANTHROPIC_MAX_TOKENS) || DEFAULT_MAX_TOKENS;
+    const maxTokens = anthropicMaxTokens();
 
     const response = await fetch(ANTHROPIC_MESSAGES_URL, {
       method: "POST",

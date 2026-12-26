@@ -25,6 +25,7 @@ import { validateFitOutput } from "./validate";
 import { buildFitView, reviewGapsFrom, type FitReviewGap, type FitView } from "./view";
 import { renderFitPrompt, type ExplanationLanguage } from "./ai/prompts";
 import { FitProviderError } from "./ai/provider";
+import { MAX_FIT_OUTPUT_TOKENS } from "./ai/providers/openai";
 import { FIT_MODEL_VERSIONS, getFitProvider, JOB_FIT_PROMPT_VERSION } from "./ai/registry";
 import { resolveModelVersion } from "../../ai/modelVersion";
 
@@ -354,6 +355,7 @@ async function runAnalysis(
     fallback: fallbackName
       ? { prepare: () => route(fallbackName), isEligible: (err: unknown) => err instanceof FitProviderError && err.retryable }
       : null,
+    plan: ({ name, modelVersion }) => ({ provider: name, model: modelVersion, prompt, maxOutputTokens: MAX_FIT_OUTPUT_TOKENS }),
     call: async ({ provider: p, name, modelVersion }) => {
       if (opts.signal?.aborted) throw new FitProviderError("cancelled", false, "timeout");
       if (Date.now() - started > FIT_TOTAL_BUDGET_MS) throw new FitProviderError("time budget spent", false, "timeout");

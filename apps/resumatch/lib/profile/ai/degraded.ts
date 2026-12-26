@@ -77,6 +77,7 @@ export async function rewriteSummaryWithFallback(
           }),
         }
       : null,
+    plan: ({ name, modelVersion, prompt }) => ({ provider: name, model: modelVersion, prompt }),
     call: async ({ provider, name, modelVersion, prompt }) => {
       const started = Date.now();
       const output = await provider.rewrite({
