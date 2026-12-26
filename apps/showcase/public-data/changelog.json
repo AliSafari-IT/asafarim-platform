@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-26",
+    "title": "Resumatch: own accounts, approval and settings, behind a setting (0.9.1)",
+    "sha": "973a9870",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/973a9870"
+  },
+  {
+    "date": "2026-12-26",
     "title": "Web: show a real flood simulation on the home page",
     "sha": "8a96ee01",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/8a96ee01"
@@ -112,11 +118,5 @@
     "title": "Resumatch: publications and research activities in the profile and CV",
     "sha": "d7f6ac6d",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d7f6ac6d"
-  },
-  {
-    "date": "2026-12-20",
-    "title": "Web: new About page and one Work page for services + projects",
-    "sha": "ea5dcc09",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ea5dcc09"
   }
 ]
