@@ -305,7 +305,8 @@ describe.skipIf(!TEST_DB)("ResuMatch's own accounts", () => {
     const { auth, pool, handleAccess } = accounts.accounts();
     // The request knows who asks; then the account goes, before it writes.
     const known = await auth.userFromRequest(post("/api/access/request", {}));
-    const spy = vi.spyOn(auth, "userFromRequest").mockResolvedValue(known);
+    // Any other lookup than the handler's own fails, and may not matter.
+    const spy = vi.spyOn(auth, "userFromRequest").mockResolvedValue(null).mockResolvedValueOnce(known);
     const query = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>;
     let deleted = false;
     const late = vi.spyOn(pool, "connect").mockImplementation((async () => {

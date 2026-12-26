@@ -101,9 +101,15 @@ function create(own: OwnAccountsMode): Accounts {
   const grants = createGrants({ db: pool, roles: ROLES });
   const { activation } = postgresStores(pool);
   const onError = (error: unknown, context: string) => logError("accounts.access", error, { reasonCode: context });
+  /** Whom the guard found for a request, for `handleAccess`. */
+  const authenticated = new WeakMap<Request, string>();
   const guard = createGuard({
     policy,
-    authenticate: (request) => auth.userFromRequest(request),
+    async authenticate(request) {
+      const user = await auth.userFromRequest(request);
+      if (user) authenticated.set(request, user.id);
+      return user;
+    },
     accountActive: (id) => users.isActive(id),
     rolesOf: (id) => grants.rolesOf(id),
     activation,
@@ -128,11 +134,12 @@ function create(own: OwnAccountsMode): Accounts {
     guard,
     may: async (accountId, action) => (await guard.check(trustedUser(accountId), action)).allowed,
     async handleAccess(request) {
-      const user = request.method === "GET" ? null : await auth.userFromRequest(request);
       const response = await handleAccess(request);
+      // The person the handler itself acted for: a second lookup could fail.
+      const id = request.method === "GET" ? undefined : authenticated.get(request);
       // The account may have been deleted while this request ran. What it
       // wrote after that has no owner left to delete it (see deleteAccount).
-      if (user && (await users.usersById([user.id])).length === 0) await erasePerson(pool, user.id);
+      if (id && (await users.usersById([id])).length === 0) await erasePerson(pool, id);
       return response;
     },
   };
