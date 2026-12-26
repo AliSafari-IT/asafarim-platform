@@ -16,8 +16,8 @@ REPO_DIR="${REPO_DIR:-/var/repos/asafarim-com}"
 BRANCH="${BRANCH:-main}"
 cd "$REPO_DIR"
 
-# GitHub Actions cancels an older workflow when a newer main revision arrives.
-# Cancellation normally terminates the SSH-side process too, but the lock is the
+# GitHub Actions lets a running deploy finish before it starts the next one, but
+# a run can still be cancelled by hand or lose its SSH connection. The lock is the
 # hard safety boundary: if the old remote shell survives briefly, a replacement
 # deploy waits instead of running git, builds, migrations, or Compose operations
 # against the same checkout at the same time. The descriptor releases

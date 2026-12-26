@@ -408,6 +408,9 @@ importers:
       '@asafarim/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@asafarim/gdpr-be':
+        specifier: file:../../vendor/asafarim-gdpr-be-0.1.0.tgz
+        version: file:vendor/asafarim-gdpr-be-0.1.0.tgz(react@19.3.0)
       '@asafarim/shared-i18n':
         specifier: workspace:*
         version: link:../../packages/shared-i18n

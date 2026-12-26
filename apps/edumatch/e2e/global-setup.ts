@@ -1,5 +1,6 @@
 import { chromium, type FullConfig } from "@playwright/test";
 import path from "node:path";
+import { refusedCookies } from "./refuse-cookies";
 
 /**
  * Authenticates a seeded student and tutor through the real Hub sign-in form
@@ -45,6 +46,7 @@ async function loginAndSave(
     timeout: 15_000,
   });
 
+  await page.context().addCookies([refusedCookies]);
   await page.context().storageState({ path: storageStatePath });
   await browser.close();
 }

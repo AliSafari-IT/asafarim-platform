@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslation } from "@asafarim/shared-i18n";
+import { CookieSettingsButton } from "@asafarim/gdpr-be/react";
 import { useState, useEffect } from "react";
 
 export function EduFooter() {
@@ -72,13 +73,19 @@ export function EduFooter() {
           <p className="text-sm text-[var(--color-text-muted)]">
             © {currentYear} EduMatch. {t("edumatch.footer.rights")}
           </p>
-          <div className="flex items-center gap-4 text-sm text-[var(--color-text-muted)]">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--color-text-muted)]">
             <Link href="/privacy" className="hover:text-[var(--color-text)]">
               {t("edumatch.footer.privacy")}
             </Link>
             <Link href="/terms" className="hover:text-[var(--color-text)]">
               {t("edumatch.footer.terms")}
             </Link>
+            <Link href="/cookies" className="hover:text-[var(--color-text)]">
+              {t("edumatch.footer.cookies")}
+            </Link>
+            <CookieSettingsButton className="cursor-pointer hover:text-[var(--color-text)]">
+              {t("edumatch.footer.cookieSettings")}
+            </CookieSettingsButton>
           </div>
         </div>
       </div>

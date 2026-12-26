@@ -21,6 +21,19 @@ const EMAIL_PROVIDER = {
   fr: "Notre fournisseur de messagerie",
   de: "Unser E-Mail-Anbieter",
 };
+/** Deleted data stays in the nightly backups for 14 days. A copy kept elsewhere can be cleaned up a little later. */
+const BACKUPS: Record<Language, string> = {
+  en: "After deletion, copies can stay in our backups for 14 days, and sometimes a little longer.",
+  nl: "Na verwijdering kunnen kopieën nog 14 dagen in onze back-ups blijven, en soms iets langer.",
+  fr: "Après la suppression, des copies peuvent rester 14 jours dans nos sauvegardes, parfois un peu plus longtemps.",
+  de: "Nach der Löschung können Kopien noch 14 Tage in unseren Sicherungen bleiben, manchmal etwas länger.",
+};
+const withBackups = (text: Record<Language, string>): Record<Language, string> => ({
+  en: `${text.en} ${BACKUPS.en}`,
+  nl: `${text.nl} ${BACKUPS.nl}`,
+  fr: `${text.fr} ${BACKUPS.fr}`,
+  de: `${text.de} ${BACKUPS.de}`,
+});
 const VISITORS = { en: "Visitors", nl: "Bezoekers", fr: "Les visiteurs", de: "Besucher" };
 const ACCOUNT_HOLDERS = {
   en: "People with an account",
@@ -32,7 +45,7 @@ const ONE_YEAR = { en: "1 year", nl: "1 jaar", fr: "1 an", de: "1 Jahr" };
 
 export const gdpr = parseConfig({
   version: "2026-12-25",
-  updated: "2026-12-25",
+  updated: "2026-12-26",
   controller: {
     name: "ASafariM Digital",
     address: "Hasselt, Belgium",
@@ -72,12 +85,12 @@ export const gdpr = parseConfig({
       ],
       legalBasis: "contract",
       recipients: [HOSTING, EMAIL_PROVIDER],
-      retention: {
-        en: "Until you ask us to delete your account",
-        nl: "Tot u ons vraagt uw account te verwijderen",
-        fr: "Jusqu’à ce que vous nous demandiez de supprimer votre compte",
-        de: "Bis Sie uns bitten, Ihr Konto zu löschen",
-      },
+      retention: withBackups({
+        en: "Until you ask us to delete your account.",
+        nl: "Tot u ons vraagt uw account te verwijderen.",
+        fr: "Jusqu’à ce que vous nous demandiez de supprimer votre compte.",
+        de: "Bis Sie uns bitten, Ihr Konto zu löschen.",
+      }),
       required: {
         en: "Only if you want an account. We then need your e-mail address.",
         nl: "Alleen als u een account wilt. Dan hebben we uw e-mailadres nodig.",
@@ -117,12 +130,12 @@ export const gdpr = parseConfig({
         de: "Konten und die Plattform sicher halten",
       },
       recipients: [HOSTING],
-      retention: {
-        en: "As long as you have an account",
-        nl: "Zolang u een account hebt",
-        fr: "Tant que vous avez un compte",
-        de: "Solange Sie ein Konto haben",
-      },
+      retention: withBackups({
+        en: "As long as you have an account.",
+        nl: "Zolang u een account hebt.",
+        fr: "Tant que vous avez un compte.",
+        de: "Solange Sie ein Konto haben.",
+      }),
       security: "Readable by the account holder and administrators only",
     },
     {
@@ -156,12 +169,12 @@ export const gdpr = parseConfig({
         de: "Personen zu antworten, die uns kontaktieren",
       },
       recipients: [HOSTING, EMAIL_PROVIDER],
-      retention: {
+      retention: withBackups({
         en: "As long as we need to handle the conversation. You can delete the copy in your inbox yourself.",
         nl: "Zolang als nodig is om het gesprek af te handelen. De kopie in uw inbox kunt u zelf verwijderen.",
         fr: "Le temps nécessaire au traitement de l’échange. Vous pouvez supprimer vous-même la copie dans votre boîte.",
         de: "So lange, wie wir für das Gespräch brauchen. Die Kopie in Ihrem Postfach können Sie selbst löschen.",
-      },
+      }),
       security: "Attachments are checked and stored privately",
     },
     {
@@ -284,10 +297,10 @@ export const gdpr = parseConfig({
       id: "old-newsletter",
       name: { en: "Former newsletter", nl: "Vroegere nieuwsbrief", fr: "Ancienne newsletter", de: "Früherer Newsletter" },
       purpose: {
-        en: "None any more: the newsletter is closed and we send nothing to these addresses. E-mail us to have yours deleted.",
-        nl: "Geen meer: de nieuwsbrief is gestopt en we sturen niets naar deze adressen. Mail ons om het uwe te laten verwijderen.",
-        fr: "Plus aucune : la newsletter est fermée et nous n’envoyons rien à ces adresses. Écrivez-nous pour faire supprimer la vôtre.",
-        de: "Keiner mehr: Der Newsletter ist eingestellt, und wir senden nichts an diese Adressen. Schreiben Sie uns, um Ihre löschen zu lassen.",
+        en: "None any more: the newsletter is closed and we send nothing to these addresses. We deleted them in December 2026. They remain only in one backup from before the deletion.",
+        nl: "Geen meer: de nieuwsbrief is gestopt en we sturen niets naar deze adressen. We hebben ze in december 2026 verwijderd. Ze staan alleen nog in één back-up van vóór de verwijdering.",
+        fr: "Plus aucune : la newsletter est fermée et nous n’envoyons rien à ces adresses. Nous les avons supprimées en décembre 2026. Elles ne figurent plus que dans une sauvegarde antérieure à la suppression.",
+        de: "Keiner mehr: Der Newsletter ist eingestellt, und wir senden nichts an diese Adressen. Wir haben sie im Dezember 2026 gelöscht. Sie stehen nur noch in einer Sicherung von vor der Löschung.",
       },
       people: {
         en: "People whose address was entered in the earlier sign-up form",
@@ -299,10 +312,10 @@ export const gdpr = parseConfig({
       legalBasis: "consent",
       recipients: [HOSTING],
       retention: {
-        en: "Until we delete the old list, or earlier when you ask",
-        nl: "Tot we de oude lijst verwijderen, of eerder als u het vraagt",
-        fr: "Jusqu’à ce que nous supprimions l’ancienne liste, ou plus tôt à votre demande",
-        de: "Bis wir die alte Liste löschen, oder früher auf Ihren Wunsch",
+        en: "Until we delete that backup",
+        nl: "Tot we die back-up verwijderen",
+        fr: "Jusqu’à ce que nous supprimions cette sauvegarde",
+        de: "Bis wir diese Sicherung löschen",
       },
       security: "Access for administrators only",
     },
