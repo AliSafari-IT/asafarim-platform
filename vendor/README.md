@@ -34,3 +34,11 @@ Same rule: a pre-release artifact, replaced by the registry version when it exis
 `asafarim-gdpr-be-0.1.0.tgz` is `pnpm pack` of AliSafari-IT/asafarim-gdpr-be at commit `6c9be5190f1aeeae8e2f822438a2a53de6c4c3ec`
 (sha256 `b479f563321be316bcda2173466b33dcbb980846309f76000c6a7832efe29455`). The privacy notice, cookie policy and cookie consent of
 `apps/web` and `apps/edumatch` (`content/gdpr.ts` in each). Same rule: a pre-release artifact, replaced by the registry version when it exists.
+
+`asafarim-app-auth-0.6.0.tgz` and `asafarim-access-control-0.1.0.tgz` are `pnpm pack` of `packages/app-auth` and
+`packages/access-control` from the public repository AliSafari-IT/asafarim-packages at commit
+`a6b129a1ef652327b4faafe96d55c49563436608` (Apache 2.0, with `LICENSE` and `NOTICE` inside)
+(sha256 `2dcf53cdec9d26559bc182990f5b0ac66ecd0d8b1836aa4597fef60f53f506d3` and
+`42552b0ba46cff4d31e7c77828be4381be7047ef478ee240586e59c5fcd4d7c3`). ResuMatch's own accounts and approval
+(`apps/resumatch/lib/accounts`), used only with `RESUMATCH_AUTH_MODE=app-auth`. Testora stays on 0.2.0. Same rule:
+replaced by the registry versions when they exist.

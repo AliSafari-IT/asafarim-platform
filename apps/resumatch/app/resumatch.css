@@ -8456,3 +8456,105 @@
   --et-primary: var(--accent);
   --et-on-primary: var(--accent-ink);
 }
+
+/* ── ResuMatch's own accounts ──
+   The forms come from @asafarim/app-auth (app-auth-*) and
+   @asafarim/access-control (access-*), which bring no styles. */
+[data-app="resumatch"] .rm-account {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+[data-app="resumatch"] .rm-account--narrow { max-width: 28rem; }
+[data-app="resumatch"] .rm-account--wide { max-width: 64rem; }
+[data-app="resumatch"] .rm-account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+[data-app="resumatch"] .rm-account-links {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+[data-app="resumatch"] .rm-table-scroll,
+[data-app="resumatch"] .access-manage { overflow-x: auto; }
+[data-app="resumatch"] .rm-account :is(.app-auth, .app-auth-form, .app-auth-passkeys, .access-denied, .access-request, .access-manage, .rm-account__form) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.8rem;
+}
+[data-app="resumatch"] .rm-account label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+[data-app="resumatch"] .rm-account :is(input:not([type="hidden"]), select, textarea) {
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+[data-app="resumatch"] .rm-account .app-auth-code {
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+[data-app="resumatch"] .rm-account :is([class^="app-auth"], [class^="access-"]) button,
+[data-app="resumatch"] .rm-account button[class^="app-auth"] {
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-app="resumatch"] .rm-account :is(.app-auth-primary, .access-request button[type="submit"]):is(button) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+[data-app="resumatch"] .rm-account button:disabled { opacity: 0.6; cursor: not-allowed; }
+[data-app="resumatch"] .rm-account :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-app="resumatch"] .rm-account .app-auth-error,
+[data-app="resumatch"] .rm-account [role="alert"] { color: var(--danger, #b91c1c); }
+[data-app="resumatch"] .rm-account :is(th, td) {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+[data-app="resumatch"] .rm-account table { width: 100%; border-collapse: collapse; }
+[data-app="resumatch"] .rm-account td button { margin-inline-end: 0.4rem; }
+[data-app="resumatch"] .rm-account .app-auth-passkeys h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+[data-app="resumatch"] .rm-account .app-auth-passkeys ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-app="resumatch"] .rm-account .app-auth-passkeys li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

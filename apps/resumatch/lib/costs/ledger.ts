@@ -9,7 +9,7 @@ import {
   type CostEventWriteInput,
   type Outcome,
 } from "@asafarim/ai-cost-ledger";
-import { getJobmatchDb } from "../db/client";
+import { settleBudgetHold } from "../ai/budgetHold";
 import { logError } from "../observability/logger";
 import { resumatchPricing } from "./pricing";
 import type { ProviderCallMeta } from "./providerMeta";
@@ -194,8 +194,7 @@ async function insertCostEvent(
   targetJobId: string | null,
   e: ReturnType<typeof parseCostEventWrite>,
 ): Promise<{ written: boolean }> {
-  const db = getJobmatchDb();
-  const result = await db.aiCostEvent.createMany({
+  const result = await settleBudgetHold((db) => db.aiCostEvent.createMany({
     skipDuplicates: true,
     data: [
       {
@@ -238,6 +237,6 @@ async function insertCostEvent(
         finalizedAt: e.finalizedAt,
       },
     ],
-  });
+  }));
   return { written: result.count === 1 };
 }

@@ -155,6 +155,7 @@ export async function fetchJobWithFallback(
     kind: "fetch_job",
     prepare: () => route(aiProvider),
     fallback: fallbackName ? { prepare: () => route(fallbackName) } : null,
+    plan: ({ name, modelVersion }) => ({ provider: name, model: modelVersion, prompt, webSearch: true }),
     call: async ({ provider, name, modelVersion }) => {
       const started = Date.now();
       const output = await provider.fetch({

@@ -1,10 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { getJobmatchDb } from "../db/client";
+import { discardStoredObject, storeNewObject } from "../documents/pendingDeletes";
 import {
   deleteDocumentBytes,
   hashBytes,
-  putDocumentBytes,
   readDocumentBytes,
 } from "../documents/storage";
 import { logError } from "../observability/logger";
@@ -117,7 +117,7 @@ export async function saveProfilePhoto(
 
   const db = getJobmatchDb();
   const storageKey = buildPhotoKey(workspaceId);
-  await putDocumentBytes(storageKey, sanitized.bytes, "image/jpeg");
+  await storeNewObject(storageKey, sanitized.bytes, "image/jpeg");
 
   const data = {
     storageKey,
@@ -159,7 +159,7 @@ export async function saveProfilePhoto(
     if (!swapped) throw new Error("ProfilePhotoSwapContended");
   } catch (error) {
     // No row names the new object, so it is the orphan.
-    await deleteDocumentBytes(storageKey).catch(() => false);
+    await discardStoredObject(storageKey);
     throw error;
   }
 

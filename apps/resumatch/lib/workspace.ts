@@ -1,6 +1,7 @@
 import "server-only";
-import { getSession } from "@asafarim/auth";
 import { after } from "next/server";
+import { authMode } from "./accounts";
+import { getAppSession, type AppSession } from "./accounts/session";
 import { getJobmatchDb } from "./db/client";
 import type { Prisma } from "./db/generated";
 import { logError } from "./observability/logger";
@@ -9,8 +10,9 @@ import { logError } from "./observability/logger";
  * Workspace resolution — the app's single authorization boundary in M1.
  *
  * Every ResuMatch row that will ever describe a candidate hangs off a
- * Workspace, and a Workspace is reachable only through the opaque platform
- * user id on the current session. No route takes a workspace id from the
+ * Workspace, and a Workspace is reachable only through the opaque user id on
+ * the current session: the platform's, or a ResuMatch account's
+ * (lib/accounts). No route takes a workspace id from the
  * client, which is what makes IDOR structurally unavailable here rather
  * than something each future handler has to remember to check.
  */
@@ -20,25 +22,31 @@ export interface WorkspaceRef {
   createdAt: Date;
 }
 
+/** Whose workspace it is, by the id of the sign-in that is in use. */
+export type WorkspaceOwner = { platformUserId: string } | { accountId: string };
+
+const ownerOf = (session: AppSession): WorkspaceOwner =>
+  authMode().kind === "platform" ? { platformUserId: session.user.id } : { accountId: session.user.id };
+
 /**
  * The signed-in user's workspace, created on first visit. `onCreated` runs
  * once, only for the request that actually created it (never for the loser
  * of the first-visit race below), after the row and its audit event exist.
  */
 export async function getOrCreateWorkspace(
-  platformUserId: string,
+  owner: WorkspaceOwner,
   options: { onCreated?: (workspace: WorkspaceRef) => Promise<void> } = {},
 ): Promise<WorkspaceRef> {
   const db = getJobmatchDb();
   const existing = await db.workspace.findUnique({
-    where: { platformUserId },
+    where: owner,
     select: { id: true, createdAt: true },
   });
   if (existing) return existing;
 
   try {
     const created = await db.workspace.create({
-      data: { platformUserId },
+      data: owner,
       select: { id: true, createdAt: true },
     });
     await recordAuditEvent(created.id, "workspace.created");
@@ -48,13 +56,13 @@ export async function getOrCreateWorkspace(
   } catch (error) {
     // Two requests can race here on a user's very first visit — a page
     // render and a prefetch of the same route both miss the read above.
-    // The unique index on platformUserId is what makes that safe: the
+    // The unique index on the owner is what makes that safe: the
     // loser re-reads rather than surfacing a 500, and only the winner
     // writes the workspace.created audit event.
     if (!isUniqueConstraintViolation(error)) throw error;
 
     const raced = await db.workspace.findUnique({
-      where: { platformUserId },
+      where: owner,
       select: { id: true, createdAt: true },
     });
     if (raced) return raced;
@@ -63,19 +71,19 @@ export async function getOrCreateWorkspace(
 }
 
 /**
- * The current viewer's workspace, or null when nobody is signed in or the
- * platform account has been deactivated. Deactivation is checked here and
+ * The current viewer's workspace, or null when nobody is signed in, the
+ * platform account has been deactivated, or the ResuMatch account is not
+ * approved. Deactivation is checked here and
  * not only in the proxy: a JWT stays valid until it expires, so an account
  * disabled mid-session must lose access at the data boundary too.
  */
 export async function getCurrentWorkspace(): Promise<WorkspaceRef | null> {
-  const session = await getSession();
-  const userId = session?.user?.id;
-  if (!userId || session.user.isActive === false) return null;
+  const session = await getAppSession();
+  if (!session?.approved) return null;
 
   try {
-    return await getOrCreateWorkspace(userId, {
-      onCreated: () => scheduleWelcomeEmail(session.user.email ?? null, session.user.name ?? null),
+    return await getOrCreateWorkspace(ownerOf(session), {
+      onCreated: () => scheduleWelcomeEmail(session.user.email, session.user.name),
     });
   } catch (error) {
     // A database outage must not render as "you are signed out" — the page
@@ -83,6 +91,17 @@ export async function getCurrentWorkspace(): Promise<WorkspaceRef | null> {
     logError("workspace.resolve.failed", error);
     throw error;
   }
+}
+
+/**
+ * For taking out or deleting one's data: the workspace of a signed-in person
+ * whether or not they may still use ResuMatch. Never creates one.
+ */
+export async function findOwnWorkspace(): Promise<WorkspaceRef | null> {
+  if (authMode().kind === "platform") return getCurrentWorkspace();
+  const session = await getAppSession();
+  if (!session) return null;
+  return getJobmatchDb().workspace.findUnique({ where: ownerOf(session), select: { id: true, createdAt: true } });
 }
 
 /**
@@ -103,16 +122,16 @@ async function scheduleWelcomeEmail(email: string | null, name: string | null): 
 }
 
 /**
- * Name and email from the platform session, for prefilling a brand-new
+ * Name and email from the session, for prefilling a brand-new
  * profile only. Never used to overwrite a profile the candidate has already
  * saved — Hub's account name is a starting point, not a source of truth for
  * a document ResuMatch never touches after the first draft.
  */
 export async function getSessionAccountInfo(): Promise<{ fullName: string | null; email: string | null }> {
-  const session = await getSession();
+  const session = await getAppSession();
   return {
-    fullName: session?.user?.name ?? null,
-    email: session?.user?.email ?? null,
+    fullName: session?.user.name ?? null,
+    email: session?.user.email ?? null,
   };
 }
 

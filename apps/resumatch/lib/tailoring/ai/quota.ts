@@ -1,4 +1,6 @@
 import { getJobmatchDb } from "../../db/client";
+import type { Prisma } from "../../db/generated";
+import { holdsInProgress, withBudgetLock, type BudgetHold } from "../../ai/budgetHold";
 import { recordProviderCost, type CostAttribution } from "../../costs/ledger";
 import { billedUsageOf, type ProviderCallMeta } from "../../costs/providerMeta";
 import type { Outcome } from "@asafarim/ai-cost-ledger";
@@ -157,12 +159,17 @@ export async function workspaceBudgetOverrideUsd(workspaceId: string): Promise<n
  * as a fabricated amount.
  */
 export async function usageSummary(workspaceId: string): Promise<UsageSummary> {
-  const db = getJobmatchDb();
   // Workspace override, else the Admin-console override, else
   // RESUMATCH_AI_MONTHLY_BUDGET_USD.
   const budget = await resolveMonthlyBudget(await workspaceBudgetOverrideUsd(workspaceId));
-  const since = monthStart();
+  return { workspaceId, monthUsd: await workspaceMonthUsd(workspaceId), ...budget };
+}
 
+/** The database, or the transaction a budget decision runs in. */
+type Db = Pick<Prisma.TransactionClient, "aiUsageLedger" | "$queryRaw">;
+
+async function workspaceMonthUsd(workspaceId: string, db: Db = getJobmatchDb()): Promise<number> {
+  const since = monthStart();
   const [legacy, events] = await Promise.all([
     db.aiUsageLedger.aggregate({
       where: { workspaceId, createdAt: { gte: since } },
@@ -174,14 +181,7 @@ export async function usageSummary(workspaceId: string): Promise<UsageSummary> {
       WHERE "workspaceId" = ${workspaceId} AND "occurredAt" >= ${since}
     `,
   ]);
-  const eventMicros = events[0]?.micros ?? 0n;
-
-  return {
-    workspaceId,
-    monthUsd: (legacy._sum.costUsd ?? 0) + Number(eventMicros) / 1_000_000,
-    budgetUsd: budget.budgetUsd,
-    budgetSource: budget.budgetSource,
-  };
+  return (legacy._sum.costUsd ?? 0) + Number(events[0]?.micros ?? 0n) / 1_000_000;
 }
 
 /** Sentinel the settings client returns when neither an admin override
@@ -204,8 +204,7 @@ export async function globalMonthlyBudgetUsd(): Promise<number | null> {
 
 /** This month's known spend across every workspace, from both ledgers
  *  (same sums as `usageSummary`, without the workspace filter). */
-export async function globalMonthUsd(now = new Date()): Promise<number> {
-  const db = getJobmatchDb();
+export async function globalMonthUsd(now = new Date(), db: Db = getJobmatchDb()): Promise<number> {
   const since = monthStart(now);
   const [legacy, events] = await Promise.all([
     db.aiUsageLedger.aggregate({
@@ -293,33 +292,52 @@ export async function budgetStatus(workspaceId: string, now = new Date()): Promi
  * -- see lib/tailoring/ai/degraded.ts, which is what every provider call
  * site should wrap itself in to turn this exception into an honest
  * degraded result instead of an unhandled 500.
+ *
+ * With `hold` the check and a hold on the budget are one step, so of many
+ * calls that start together only as many pass as the budget has room for
+ * (lib/ai/budgetHold.ts). The caller releases the hold when the call ends.
+ * Without it this only looks.
  */
 export async function assertCanRunProviderCall(
   workspaceId: string,
   kind: ProviderCallKind,
+  hold?: BudgetHold,
 ): Promise<void> {
-  const { monthUsd, budgetUsd } = await usageSummary(workspaceId);
-  if (monthUsd >= budgetUsd) {
-    throw new QuotaExceededError(
-      `monthly AI budget of $${budgetUsd} reached for workspace (${kind})`,
-      budgetUsd,
-      monthUsd,
-      "workspace",
-    );
-  }
-  // Issue #756: the service-wide ceiling, checked only after the
-  // workspace's own (so a user over their own budget is told so, not that
-  // the service is out).
-  const global = await globalUsage();
-  maybeAlertGlobalThreshold(global);
-  if (global.budgetUsd !== null && global.monthUsd >= global.budgetUsd) {
-    throw new QuotaExceededError(
-      `service-wide monthly AI budget of $${global.budgetUsd} reached (${kind})`,
-      global.budgetUsd,
-      global.monthUsd,
-      "global",
-    );
-  }
+  // The ceilings first: they may come over the network, which must not
+  // happen while other calls wait for the lock.
+  const [{ budgetUsd }, globalBudgetUsd] = [
+    await resolveMonthlyBudget(await workspaceBudgetOverrideUsd(workspaceId)),
+    await globalMonthlyBudgetUsd(),
+  ];
+
+  const check = async (db: Db, held: { workspaceUsd: number; globalUsd: number }) => {
+    const monthUsd = (await workspaceMonthUsd(workspaceId, db)) + held.workspaceUsd;
+    if (monthUsd >= budgetUsd) {
+      throw new QuotaExceededError(
+        `monthly AI budget of $${budgetUsd} reached for workspace (${kind})`,
+        budgetUsd,
+        monthUsd,
+        "workspace",
+      );
+    }
+    // Issue #756: the service-wide ceiling, checked only after the
+    // workspace's own (so a user over their own budget is told so, not that
+    // the service is out).
+    if (globalBudgetUsd === null) return;
+    const spentUsd = await globalMonthUsd(new Date(), db);
+    maybeAlertGlobalThreshold({ monthUsd: spentUsd, budgetUsd: globalBudgetUsd });
+    if (spentUsd + held.globalUsd >= globalBudgetUsd) {
+      throw new QuotaExceededError(
+        `service-wide monthly AI budget of $${globalBudgetUsd} reached (${kind})`,
+        globalBudgetUsd,
+        spentUsd + held.globalUsd,
+        "global",
+      );
+    }
+  };
+
+  if (!hold) return check(getJobmatchDb(), { workspaceUsd: 0, globalUsd: 0 });
+  await withBudgetLock(workspaceId, hold, async (tx) => check(tx, await holdsInProgress(tx, workspaceId, hold.id)));
 }
 
 export interface RecordUsageInput {

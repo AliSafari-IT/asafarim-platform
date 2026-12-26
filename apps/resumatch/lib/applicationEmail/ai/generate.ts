@@ -167,6 +167,7 @@ export async function generateApplicationEmail(
           isEligible: (err: unknown) => err instanceof ApplicationEmailProviderError && err.retryable,
         }
       : null,
+    plan: ({ name, modelVersion }) => ({ provider: name, model: modelVersion, prompt }),
     call: async ({ provider, name, modelVersion }) => {
       const started = Date.now();
       const output = await provider.generate({ ...call, model: modelVersion });

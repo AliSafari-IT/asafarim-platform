@@ -15,6 +15,7 @@ on:
       - "packages/admin-summary/**"
       - "packages/auth/**"
       - "packages/ui/**"
+      - "vendor/**"
       - ".github/workflows/resumatch-ci.yml"
   pull_request:
     paths:
@@ -22,6 +23,7 @@ on:
       - "packages/admin-summary/**"
       - "packages/auth/**"
       - "packages/ui/**"
+      - "vendor/**"
       - ".github/workflows/resumatch-ci.yml"
   workflow_dispatch: {}
 
@@ -55,7 +57,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -74,6 +76,18 @@ jobs:
         run: pnpm --filter @asafarim/resumatch exec prisma migrate deploy --schema prisma/schema.prisma
         env:
           RESUMATCH_DATABASE_URL: postgresql://resumatch:resumatch_ci@localhost:55437/resumatch_ci
+
+      # ResuMatch's own accounts (RESUMATCH_AUTH_MODE=app-auth): sign-in,
+      # approval, limits, and moving existing users.
+      - name: Accounts tables, twice, and their tests
+        working-directory: apps/resumatch
+        run: |
+          node scripts/migrate-accounts.mjs
+          node scripts/migrate-accounts.mjs
+          pnpm exec vitest run --config vitest.integration.config.ts lib/accounts
+        env:
+          RESUMATCH_DATABASE_URL: postgresql://resumatch:resumatch_ci@localhost:55437/resumatch_ci
+          RESUMATCH_TEST_DATABASE_URL: postgresql://resumatch:resumatch_ci@localhost:55437/resumatch_ci
 
       - name: Create the throwaway shadow database
         run: |

@@ -1,4 +1,5 @@
 import type { Dictionaries } from "@asafarim/shared-i18n";
+import { accountsDictionaries } from "./i18n/accounts";
 import { commonDictionaries } from "./i18n/common";
 import { evidenceDictionaries } from "./i18n/evidence";
 import { feedbackDictionaries } from "./i18n/feedback";
@@ -59,6 +60,7 @@ export const resumatchDictionaryAreas: Record<string, Dictionaries> = {
   calendar: calendarDictionaries,
   send: sendDictionaries,
   landing: landingDictionaries,
+  accounts: accountsDictionaries,
 };
 
 const resumatchDictionaries: Dictionaries = {};
@@ -66,6 +68,26 @@ for (const area of Object.values(resumatchDictionaryAreas)) {
   for (const [lang, dict] of Object.entries(area) as [keyof Dictionaries, Record<string, string>][]) {
     resumatchDictionaries[lang] = { ...resumatchDictionaries[lang], ...dict };
   }
+}
+
+const OWN = ".own";
+let ownAccountsDictionaries: Dictionaries | undefined;
+
+/** The texts to show. With ResuMatch's own accounts (lib/accounts), a `<key>.own` text takes the place of `<key>`. */
+export function dictionariesFor(ownAccounts: boolean): Dictionaries {
+  if (!ownAccounts) return resumatchDictionaries;
+  ownAccountsDictionaries ??= Object.fromEntries(
+    Object.entries(resumatchDictionaries).map(([lang, dict]) => [
+      lang,
+      {
+        ...dict,
+        ...Object.fromEntries(
+          Object.entries(dict).flatMap(([key, text]) => (key.endsWith(OWN) ? [[key.slice(0, -OWN.length), text]] : [])),
+        ),
+      },
+    ]),
+  );
+  return ownAccountsDictionaries;
 }
 
 export default resumatchDictionaries;

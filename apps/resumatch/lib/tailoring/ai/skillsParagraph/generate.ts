@@ -77,6 +77,7 @@ export async function writeSkillsParagraph(
           isEligible: (err: unknown) => err instanceof SkillsParagraphProviderError && err.retryable,
         }
       : null,
+    plan: ({ name, modelVersion }) => ({ provider: name, model: modelVersion, prompt }),
     call: async ({ provider, name, modelVersion }) => {
       const started = Date.now();
       const output = await provider.write({

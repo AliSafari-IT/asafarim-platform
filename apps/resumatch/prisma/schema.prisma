@@ -30,15 +30,24 @@ datasource db {
   provider = "postgresql"
 }
 
-/// A candidate's ResuMatch workspace, keyed by the opaque platform user id.
+/// A candidate's ResuMatch workspace, keyed by the opaque platform user id or
+/// by the ResuMatch account that owns it (`RESUMATCH_AUTH_MODE`).
 /// Holds no name, email, or other platform profile data — those are read
 /// from the session at request time and never persisted here.
 model Workspace {
   id String @id @default(cuid())
 
   /// Opaque platform user id (Auth.js `session.user.id`). Unique: one
-  /// workspace per authenticated user.
-  platformUserId String @unique
+  /// workspace per authenticated user. Null for a person who only ever had
+  /// a ResuMatch account.
+  platformUserId String? @unique
+
+  /// The owner in ResuMatch's own accounts (`accounts.app_auth_users.id`,
+  /// lib/accounts), used when RESUMATCH_AUTH_MODE is "app-auth". Kept next
+  /// to `platformUserId`, so the pair is also the record of who was moved
+  /// and either sign-in finds the same data. No foreign key: the accounts
+  /// package owns its tables, in their own Postgres schema.
+  accountId String? @unique @db.Uuid
 
   /// Per-workspace monthly AI budget in USD (issue #514). Null = no
   /// override: the Admin `resumatch.aiMonthlyBudgetUsd` setting, else
@@ -52,6 +61,7 @@ model Workspace {
   updatedAt DateTime @updatedAt
 
   auditEvents     AuditEvent[]
+  pendingDeletes  PendingObjectDeletion[]
   documents       CandidateDocument[]
   profile         CandidateProfile?
   targetJobs      TargetJob[]
@@ -74,8 +84,55 @@ model Workspace {
   fitAssessments  JobFitAssessment[]
   fitAnswers      JobFitAnswer[]
   fitCorrections  JobFitCorrection[]
+  aiBudgetHolds   AiBudgetHold[]
 
   @@map("workspaces")
+}
+
+/// One provider call in progress. It counts against the monthly budgets until
+/// its real cost is in `ai_cost_events`, so calls that start at the same
+/// moment cannot all pass on the same old total. See lib/ai/budgetHold.ts.
+model AiBudgetHold {
+  id String @id @db.Uuid
+
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  /// The most this call can cost (lib/costs/callCeiling.ts).
+  amountMicros BigInt
+
+  /// A call whose process stopped no longer counts after this moment.
+  expiresAt DateTime
+
+  @@index([workspaceId])
+  @@map("ai_budget_holds")
+}
+
+/// A stored file to look at later: a new one, whose row may never be saved,
+/// or one that erasure could not delete. The sweep deletes it unless a row
+/// names it. See lib/documents/pendingDeletes.ts. Without a workspace: a new
+/// file, or one whose workspace is gone.
+model PendingObjectDeletion {
+  storageKey  String     @id
+  workspaceId String?
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  dueAt       DateTime   @default(now())
+
+  @@index([workspaceId])
+  @@map("pending_object_deletions")
+}
+
+/// Settings an administrator of ResuMatch changed on /admin/settings, used
+/// when RESUMATCH_AUTH_MODE is "app-auth" (lib/settings.ts). No row: the
+/// value from the environment applies.
+model AppSetting {
+  key       String   @id
+  value     Json
+  /// Account id of the administrator.
+  updatedBy String   @db.Uuid
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
 }
 
 /// Append-only record of consequential actions inside a workspace.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import resumatchDictionaries, { resumatchDictionaryAreas as areas } from "./i18n-dictionaries";
+import resumatchDictionaries, { dictionariesFor, resumatchDictionaryAreas as areas } from "./i18n-dictionaries";
 const LANGS = ["nl", "fr", "de"] as const;
 
 describe("ResuMatch i18n dictionaries", () => {
@@ -20,6 +20,17 @@ describe("ResuMatch i18n dictionaries", () => {
       for (const [key, value] of Object.entries(resumatchDictionaries[lang] ?? {})) {
         expect(placeholders(value), `${lang} ${key}`).toEqual(placeholders(en[key] ?? ""));
       }
+    }
+  });
+
+  it("shows a text for ResuMatch's own accounts only with those accounts, and only for a text that exists", () => {
+    const key = "resumatch.workspace.created";
+    for (const lang of ["en", ...LANGS] as const) {
+      const all = resumatchDictionaries[lang] ?? {};
+      expect(dictionariesFor(false)[lang]?.[key]).toBe(all[key]);
+      expect(dictionariesFor(true)[lang]?.[key]).toBe(all[`${key}.own`]);
+      expect(all[`${key}.own`]).not.toBe(all[key]);
+      for (const own of Object.keys(all).filter((k) => k.endsWith(".own"))) expect(all, own).toHaveProperty([own.slice(0, -4)]);
     }
   });
 
