@@ -111,8 +111,9 @@ const ROOT_PATHS_WITHOUT_IMAGE_EFFECT = [
   /^\.claude\//,
   /^\.age\//,
   // infra/edge: the shared edge's project and site files (#770), deployed by
-  // vps-deploy.sh like infra/caddy; no image reads them.
-  /^infra\/(caddy|edge|scripts)\//,
+  // vps-deploy.sh like infra/caddy; no image reads them. infra/igs and infra/igs-qa:
+  // their own stacks, whose images are built in the igs-pharma repo.
+  /^infra\/(caddy|edge|igs|igs-qa|scripts)\//,
   /^docker-compose(\.[\w-]+)?\.ya?ml$/,
   /^scripts\//,
   /^\.env(\.local|\.production)?\.age$/,

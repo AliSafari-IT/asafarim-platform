@@ -14,7 +14,8 @@
 #   dump or upload deletes the partial object.
 # - Retention, after a verified upload only: the last 14 days, plus the first dump
 #   of each of the last 6 months. Keys that don't follow the naming are never touched.
-# - A failure posts to Discord (IGS_ALERT_WEBHOOK_DISCORD, #828); success is quiet.
+# - A failure goes to Discord (IGS_ALERT_WEBHOOK_DISCORD) and Telegram
+#   (IGS_ALERT_TELEGRAM_TOKEN and _CHAT_ID), whichever is set (#828); success is quiet.
 # - The S3 client is a pinned image run with --rm (nothing installed on the host),
 #   path-style addressing (works on Spaces, OVHcloud and Leafcloud), credentials
 #   passed by environment name, never on a command line.
@@ -30,7 +31,7 @@ IGS_BACKUP_KEYS=(IGS_BACKUP_S3_ENDPOINT IGS_BACKUP_S3_REGION IGS_BACKUP_S3_BUCKE
   IGS_BACKUP_S3_ACCESS_KEY IGS_BACKUP_S3_SECRET_KEY IGS_BACKUP_AGE_RECIPIENT)
 IGS_BACKUP_KEY_RE='^igs/[0-9]{4}/[0-9]{2}/igs-[0-9]{8}T[0-9]{6}Z\.dump\.age$'
 
-# The health check's helpers (igs_container, igs_alert_webhook, igs_notify): next to
+# The health check's helpers (igs_container, igs_alert_*, igs_notify*): next to
 # this script in the repo (igs-healthcheck.sh) or installed (igs-healthcheck).
 _igs_backup_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "${_igs_backup_dir}/igs-healthcheck.sh" ]]; then
@@ -129,17 +130,29 @@ igs_s3_list() {
     --query 'Contents[].Key' --output text | tr '\t' '\n' | { grep -v '^None$' || true; }
 }
 
-# Logs, alerts to Discord (if a webhook is set) and exits 1.
-igs_backup_fail() { # <message>
-  local webhook
-  log "FAILED: $1"
+# Sends <message> to every channel set in the igs env: Discord, Telegram or both,
+# as the health check does.
+igs_backup_alert() { # <message>
+  local webhook telegram
   webhook="$(igs_alert_webhook "${IGS_BACKUP_ENV_FILE}")"
-  if [[ -n "$webhook" ]]; then
-    igs_notify "$webhook" "🔴 igs-pharma.be staging backup failed: $1" ||
-      log "could not post the failure to Discord"
-  else
-    log "no IGS_ALERT_WEBHOOK_DISCORD set; not alerting"
+  telegram="$(igs_alert_telegram "${IGS_BACKUP_ENV_FILE}")"
+  if [[ -z "$webhook" && -z "$telegram" ]]; then
+    log "no IGS_ALERT_WEBHOOK_DISCORD or IGS_ALERT_TELEGRAM_TOKEN/CHAT_ID set; not alerting"
+    return 0
   fi
+  if [[ -n "$webhook" ]]; then
+    igs_notify "$webhook" "$1" || log "could not post the failure to Discord"
+  fi
+  if [[ -n "$telegram" ]]; then
+    igs_notify_telegram "${telegram%% *}" "${telegram#* }" "$1" ||
+      log "could not send the failure to Telegram"
+  fi
+}
+
+# Logs, alerts (if a channel is set) and exits 1.
+igs_backup_fail() { # <message>
+  log "FAILED: $1"
+  igs_backup_alert "🔴 igs-pharma.be staging backup failed: $1"
   exit 1
 }
 

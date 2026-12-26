@@ -517,6 +517,45 @@ test("a backup failure whose Discord alert is rejected logs that and still exits
   );
 });
 
+test("a backup failure goes to Telegram when only Telegram is set, without printing the token", () => {
+  const bin = mkdtempSync(path.join(scratch, "bin-"));
+  const posts = path.join(bin, "posts.log");
+  writeFileSync(
+    path.join(bin, "curl"),
+    `#!/usr/bin/env bash\n{ echo "ARGS $*"; cat; echo; } >>"${posts}"\n`
+  );
+  chmodSync(path.join(bin, "curl"), 0o755);
+  const token = `123456789:${"t".repeat(35)}`;
+  const env = envFile({
+    IGS_ALERT_WEBHOOK_DISCORD: "CHANGE_ME",
+    IGS_ALERT_TELEGRAM_TOKEN: token,
+    IGS_ALERT_TELEGRAM_CHAT_ID: "-1001",
+  });
+  const r = spawnSync(
+    "bash",
+    [
+      "-c",
+      `source "$1" && IGS_BACKUP_ENV_FILE="$2" igs_backup_fail "upload broke"`,
+      "test",
+      BACKUP,
+      env,
+    ],
+    {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    }
+  );
+  assert.equal(r.status, 1, r.stderr);
+  const sent = readFileSync(posts, "utf8");
+  assert.match(sent, /url = "https:\/\/api\.telegram\.org\/bot/);
+  assert.match(sent, /"chat_id":"-1001"/);
+  assert.match(sent, /backup failed: upload broke/);
+  assert.equal(sent.match(/^ARGS /gm).length, 1, "Discord is not tried");
+  const args = sent.split("\n").filter((l) => l.startsWith("ARGS "));
+  assert.ok(!args.join().includes(token), "the token is not on a command line");
+  assert.ok(!(r.stdout + r.stderr).includes(token), "the token is not printed");
+});
+
 test("the timer runs nightly at 02:30 Brussels time and the deploy installs it only when configured", () => {
   const timer = readFileSync(
     path.join(repo, "infra/igs/igs-backup.timer"),
