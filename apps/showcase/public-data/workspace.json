@@ -159,10 +159,10 @@
       "kind": "app",
       "folder": "apps/hub",
       "description": "ASafariM Hub - logged-in user dashboard (hub.asafarim.com)",
-      "sha": "97664839",
-      "date": "2026-12-26",
+      "sha": "d8bd9935",
+      "date": "2026-12-27",
       "since": "2026-07-04",
-      "commits": 98,
+      "commits": 99,
       "dependents": 0
     },
     {
