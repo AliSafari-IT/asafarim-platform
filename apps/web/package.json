@@ -14,7 +14,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
     "@asafarim/ai-cost-ledger": "workspace:*",
-    "@asafarim/app-dock": "file:../../vendor/asafarim-app-dock-0.1.0.tgz",
+    "@asafarim/app-dock": "file:../../vendor/asafarim-app-dock-0.2.0.tgz",
     "@asafarim/auth": "workspace:*",
     "@asafarim/country-language-selector": "workspace:*",
     "@asafarim/db": "workspace:*",

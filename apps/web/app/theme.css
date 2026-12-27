@@ -75,9 +75,10 @@ body[data-app="web"] .ui-shell__side {
   border: 0;
 }
 .app-dock {
-  --app-dock-top: 61px; /* the sticky header; e2e/dock.spec.ts checks it */
+  --app-dock-top: 4rem; /* the sticky header: 61px, and up to 64px when signed in */
   --app-dock-bg: var(--surface);
   --app-dock-bg-hover: var(--surface-3);
+  --app-dock-group-bg: color-mix(in srgb, var(--surface-2) 60%, transparent);
   --app-dock-line: var(--line);
   --app-dock-ink: var(--ink);
   --app-dock-muted: var(--muted);
