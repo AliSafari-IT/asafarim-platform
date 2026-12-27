@@ -9,7 +9,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * shaped like `t=<unix-seconds>,v1=<hex hmac>`. The signed message is
  * `"{t}.{raw body}"`, HMAC-SHA256'd with the webhook's signing secret
  * (`TAILSCALE_WEBHOOK_SECRET`) — same shape as Stripe's signature scheme
- * used in apps/edumatch/app/api/webhooks/stripe/route.ts.
+ * used in apps/edumatch/app/api/webhooks/stripe/route.ts. The body is always
+ * a list: Tailscale can send several events in one request.
  *
  * A 5 minute tolerance guards against replaying an old captured request.
  */
@@ -20,22 +21,22 @@ export interface TailscaleWebhookEvent {
   tailnet: string;
   timestamp: string;
   message?: string;
+  /** Null for events about no device, such as `test`. */
   data?: {
-    nodeId?: string;
-    hostname?: string;
-    name?: string;
+    nodeID?: string;
+    deviceName?: string;
     [key: string]: unknown;
-  };
+  } | null;
 }
 
 /**
- * Verify the signature and return the parsed event, or null if the
+ * Verify the signature and return the parsed events, or null if the
  * signature is missing, malformed, stale, or doesn't match.
  */
 export function verifyTailscaleWebhook(
   rawBody: string,
   signatureHeader: string | null
-): TailscaleWebhookEvent | null {
+): TailscaleWebhookEvent[] | null {
   const secret = process.env.TAILSCALE_WEBHOOK_SECRET;
   if (!secret || !signatureHeader) return null;
 
@@ -63,7 +64,9 @@ export function verifyTailscaleWebhook(
   }
 
   try {
-    return JSON.parse(rawBody) as TailscaleWebhookEvent;
+    const events: unknown = JSON.parse(rawBody);
+    if (!Array.isArray(events) || !events.every((e) => typeof e?.type === "string")) return null;
+    return events as TailscaleWebhookEvent[];
   } catch {
     return null;
   }
