@@ -20,7 +20,10 @@ test("the dock starts below the header and stays there while the page scrolls", 
   const header = (await page.locator(".ui-shell__header").boundingBox())!;
   for (const y of [0, 1500]) {
     await page.evaluate((top) => window.scrollTo(0, top), y);
-    await expect.poll(async () => (await dock(page).boundingBox())!.y).toBe(header.height);
+    // The header is up to 3px taller when signed in; the dock leaves room for that.
+    await expect.poll(async () => (await dock(page).boundingBox())!.y).toBe(64);
+    expect(header.height).toBeLessThanOrEqual(64);
+    expect(header.height).toBeGreaterThan(56);
   }
 });
 
@@ -35,10 +38,21 @@ test("a logo shows its name beside the dock on hover and links to the app", asyn
   expect(box.x + box.width).toBeGreaterThan(bar.x + bar.width);
   // Nothing of the page lies over it, and the scrolling list does not cut it off.
   const onTop = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest(".app-dock__tip") !== null,
+    ([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".app-dock__tip")),
     [box.x + box.width - 3, box.y + box.height / 2] as const
   );
   expect(onTop).toBe(true);
+});
+
+test("a category is an icon that shows its name on hover", async ({ page }) => {
+  for (const name of ["Subdomains", "Own domains", "Android apps"]) {
+    const category = dock(page).getByRole("button", { name });
+    await expect(category).toHaveText("");
+    await category.scrollIntoViewIfNeeded();
+    await category.hover();
+    await expect(page.locator(".app-dock__tip")).toHaveText(name);
+    await expect(dock(page).getByRole("list", { name })).toBeVisible();
+  }
 });
 
 test("the dock scrolls by itself, with chevrons only where there is more", async ({ page }) => {
@@ -64,6 +78,9 @@ test("the dock scrolls by itself, with chevrons only where there is more", async
 
 test("the keyboard reaches every app, and can skip them all", async ({ page }) => {
   await page.getByRole("link", { name: "Skip the apps" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(dock(page).getByRole("button", { name: "Subdomains" })).toBeFocused();
+  await expect(page.locator(".app-dock__tip")).toHaveText("Subdomains");
   await page.keyboard.press("Tab");
   await expect(dock(page).getByRole("link", { name: "Hub" })).toBeFocused();
   await expect(page.locator(".app-dock__tip")).toHaveText("Hub");
