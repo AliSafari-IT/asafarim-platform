@@ -1293,6 +1293,9 @@ importers:
       '@asafarim/ai-cost-ledger':
         specifier: workspace:*
         version: link:../../packages/ai-cost-ledger
+      '@asafarim/app-dock':
+        specifier: file:../../vendor/asafarim-app-dock-0.1.0.tgz
+        version: file:vendor/asafarim-app-dock-0.1.0.tgz(react@19.3.0)
       '@asafarim/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -2013,6 +2016,12 @@ packages:
         optional: true
       react:
         optional: true
+
+  '@asafarim/app-dock@file:vendor/asafarim-app-dock-0.1.0.tgz':
+    resolution: {integrity: sha512-glg+45/Gpc4tlrK1SWN0vVpWXxgKu5DJd7V01DtmFvCNXK+g7ElJDqCdme0qMDBUlqlh5vTEWsGaliZlEeBEuw==, tarball: file:vendor/asafarim-app-dock-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      react: '>=19'
 
   '@asafarim/auth-runtime@file:vendor/asafarim-auth-runtime-0.3.1.tgz':
     resolution: {integrity: sha512-/771aqBZa0bgPFXxN0uR0hrTN6ftjJE/pe+j0Uc3kXx48159VeAmcj8LWVLT5Zp/MmqZksKc5kcALLbDGJBZSg==, tarball: file:vendor/asafarim-auth-runtime-0.3.1.tgz}
@@ -8926,6 +8935,10 @@ snapshots:
       '@simplewebauthn/server': 14.2.1
     optionalDependencies:
       next: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.61.1)(@types/node@24.13.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      react: 19.3.0
+
+  '@asafarim/app-dock@file:vendor/asafarim-app-dock-0.1.0.tgz(react@19.3.0)':
+    dependencies:
       react: 19.3.0
 
   '@asafarim/auth-runtime@file:vendor/asafarim-auth-runtime-0.3.1.tgz':

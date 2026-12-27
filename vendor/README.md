@@ -42,3 +42,8 @@ Same rule: a pre-release artifact, replaced by the registry version when it exis
 `42552b0ba46cff4d31e7c77828be4381be7047ef478ee240586e59c5fcd4d7c3`). ResuMatch's own accounts and approval
 (`apps/resumatch/lib/accounts`), used only with `RESUMATCH_AUTH_MODE=app-auth`. Testora stays on 0.2.0. Same rule:
 replaced by the registry versions when they exist.
+
+`asafarim-app-dock-0.1.0.tgz` is `pnpm pack` of `packages/app-dock` from the public repository
+AliSafari-IT/asafarim-packages at commit `7c30674bd690ed8399daaaf76bc48daf95a5dd37` (Apache 2.0, with `LICENSE` and `NOTICE` inside)
+(sha256 `9071cbc4e327679662dd259045b7636dde12f878ce74699c94249dc673d61917`). The app dock of `apps/web` (`content/dock.ts`). Same rule: a pre-release artifact,
+replaced by the registry version when it exists.

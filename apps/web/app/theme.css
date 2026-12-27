@@ -57,6 +57,7 @@ body[data-app="web"] {
 
 @media print {
   .ui-shell__header,
+  .ui-shell__side,
   .ui-shell__footer {
     display: none;
   }
@@ -64,6 +65,24 @@ body[data-app="web"] {
   :root body[data-app="web"] {
     background: #ffffff;
   }
+}
+
+/* ── App dock ──────────────────────────────────────────────────── */
+/* The shell's sidebar slot, without its panel look. The shell hides it up to 720px. */
+body[data-app="web"] .ui-shell__side {
+  width: auto;
+  padding: 0;
+  border: 0;
+}
+.app-dock {
+  --app-dock-top: 61px; /* the sticky header; e2e/dock.spec.ts checks it */
+  --app-dock-bg: var(--surface);
+  --app-dock-bg-hover: var(--surface-3);
+  --app-dock-line: var(--line);
+  --app-dock-ink: var(--ink);
+  --app-dock-muted: var(--muted);
+  --app-dock-accent: var(--accent);
+  --app-dock-shadow: var(--shadow-1);
 }
 
 /* ── Header and footer of the portfolio ────────────────────────── */

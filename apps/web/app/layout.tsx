@@ -23,6 +23,8 @@ import {
   getPlatformLinks,
   toAppSwitcherLinks,
 } from "@asafarim/ui";
+import { AppDock } from "@asafarim/app-dock";
+import { dockGroups } from "../content/dock";
 import { person } from "../content/profile";
 import { site } from "../content/site";
 import { footerNavItems, primaryNavItems } from "../lib/nav";
@@ -34,6 +36,7 @@ import { gdpr, legalLanguage } from "../content/gdpr";
 import { ConsentedAnalytics } from "../components/ConsentedAnalytics";
 import "@asafarim/ui/styles.css";
 import "@asafarim/country-language-selector/styles.css";
+import "@asafarim/app-dock/styles.css";
 import { portfolioFontVars } from "./_portfolio/fonts";
 import "./theme.css";
 
@@ -117,6 +120,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </>
           }
           nav={<TopNav items={primaryNavItems(t)} />}
+          sideNav={<AppDock groups={dockGroups(t)} label={t("web.dock.label")} skipLabel={t("web.dock.skip")} />}
           tagline={t("web.portfolio.footer.tagline")}
           user={
             <>
