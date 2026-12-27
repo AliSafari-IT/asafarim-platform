@@ -47,6 +47,10 @@ function SignInPageContentInner() {
     } else if (urlError === "RegistrationClosed") {
       setError("New account registration is currently closed.");
       setSceneState("error");
+    } else if (urlError === "AccessDenied") {
+      // A deactivated account, or a failure while loading it (see signIn in @asafarim/auth).
+      setError("This account can't sign in. It may be deactivated; contact support.");
+      setSceneState("error");
     }
   }, [urlError]);
 
