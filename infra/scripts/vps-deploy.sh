@@ -487,4 +487,6 @@ fi
 warn_if_scanner_unhealthy
 
 echo "[deploy $(date -Is)] Done. Current state:"
-"${COMPOSE[@]}" ps
+# Only a listing: the release is live and recorded, so a slow or failing Docker
+# must not turn this into a failed deploy.
+timeout -k 5 60 "${COMPOSE[@]}" ps || echo "WARNING: could not list the containers." >&2

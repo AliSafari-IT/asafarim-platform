@@ -17,6 +17,8 @@ const notifyDiscord = deployScript.match(/^notify_discord\(\) \{\n[\s\S]*?^\}$/m
 
 const FAKE_DOCKER = `#!/usr/bin/env bash
 if [[ "\${FAKE_DOCKER_FAILS:-0}" == 1 ]]; then echo "Cannot connect to the Docker daemon" >&2; exit 1; fi
+# FAKE_HANG: a docker command containing this text never answers.
+if [[ -n "\${FAKE_HANG:-}" && "$*" == *"$FAKE_HANG"* ]]; then sleep 60; fi
 case "$*" in
   *"ps -a -q clamav") [[ -z "\${FAKE_STATE:-}" ]] || echo abc123 ;;
   "inspect -f "*" abc123") echo "$FAKE_STATE" ;;
@@ -43,6 +45,11 @@ warn_if_scanner_unhealthy
 echo "deploy continues"
 `;
 
+// The last command of vps-deploy.sh, with a shorter time limit.
+const listContainers = deployScript
+  .match(/^timeout -k 5 60 "\$\{COMPOSE\[@\]\}" ps \|\| .*$/m)?.[0]
+  .replace(" 60 ", " 1 ");
+
 let dir;
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "scanner-"));
@@ -54,11 +61,12 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-function run(env) {
+function run(env, driver = DRIVER) {
   const body = path.join(dir, "body.json");
-  const result = spawnSync("bash", ["-c", DRIVER], {
+  const result = spawnSync("bash", ["-c", driver], {
     cwd: dir,
     encoding: "utf8",
+    timeout: 20_000,
     env: {
       PATH: `${dir}:${process.env.PATH}`,
       LIB: path.join(scripts, "lib/scanner-health.sh"),
@@ -101,6 +109,27 @@ for (const [state, problem] of [
 
 test("a failing docker command warns and does not stop the deploy", () => {
   assert.ok(run({ FAKE_DOCKER_FAILS: "1" }).message.includes("could not be checked"));
+});
+
+for (const command of ["ps -a -q clamav", "inspect"]) {
+  test(`a docker that never answers "${command}" warns and does not stop the deploy`, () => {
+    const { message } = run({ FAKE_STATE: "running healthy", FAKE_HANG: command, SCANNER_CHECK_TIMEOUT: "1" });
+    assert.ok(message.includes("could not be checked"), message);
+  });
+}
+
+test("the final container list can fail or hang without failing the deploy", () => {
+  assert.ok(listContainers);
+  const driver = `set -euo pipefail\nCOMPOSE=(docker compose)\n${listContainers}\necho "deploy continues"`;
+  for (const env of [{ FAKE_DOCKER_FAILS: "1" }, { FAKE_HANG: "compose ps" }]) {
+    assert.match(run(env, driver).stderr, /WARNING: could not list the containers/);
+  }
+});
+
+test("every web request in vps-deploy.sh has a time limit", () => {
+  const requests = deployScript.split("\n").filter((line) => /^\s*curl /.test(line));
+  assert.ok(requests.length > 0);
+  for (const line of requests) assert.match(line, /--max-time \d+/);
 });
 
 test("a failing Discord request does not stop the deploy", () => {
