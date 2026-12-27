@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-27",
+    "title": "Web: category icons and panels in the app dock (app-dock 0.2.0)",
+    "sha": "717eecee",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/717eecee"
+  },
+  {
+    "date": "2026-12-27",
     "title": "Web: floating app dock beside every page",
     "sha": "ef5ab359",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/ef5ab359"
@@ -112,11 +118,5 @@
     "title": "Deploy: warn on Discord when the virus scanner is unhealthy",
     "sha": "1d2b4978",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/1d2b4978"
-  },
-  {
-    "date": "2026-12-24",
-    "title": "Hub: ask new users to accept the terms and keep proof (#1033)",
-    "sha": "08a26e5e",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/08a26e5e"
   }
 ]
