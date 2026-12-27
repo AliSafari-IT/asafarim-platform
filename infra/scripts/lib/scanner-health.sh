@@ -7,14 +7,16 @@
 # all other containers look fine.
 #
 # It only warns and always returns 0: a broken scanner must not fail a deploy.
+# The Docker calls have a time limit, so a Docker that stops answering can't keep
+# the deploy job waiting either.
 # Expects COMPOSE, IMAGE_TAG and notify_discord from the caller.
 warn_if_scanner_unhealthy() {
-  local id="" state="" problem=""
+  local id="" state="" problem="" limit="${SCANNER_CHECK_TIMEOUT:-20}"
 
   # -a: a stopped container is a problem to report too, not "no container".
-  id="$("${COMPOSE[@]}" ps -a -q clamav 2>/dev/null | head -n1)" || true
+  id="$(timeout -k 5 "${limit}" "${COMPOSE[@]}" ps -a -q clamav 2>/dev/null | head -n1)" || true
   if [[ -n "${id}" ]]; then
-    state="$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}no-health-check{{end}}' "${id}" 2>/dev/null)" || true
+    state="$(timeout -k 5 "${limit}" docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}no-health-check{{end}}' "${id}" 2>/dev/null)" || true
   fi
 
   case "${state}" in
