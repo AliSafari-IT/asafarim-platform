@@ -62,6 +62,12 @@ const INSTREAM_CHUNK_BYTES = 1024 * 1024;
  *  that a 10 MB document (the app's own upload cap) has time to scan on a
  *  loaded daemon. */
 const DEFAULT_SCAN_TIMEOUT_MS = 20_000;
+
+/** A busy server, for example during a deployment, can make one scan run out
+ *  of time while the next one is quick. So these two failures get a second
+ *  try; if that fails too, the document stays quarantined. */
+const RETRYABLE: readonly ScannerUnavailableDetail[] = ["timeout", "connection-error"];
+const RETRY_DELAY_MS = 2_000;
 const DEFAULT_PING_TIMEOUT_MS = 3_000;
 
 export interface ClamAvConnection {
@@ -182,17 +188,24 @@ export function createClamAvScanner(
   port: number,
   options: {
     timeoutMs?: number;
+    retryDelayMs?: number;
     connectionFactory?: (host: string, port: number) => ClamAvConnection;
   } = {},
 ): DocumentScanner {
   const timeoutMs = options.timeoutMs ?? DEFAULT_SCAN_TIMEOUT_MS;
+  const retryDelayMs = options.retryDelayMs ?? RETRY_DELAY_MS;
   const connectionFactory = options.connectionFactory ?? defaultConnectionFactory;
   const scannerName = `clamav:${host}:${port}`;
 
   return {
     name: scannerName,
     async scan(bytes: Uint8Array): Promise<ScanVerdict> {
-      const result = await runInstream(bytes, connectionFactory, host, port, timeoutMs);
+      let result = await runInstream(bytes, connectionFactory, host, port, timeoutMs);
+      if (result.kind === "unavailable" && RETRYABLE.includes(result.detail)) {
+        log.warn("document.scan.retry", { outcome: result.detail, scannerName });
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        result = await runInstream(bytes, connectionFactory, host, port, timeoutMs);
+      }
       switch (result.kind) {
         case "ok":
           return { outcome: "clean", scannerName };

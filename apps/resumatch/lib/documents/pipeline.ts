@@ -103,7 +103,7 @@ export function extractionLeaseCutoff(now: Date): Date {
 }
 
 /** How long a scan may take before it counts as cut off. A scan itself stops
- *  after 20 seconds; the rest is reading and storing the file. */
+ *  after two tries of 20 seconds; the rest is reading and storing the file. */
 export const SCAN_LEASE_MS = 10 * 60 * 1000;
 
 /** Scans started at or before this instant were cut off. */
