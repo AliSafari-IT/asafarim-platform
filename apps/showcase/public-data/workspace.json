@@ -16,10 +16,10 @@
       "kind": "app",
       "folder": "apps/admin",
       "description": "ASafariM Admin - internal admin panel (admin.asafarim.com)",
-      "sha": "4d4ab16a",
-      "date": "2026-12-27",
+      "sha": "80a19eb1",
+      "date": "2026-12-28",
       "since": "2026-07-04",
-      "commits": 116,
+      "commits": 117,
       "dependents": 0
     },
     {
