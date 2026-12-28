@@ -237,6 +237,8 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/edge.sh"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/proxy.sh"
 # shellcheck source=lib/scanner-health.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/scanner-health.sh"
+# shellcheck source=lib/db-backup.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/db-backup.sh"
 
 # Remove only legacy Compose-built application tags from the old deployment
 # model. Docker refuses to delete an image still used by a container, so the
@@ -298,6 +300,14 @@ if ! docker image inspect "${PLATFORM_MIGRATE_IMAGE}" >/dev/null 2>&1; then
   echo "'docker compose run' fall back to building it on the VPS. Re-run the pull step." >&2
   exit 1
 fi
+# Without a good copy, don't touch the data: the running release keeps serving.
+echo "[deploy $(date -Is)] Backing up the platform database..."
+if ! backup_platform_db .deploy/db-backups; then
+  echo "FATAL: no usable database backup — aborting before the migrations. The previous release is still running." >&2
+  notify_discord "❌ ASafariM deploy ${IMAGE_TAG:0:12} stopped: the database backup failed. Nothing was migrated; the running release is unchanged. See the deploy log."
+  exit 1
+fi
+echo "[deploy $(date -Is)] Database backup ready: ${DB_BACKUP_FILE}"
 # `run --rm` rather than `up --exit-code-from`: the latter implies
 # --abort-on-container-exit, which would tear down the attached `postgres`
 # dependency the moment the migration finishes — stopping the database in the
@@ -307,6 +317,7 @@ if ! "${COMPOSE[@]}" run --rm platform-migrate; then
   echo "FATAL: platform database migration failed — aborting before app containers are replaced." >&2
   echo "The previous release is still running. Inspect with:" >&2
   echo "  docker compose -f docker-compose.prod.yml --env-file .env.production logs platform-migrate" >&2
+  echo "Database copy from before the migration: ${DB_BACKUP_FILE} (restore: infra/db-backup/README.md)" >&2
   exit 1
 fi
 

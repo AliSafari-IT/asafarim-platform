@@ -1,0 +1,4 @@
+# Labs is public and static: no sign-in, database or server-side keys
+NODE_ENV
+NEXT_PUBLIC_*
+UMAMI_*

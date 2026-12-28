@@ -333,7 +333,7 @@ services:
       args: *public-build-args
     restart: unless-stopped
     env_file:
-      - .env.production
+      - .env.production.labs
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_APP_URL: https://labs.asafarim.com

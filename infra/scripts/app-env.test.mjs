@@ -15,6 +15,8 @@ const read = (file) => readFileSync(path.join(root, file), "utf8");
 
 /** Each allow-list: the app's code, and the Compose services that get its file. */
 const APPS = {
+  // `code`: Labs only imports the app list from @asafarim/auth, not its sign-in code.
+  labs: { dir: "apps/labs", services: ["labs"], code: ["apps/labs", "packages/ui", "packages/theme-toggle"] },
   resumatch: { dir: "apps/resumatch", services: ["resumatch"] },
   tasksai: { dir: "apps/tasks-ai", services: ["tasksai", "tasksai-worker"] },
   testora: { dir: "apps/testora", services: ["testora", "testora-migrate", "testora-seed"] },
@@ -87,11 +89,11 @@ function codeOf(dir) {
   return [...dirs];
 }
 
-for (const [app, { dir, services }] of Object.entries(APPS)) {
+for (const [app, { dir, services, code: ownCode }] of Object.entries(APPS)) {
   test(`${app}: every variable its code reads is allowed or withheld on purpose`, () => {
     const list = allowList(app);
     const unknown = new Map();
-    for (const code of codeOf(dir)) {
+    for (const code of ownCode ?? codeOf(dir)) {
       for (const file of sources(path.join(root, code))) {
         for (const name of namesIn(readFileSync(file, "utf8"))) {
           if (isAllowed(list, name) || name in WITHHELD || WITHHELD_FROM[app]?.test(name) || NOT_CONFIGURATION.test(name)) continue;
@@ -118,6 +120,16 @@ for (const [app, { dir, services }] of Object.entries(APPS)) {
     }
   });
 }
+
+test("labs: receives public values only, and imports no server-side auth or database code", () => {
+  assert.deepEqual(allowList("labs"), ["NODE_ENV", "NEXT_PUBLIC_*", "UMAMI_*"]);
+  const imported = new Set();
+  for (const file of sources(path.join(root, "apps/labs"))) {
+    for (const [, name] of readFileSync(file, "utf8").matchAll(/(?:from|import)\s*\(?["'](@asafarim\/[^"']+)["']/g)) imported.add(name);
+  }
+  const known = /^@asafarim\/(ui|theme-toggle)(\/|$)|^@asafarim\/auth\/(apps|types)$/;
+  assert.deepEqual([...imported].filter((name) => !known.test(name)), [], "check what this reads from the environment first");
+});
 
 test("copies allowed entries unchanged and prints only the names of the rest", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "app-env-"));

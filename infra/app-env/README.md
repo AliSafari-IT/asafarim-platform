@@ -1,7 +1,7 @@
 # Which production variables each isolated app receives
 
 ResuMatch, TasksAI and Testora have their own databases, so their containers must not hold the platform database password
-or another app's secrets. `vps-deploy.sh` writes one file per `*.allow` list here, `.env.production.<app>`, containing only
+or another app's secrets. Labs is a public, static app and gets no secrets at all. `vps-deploy.sh` writes one file per `*.allow` list here, `.env.production.<app>`, containing only
 the listed variables of `.env.production`. `docker-compose.prod.yml` gives each app its own file.
 
 - One name per line. `PREFIX_*` matches every name that starts with `PREFIX_`. `#` starts a comment.
