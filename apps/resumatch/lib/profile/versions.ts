@@ -1,5 +1,6 @@
 import "server-only";
 import { getJobmatchDb } from "../db/client";
+import type { Prisma } from "../db/generated";
 import { recordAuditEvent } from "../workspace";
 import {
   type CandidateProfileContent,
@@ -76,6 +77,8 @@ export interface CreateVersionInput {
   documentId?: string | null;
   sourceContentHash?: string | null;
   parentVersionId?: string | null;
+  /** Saved in one transaction with the version. When it throws, neither is. */
+  settle?: (tx: Prisma.TransactionClient) => Promise<void>;
 }
 
 /**
@@ -100,14 +103,15 @@ export async function createVersion(input: CreateVersionInput): Promise<VersionD
   // Retrying beats locking here because contention is rare — it takes two
   // saves for the same profile in the same instant — and a bounded retry
   // costs nothing when it does not happen.
-  const version = await withVersionNumberRetry(async () => {
-    const latest = await db.candidateProfileVersion.findFirst({
+  const insert = async (tx: Prisma.TransactionClient) => {
+    await input.settle?.(tx);
+    const latest = await tx.candidateProfileVersion.findFirst({
       where: { profileId: profile.id },
       orderBy: { versionNumber: "desc" },
       select: { versionNumber: true },
     });
 
-    return db.candidateProfileVersion.create({
+    return tx.candidateProfileVersion.create({
       data: {
         profileId: profile.id,
         versionNumber: (latest?.versionNumber ?? 0) + 1,
@@ -123,7 +127,8 @@ export async function createVersion(input: CreateVersionInput): Promise<VersionD
         parentVersionId: input.parentVersionId ?? null,
       },
     });
-  });
+  };
+  const version = await withVersionNumberRetry(() => (input.settle ? db.$transaction(insert) : insert(db)));
 
   await recordAuditEvent(input.workspaceId, "profile.version.created", {
     outcome: input.origin,

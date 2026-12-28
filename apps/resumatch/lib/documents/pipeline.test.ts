@@ -3,6 +3,9 @@ import {
   MAX_EXTRACTION_ATTEMPTS,
   type DocumentStatusName,
   canRetryScan,
+  isInProgress,
+  isInterrupted,
+  SCAN_LEASE_MS,
   canTransition,
   EXTRACTION_LEASE_MS,
   explainReasonCode,
@@ -131,6 +134,40 @@ describe("rescan eligibility", () => {
 
   it("refuses a retry when there is no reason code at all", () => {
     expect(canRetryScan("QUARANTINED", null)).toBe(false);
+  });
+});
+
+describe("documents cut off by a restart", () => {
+  const now = new Date("2026-12-28T12:00:00Z");
+  const old = new Date(now.getTime() - SCAN_LEASE_MS);
+  const recent = new Date(now.getTime() - SCAN_LEASE_MS + 1);
+  const document = { uploadedAt: old, scanStartedAt: null, scannedAt: null, extractionStartedAt: null };
+
+  it("offers a retry for an old scan, not for one that may still be running", () => {
+    for (const status of ["UPLOADED", "SCANNING"] as const) {
+      expect(isInterrupted({ ...document, status }, now)).toBe(true);
+      expect(isInterrupted({ ...document, status, uploadedAt: recent }, now)).toBe(false);
+      // A rescan of an old upload: the time of the scan counts, not of the upload.
+      expect(isInterrupted({ ...document, status, scanStartedAt: recent }, now)).toBe(false);
+      expect(isInterrupted({ ...document, status, scanStartedAt: old }, now)).toBe(true);
+    }
+  });
+
+  it("does not call a file interrupted right after its clean scan", () => {
+    expect(isInterrupted({ ...document, status: "CLEAN", scannedAt: recent }, now)).toBe(false);
+    expect(isInterrupted({ ...document, status: "CLEAN", scannedAt: old }, now)).toBe(true);
+  });
+
+  it("offers a retry for an old reading, not for one that may still be running", () => {
+    expect(isInterrupted({ ...document, status: "EXTRACTING", extractionStartedAt: old }, now)).toBe(true);
+    expect(isInterrupted({ ...document, status: "EXTRACTING", extractionStartedAt: recent }, now)).toBe(false);
+  });
+
+  it("never touches a document that is finished or quarantined", () => {
+    for (const status of ["QUARANTINED", "EXTRACTED", "FAILED"] as const) {
+      expect(isInterrupted({ ...document, status, scanStartedAt: old, extractionStartedAt: old }, now)).toBe(false);
+      expect(isInProgress(status)).toBe(false);
+    }
   });
 });
 

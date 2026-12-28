@@ -315,7 +315,11 @@ export async function deleteObject(key: string): Promise<void> {
   }
 }
 
-/** Confirm an object exists in remote or local storage. */
+/**
+ * Confirm an object exists in remote or local storage. Only a "not found"
+ * answer means it doesn't: any other failure throws, so an outage or a
+ * refused key is never mistaken for a deleted object.
+ */
 export async function objectExists(key: string): Promise<boolean> {
   const handle = getClient();
   if (!handle) {
@@ -333,8 +337,10 @@ export async function objectExists(key: string): Promise<boolean> {
       new HeadObjectCommand({ Bucket: handle.config.bucket, Key: key })
     );
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    if (status === 404) return false;
+    throw error;
   }
 }
 

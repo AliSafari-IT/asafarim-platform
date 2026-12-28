@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Alert, PageHeader } from "@asafarim/ui";
-import { canRetryScan, explainReasonCode } from "../../lib/documents/pipeline";
+import { canRetryScan, explainReasonCode, isInProgress, isInterrupted } from "../../lib/documents/pipeline";
 import { getJobmatchDb } from "../../lib/db/client";
 import { getTranslator } from "../../lib/i18n-server";
 import { listDocuments } from "../../lib/documents/service";
@@ -109,7 +109,9 @@ export default async function ProfilePage() {
           status: document.status,
           reasonCode: document.reasonCode,
           explanation: document.reasonCode ? explainReasonCode(document.reasonCode) : null,
-          canRetryScan: canRetryScan(document.status as never, document.reasonCode),
+          canRetryScan: canRetryScan(document.status, document.reasonCode),
+          interrupted: isInterrupted(document, new Date()),
+          inProgress: isInProgress(document.status),
           uploadedAt: document.uploadedAt.toISOString(),
           retainUntil: document.retainUntil?.toISOString() ?? null,
         }))}

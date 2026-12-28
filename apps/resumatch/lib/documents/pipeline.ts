@@ -22,7 +22,8 @@ export const MAX_EXTRACTION_ATTEMPTS = 3;
 
 const ALLOWED_TRANSITIONS: Record<DocumentStatusName, readonly DocumentStatusName[]> = {
   UPLOADED: ["SCANNING", "QUARANTINED"],
-  SCANNING: ["CLEAN", "QUARANTINED"],
+  // Back to SCANNING only for a scan that was cut off (see isInterrupted).
+  SCANNING: ["CLEAN", "QUARANTINED", "SCANNING"],
   // Terminal without operator action: a quarantined document is never
   // released by the pipeline itself.
   QUARANTINED: [],
@@ -99,6 +100,44 @@ export function mayClaimExtraction(
 /** Leases started at or before this instant have expired. */
 export function extractionLeaseCutoff(now: Date): Date {
   return new Date(now.getTime() - EXTRACTION_LEASE_MS);
+}
+
+/** How long a scan may take before it counts as cut off. A scan itself stops
+ *  after 20 seconds; the rest is reading and storing the file. */
+export const SCAN_LEASE_MS = 10 * 60 * 1000;
+
+/** Scans started at or before this instant were cut off. */
+export function scanLeaseCutoff(now: Date): Date {
+  return new Date(now.getTime() - SCAN_LEASE_MS);
+}
+
+export interface DocumentProgress {
+  status: DocumentStatusName;
+  uploadedAt: Date;
+  scanStartedAt: Date | null;
+  scannedAt: Date | null;
+  extractionStartedAt: Date | null;
+}
+
+/** Whether a document is still on its way through the pipeline. */
+export function isInProgress(status: DocumentStatusName): boolean {
+  return status === "UPLOADED" || status === "SCANNING" || mayExtract(status);
+}
+
+/**
+ * Whether the scan or the reading of this document was cut off, usually by a
+ * restart of the server during a deploy. Nothing picks such a document up
+ * again by itself, so the candidate gets a button for it.
+ */
+export function isInterrupted(document: DocumentProgress, now: Date): boolean {
+  if (document.status === "UPLOADED" || document.status === "SCANNING") {
+    return (document.scanStartedAt ?? document.uploadedAt) <= scanLeaseCutoff(now);
+  }
+  // Reading starts right after a clean scan, so a fresh one is not cut off.
+  if (document.status === "CLEAN") {
+    return (document.scannedAt ?? document.uploadedAt) <= scanLeaseCutoff(now);
+  }
+  return mayClaimExtraction(document.status, document.extractionStartedAt, now);
 }
 
 /** Whether a failed extraction has retries left. */

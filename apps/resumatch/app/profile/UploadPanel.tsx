@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslation } from "@asafarim/shared-i18n";
 import { Alert, Badge, Button, Card } from "@asafarim/ui";
 import { MAX_DOCUMENT_BYTES } from "../../lib/documents/fileType";
+import { readJson } from "../../lib/http/readJson";
 import { ShowcaseNotice } from "../components/ShowcaseNotice";
 import { AlertCard } from "./AlertCard";
 import { ProfileImportPanel } from "./ProfileImportPanel";
@@ -38,6 +39,10 @@ export interface DocumentRow {
   /** Whether this document was quarantined because the scanner was
    *  unavailable specifically — never true for a real malware verdict. */
   canRetryScan: boolean;
+  /** The scan or the reading was cut off, for example by a restart. */
+  interrupted: boolean;
+  /** Still being scanned or read, or cut off while it was. */
+  inProgress: boolean;
   uploadedAt: string;
   retainUntil: string | null;
 }
@@ -117,13 +122,17 @@ export function UploadPanel({ documents }: { documents: DocumentRow[] }) {
         const form = new FormData();
         form.set("file", file);
         const response = await fetch("/api/documents", { method: "POST", body: form });
-        const body = (await response.json()) as {
+        const body = await readJson<{
           error?: string;
           explanation?: string;
           reasonCode?: string | null;
           status?: string;
-        };
+        }>(response);
 
+        if (!body) {
+          setMessage({ tone: "error", text: t("resumatch.upload.msg.noAnswer") });
+          return;
+        }
         if (body.reasonCode === "NATIVE_EXPORT") {
           setImportFile(file);
           return;
@@ -157,12 +166,16 @@ export function UploadPanel({ documents }: { documents: DocumentRow[] }) {
       setMessage(null);
       try {
         const response = await fetch(`/api/documents/${documentId}/rescan`, { method: "POST" });
-        const body = (await response.json()) as {
+        const body = await readJson<{
           error?: string;
           explanation?: string;
           reasonCode?: string | null;
           status?: string;
-        };
+        }>(response);
+        if (!body) {
+          setMessage({ tone: "error", text: t("resumatch.upload.msg.noAnswer") });
+          return;
+        }
         if (!response.ok) {
           setMessage({
             tone: "error",
@@ -342,16 +355,24 @@ export function UploadPanel({ documents }: { documents: DocumentRow[] }) {
                     {t("resumatch.upload.download")}
                   </a>
                 ) : null}
-                {document.canRetryScan ? (
+                {document.canRetryScan || document.interrupted ? (
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => void rescan(document.id)}>
-                    {t("resumatch.upload.retryScan")}
+                    {t(document.interrupted ? "resumatch.upload.retryInterrupted" : "resumatch.upload.retryScan")}
                   </Button>
                 ) : null}
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove(document.id)}>
                   {t("resumatch.upload.delete")}
                 </Button>
               </div>
-              {document.explanation ? (
+              {document.interrupted ? (
+                <AlertCard tone="warning" title={t("resumatch.upload.alert.interrupted")}>
+                  {t("resumatch.upload.interrupted")}
+                </AlertCard>
+              ) : document.inProgress ? (
+                <p style={{ color: "var(--muted)", fontSize: "0.85rem", margin: "0.25rem 0 0" }}>
+                  {t("resumatch.upload.inProgress")}
+                </p>
+              ) : document.explanation ? (
                 <AlertCard
                   tone={document.reasonCode === "MALWARE_DETECTED" ? "critical" : "warning"}
                   title={
