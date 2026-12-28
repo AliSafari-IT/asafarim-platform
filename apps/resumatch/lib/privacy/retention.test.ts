@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sweep = vi.hoisted(() => ({ calls: 0, fail: false }));
+const sweep = vi.hoisted(() => ({ calls: 0, fail: false, documents: 0 }));
+vi.mock("../documents/retention", () => ({ sweepExpiredDocuments: async () => void (sweep.documents += 1) }));
 vi.mock("../db/client", () => ({
   getJobmatchDb: () => ({
     tailorPreview: {
@@ -30,6 +31,7 @@ describe("opportunistic sweep", () => {
     retention.resetOpportunisticSweepForTests();
     sweep.calls = 0;
     sweep.fail = false;
+    sweep.documents = 0;
   });
 
   it("runs at most once an hour per process", async () => {
@@ -39,6 +41,17 @@ describe("opportunistic sweep", () => {
     expect(retention.maybeSweepPersonalization(t0 + retention.OPPORTUNISTIC_SWEEP_INTERVAL_MS - 1)).toBeNull();
     await retention.maybeSweepPersonalization(t0 + retention.OPPORTUNISTIC_SWEEP_INTERVAL_MS);
     expect(sweep.calls).toBe(2);
+    expect(sweep.documents).toBe(2);
+  });
+
+  it("deletes expired CVs even when the other clean-up fails", async () => {
+    sweep.fail = true;
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const out = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    await retention.maybeSweepPersonalization(Date.now());
+    spy.mockRestore();
+    out.mockRestore();
+    expect(sweep.documents).toBe(1);
   });
 
   it("never throws, and logs only the error name", async () => {

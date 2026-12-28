@@ -2,6 +2,7 @@ import "server-only";
 import { getJobmatchDb } from "../db/client";
 import { log, logError } from "../observability/logger";
 import { sweepPendingDeletes } from "../documents/pendingDeletes";
+import { sweepExpiredDocuments } from "../documents/retention";
 import { recordAuditEvent } from "../workspace";
 import { DRAFT_RETENTION_DAYS } from "../tailoring/drafts/contract";
 
@@ -133,7 +134,8 @@ let running: Promise<unknown> | null = null;
  * Runs the sweep at most once an hour per process, from a timer in the server
  * (instrumentation.ts) and from ordinary candidate requests. Production has no
  * scheduler calling POST /api/retention yet, so without this the windows above
- * would be a promise no code keeps. Then looks after stored files that no row
+ * would be a promise no code keeps. Then deletes uploaded CVs past the date
+ * shown to the candidate (lib/documents/retention.ts), and looks after stored files that no row
  * may name (lib/documents/pendingDeletes.ts). Never
  * throws: a failed sweep is logged (ids and counts only) and tried again
  * on the next interval.
@@ -143,6 +145,8 @@ export function maybeSweepPersonalization(now: number = Date.now()): Promise<unk
   lastSweepAt = now;
   running = sweepExpiredPersonalization(new Date(now))
     .catch((error) => logError("retention.personalization.failed", error))
+    .then(() => sweepExpiredDocuments())
+    .catch((error) => logError("retention.documents.failed", error))
     .then(sweepPendingDeletes)
     .catch((error) => logError("retention.pending_deletes.failed", error))
     .finally(() => {

@@ -248,6 +248,9 @@ model CandidateDocument {
   /// Scanner name and verdict time, so a stale "clean" is visible as stale.
   scannerName String?
   scannedAt   DateTime?
+  /// When the current scan started. A scan that started long ago and has no
+  /// verdict was cut off, for example by a restart (lib/documents/pipeline.ts).
+  scanStartedAt DateTime?
 
   /// Retry accounting for extraction. Bounded so a malformed document
   /// cannot be retried forever.

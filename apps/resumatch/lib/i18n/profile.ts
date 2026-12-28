@@ -49,10 +49,16 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.status.partlyRead": "partly read",
     "resumatch.upload.download": "download",
     "resumatch.upload.retryScan": "retry scan",
+    "resumatch.upload.retryInterrupted": "try again",
     "resumatch.upload.delete": "delete",
     "resumatch.upload.keptUntil": "kept until {date}",
     "resumatch.upload.alert.flagged": "This file was flagged",
     "resumatch.upload.alert.quarantined": "Quarantined",
+    "resumatch.upload.alert.interrupted": "Interrupted",
+    "resumatch.upload.interrupted":
+      "Checking or reading this file was interrupted, for example by an update of ResuMatch. Your file is still here. Try again to continue.",
+    "resumatch.upload.inProgress":
+      "This usually takes less than a minute. If it still says this after 10 minutes, refresh the page to try again.",
     "resumatch.upload.alert.needsLook": "Needs a look",
     "resumatch.upload.technicalDetails": "Technical details",
     "resumatch.upload.msg.tooLarge": "That file is larger than the {max} limit.",
@@ -64,6 +70,8 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.msg.rescanFailed": "That file could not be rescanned. Please try again.",
     "resumatch.upload.msg.rescannedUnread": "That file was rescanned but could not be read.",
     "resumatch.upload.msg.rescanNetwork": "The rescan failed. Check your connection and try again.",
+    "resumatch.upload.msg.noAnswer":
+      "ResuMatch did not answer properly. It may be restarting for an update. Wait a minute, then refresh the page and check your file.",
     "resumatch.upload.msg.deleteFailed": "That file could not be deleted, so it has not been removed. Please try again.",
     "resumatch.upload.msg.deleteNetwork": "That file could not be deleted. Check your connection and try again.",
 
@@ -372,10 +380,16 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.status.partlyRead": "deels gelezen",
     "resumatch.upload.download": "downloaden",
     "resumatch.upload.retryScan": "opnieuw scannen",
+    "resumatch.upload.retryInterrupted": "opnieuw proberen",
     "resumatch.upload.delete": "verwijderen",
     "resumatch.upload.keptUntil": "bewaard tot {date}",
     "resumatch.upload.alert.flagged": "Dit bestand werd gemarkeerd",
     "resumatch.upload.alert.quarantined": "In quarantaine",
+    "resumatch.upload.alert.interrupted": "Onderbroken",
+    "resumatch.upload.interrupted":
+      "Het controleren of lezen van dit bestand werd onderbroken, bijvoorbeeld door een update van ResuMatch. Je bestand is er nog. Probeer opnieuw om verder te gaan.",
+    "resumatch.upload.inProgress":
+      "Dit duurt meestal minder dan een minuut. Staat dit er na 10 minuten nog, vernieuw dan de pagina om het opnieuw te proberen.",
     "resumatch.upload.alert.needsLook": "Even nakijken",
     "resumatch.upload.technicalDetails": "Technische details",
     "resumatch.upload.msg.tooLarge": "Dat bestand is groter dan de limiet van {max}.",
@@ -387,6 +401,8 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.msg.rescanFailed": "Dat bestand kon niet opnieuw worden gescand. Probeer opnieuw.",
     "resumatch.upload.msg.rescannedUnread": "Dat bestand is opnieuw gescand maar kon niet worden gelezen.",
     "resumatch.upload.msg.rescanNetwork": "Het opnieuw scannen is mislukt. Controleer je verbinding en probeer opnieuw.",
+    "resumatch.upload.msg.noAnswer":
+      "ResuMatch gaf geen bruikbaar antwoord. Misschien start het opnieuw op voor een update. Wacht een minuut, vernieuw de pagina en controleer je bestand.",
     "resumatch.upload.msg.deleteFailed":
       "Dat bestand kon niet worden verwijderd en staat er dus nog. Probeer opnieuw.",
     "resumatch.upload.msg.deleteNetwork": "Dat bestand kon niet worden verwijderd. Controleer je verbinding en probeer opnieuw.",
@@ -698,10 +714,16 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.status.partlyRead": "lu en partie",
     "resumatch.upload.download": "télécharger",
     "resumatch.upload.retryScan": "relancer l’analyse",
+    "resumatch.upload.retryInterrupted": "réessayer",
     "resumatch.upload.delete": "supprimer",
     "resumatch.upload.keptUntil": "conservé jusqu’au {date}",
     "resumatch.upload.alert.flagged": "Ce fichier a été signalé",
     "resumatch.upload.alert.quarantined": "En quarantaine",
+    "resumatch.upload.alert.interrupted": "Interrompu",
+    "resumatch.upload.interrupted":
+      "L’analyse ou la lecture de ce fichier a été interrompue, par exemple par une mise à jour de ResuMatch. Votre fichier est toujours là. Réessayez pour continuer.",
+    "resumatch.upload.inProgress":
+      "Cela prend généralement moins d’une minute. Si ce message est encore affiché après 10 minutes, actualisez la page pour réessayer.",
     "resumatch.upload.alert.needsLook": "À vérifier",
     "resumatch.upload.technicalDetails": "Détails techniques",
     "resumatch.upload.msg.tooLarge": "Ce fichier dépasse la limite de {max}.",
@@ -713,6 +735,8 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.msg.rescanFailed": "Ce fichier n’a pas pu être réanalysé. Veuillez réessayer.",
     "resumatch.upload.msg.rescannedUnread": "Ce fichier a été réanalysé mais n’a pas pu être lu.",
     "resumatch.upload.msg.rescanNetwork": "La nouvelle analyse a échoué. Vérifiez votre connexion et réessayez.",
+    "resumatch.upload.msg.noAnswer":
+      "ResuMatch n’a pas répondu correctement. Il redémarre peut-être pour une mise à jour. Attendez une minute, puis actualisez la page et vérifiez votre fichier.",
     "resumatch.upload.msg.deleteFailed":
       "Ce fichier n’a pas pu être supprimé, il est donc toujours là. Veuillez réessayer.",
     "resumatch.upload.msg.deleteNetwork": "Ce fichier n’a pas pu être supprimé. Vérifiez votre connexion et réessayez.",
@@ -1025,10 +1049,16 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.status.partlyRead": "teilweise gelesen",
     "resumatch.upload.download": "herunterladen",
     "resumatch.upload.retryScan": "erneut prüfen",
+    "resumatch.upload.retryInterrupted": "erneut versuchen",
     "resumatch.upload.delete": "löschen",
     "resumatch.upload.keptUntil": "aufbewahrt bis {date}",
     "resumatch.upload.alert.flagged": "Diese Datei wurde markiert",
     "resumatch.upload.alert.quarantined": "In Quarantäne",
+    "resumatch.upload.alert.interrupted": "Unterbrochen",
+    "resumatch.upload.interrupted":
+      "Das Prüfen oder Lesen dieser Datei wurde unterbrochen, zum Beispiel durch ein Update von ResuMatch. Deine Datei ist noch da. Versuche es erneut, um fortzufahren.",
+    "resumatch.upload.inProgress":
+      "Das dauert meist weniger als eine Minute. Steht das nach 10 Minuten noch hier, lade die Seite neu, um es erneut zu versuchen.",
     "resumatch.upload.alert.needsLook": "Bitte prüfen",
     "resumatch.upload.technicalDetails": "Technische Details",
     "resumatch.upload.msg.tooLarge": "Diese Datei ist größer als das Limit von {max}.",
@@ -1040,6 +1070,8 @@ export const profileDictionaries: Dictionaries = {
     "resumatch.upload.msg.rescanFailed": "Diese Datei konnte nicht erneut geprüft werden. Bitte versuche es noch einmal.",
     "resumatch.upload.msg.rescannedUnread": "Diese Datei wurde erneut geprüft, konnte aber nicht gelesen werden.",
     "resumatch.upload.msg.rescanNetwork": "Die erneute Prüfung ist fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
+    "resumatch.upload.msg.noAnswer":
+      "ResuMatch hat nicht richtig geantwortet. Vielleicht startet es gerade für ein Update neu. Warte eine Minute, lade dann die Seite neu und prüfe deine Datei.",
     "resumatch.upload.msg.deleteFailed":
       "Diese Datei konnte nicht gelöscht werden und ist daher noch vorhanden. Bitte versuche es noch einmal.",
     "resumatch.upload.msg.deleteNetwork":

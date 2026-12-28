@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 /**
  * Retry a scan for a document quarantined because the scanner was
- * unavailable (issue #203). `rescanDocument` itself re-checks eligibility
+ * unavailable (issue #203), or continue one that a restart cut off. `rescanDocument` itself re-checks eligibility
  * against the row's actual status and reason code — this route does not
  * trust anything about the request beyond which document it names.
  */
@@ -35,7 +35,7 @@ export async function POST(
     );
   }
 
-  if (result.status === "QUARANTINED") {
+  if (result.status !== "CLEAN") {
     // The rescan can quarantine for a different reason than the one that
     // sent it here — the scanner is back, and this time it may report a
     // real MALWARE_DETECTED verdict, which must never be explained as a

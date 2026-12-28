@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   // Quarantine is a successful upload with an unsuccessful outcome — 200
   // with the reason, not an error, because nothing went wrong with the
   // request itself and the UI needs to explain the state.
-  if (result.status === "QUARANTINED") {
+  if (result.status !== "CLEAN") {
     // The reason the scanner service actually recorded — never assumed to
     // be SCANNER_UNAVAILABLE, since a real MALWARE_DETECTED verdict must
     // never be explained to the candidate as "try again later."
