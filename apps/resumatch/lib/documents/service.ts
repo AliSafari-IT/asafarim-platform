@@ -19,6 +19,7 @@ import {
   mayExtract,
   nextStatusAfterExtractionFailure,
   scanLeaseCutoff,
+  shouldRetryExtraction,
 } from "./pipeline";
 import { discardStoredObject, storeNewObject } from "./pendingDeletes";
 import { createScanner, decideFromVerdict } from "./scanner";
@@ -115,10 +116,14 @@ export async function uploadDocument(
   });
 
   const scanStartedAt = new Date();
-  await db.candidateDocument.update({
-    where: { id: document.id },
+  // Conditional: after a very slow upload, a retry may already be scanning it.
+  const claim = await db.candidateDocument.updateMany({
+    where: { id: document.id, status: "UPLOADED" },
     data: { status: "SCANNING", scanStartedAt },
   });
+  if (claim.count === 0) {
+    return { ok: true, documentId: document.id, status: "SCANNING", reasonCode: "EXTRACTION_IN_PROGRESS" };
+  }
   const scanned = await scanDocument(workspaceId, document.id, bytes, scanStartedAt);
   return { ok: true, documentId: document.id, status: scanned.status, reasonCode: scanned.reasonCode };
 }
@@ -235,7 +240,7 @@ export async function rescanDocument(workspaceId: string, documentId: string): P
   if (claim.count === 0) {
     const exists = await db.candidateDocument.findFirst({
       where: { id: documentId, workspaceId, deletedAt: null },
-      select: { status: true, uploadedAt: true, scanStartedAt: true, extractionStartedAt: true },
+      select: { status: true, uploadedAt: true, scanStartedAt: true, scannedAt: true, extractionStartedAt: true },
     });
     if (exists && mayExtract(exists.status) && isInterrupted(exists, scanStartedAt)) {
       return { ok: true, status: "CLEAN", reasonCode: null };
@@ -309,6 +314,12 @@ export async function extractDocument(
   const now = new Date();
   if (!mayClaimExtraction(before.status, before.extractionStartedAt, now)) {
     return { ok: false, reasonCode: "EXTRACTION_IN_PROGRESS", status: before.status };
+  }
+
+  // The last attempt was cut off, so nothing recorded that the budget is used
+  // up. Fenced to that attempt, like every other outcome.
+  if (before.status === "EXTRACTING" && !shouldRetryExtraction(before.extractionAttempts)) {
+    return failExtraction(workspaceId, documentId, before.extractionAttempts, "EXTRACTION_ERROR");
   }
 
   // Atomic claim, same idea as rescanDocument's, adapted for the fact that
@@ -423,14 +434,21 @@ export async function extractDocument(
       extractorVersion: `${EXTRACTOR_VERSION}+${profile.extractorVersion}`,
       documentId,
       sourceContentHash: document.contentHash,
-    });
-
-    await settleExtraction(documentId, attempts, {
-      status: "EXTRACTED",
-      // A successful extraction can still carry a caveat. Recording it
-      // here is what lets the UI explain empty fields as a deliberate
-      // refusal to guess rather than as a silent failure.
-      reasonCode: profile.layoutReliable ? null : "LAYOUT_UNRELIABLE",
+      // Saved together with the version: an attempt that lost the document
+      // to a newer one saves neither, so it can't replace the newer profile.
+      settle: async (tx) => {
+        const settled = await tx.candidateDocument.updateMany({
+          where: { id: documentId, status: "EXTRACTING", extractionAttempts: attempts },
+          data: {
+            status: "EXTRACTED",
+            // A successful extraction can still carry a caveat. Recording it
+            // here is what lets the UI explain empty fields as a deliberate
+            // refusal to guess rather than as a silent failure.
+            reasonCode: profile.layoutReliable ? null : "LAYOUT_UNRELIABLE",
+          },
+        });
+        if (settled.count === 0) throw new LeaseLostError();
+      },
     });
 
     log.info("document.extracted", {
@@ -442,10 +460,17 @@ export async function extractDocument(
 
     return { ok: true, versionId: version.id };
   } catch (error) {
+    if (error instanceof LeaseLostError) {
+      log.warn("document.extraction.lease_lost", { jobId: documentId, attempt: attempts });
+      return { ok: false, reasonCode: "EXTRACTION_IN_PROGRESS", status: "EXTRACTING" };
+    }
     logError("document.extraction.error", error, { jobId: documentId });
     return failExtraction(workspaceId, documentId, attempts, "EXTRACTION_ERROR");
   }
 }
+
+/** Another attempt took the document over while this one was still reading. */
+class LeaseLostError extends Error {}
 
 async function failExtraction(
   workspaceId: string,
@@ -472,7 +497,7 @@ async function failExtraction(
 }
 
 /**
- * Write the outcome of an extraction attempt, fenced to the attempt that
+ * Write the failure of an extraction attempt, fenced to the attempt that
  * holds the claim. If this attempt outlived its lease and another call took
  * the document over, the attempt counter has moved on, the update matches
  * nothing, and the newer attempt's state is left alone rather than
@@ -508,6 +533,7 @@ export interface DocumentSummary {
   uploadedAt: Date;
   retainUntil: Date | null;
   scanStartedAt: Date | null;
+  scannedAt: Date | null;
   extractionStartedAt: Date | null;
 }
 
@@ -526,6 +552,7 @@ export async function listDocuments(workspaceId: string): Promise<DocumentSummar
       uploadedAt: true,
       retainUntil: true,
       scanStartedAt: true,
+      scannedAt: true,
       extractionStartedAt: true,
     },
   });

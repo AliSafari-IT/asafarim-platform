@@ -115,6 +115,7 @@ export interface DocumentProgress {
   status: DocumentStatusName;
   uploadedAt: Date;
   scanStartedAt: Date | null;
+  scannedAt: Date | null;
   extractionStartedAt: Date | null;
 }
 
@@ -131,6 +132,10 @@ export function isInProgress(status: DocumentStatusName): boolean {
 export function isInterrupted(document: DocumentProgress, now: Date): boolean {
   if (document.status === "UPLOADED" || document.status === "SCANNING") {
     return (document.scanStartedAt ?? document.uploadedAt) <= scanLeaseCutoff(now);
+  }
+  // Reading starts right after a clean scan, so a fresh one is not cut off.
+  if (document.status === "CLEAN") {
+    return (document.scannedAt ?? document.uploadedAt) <= scanLeaseCutoff(now);
   }
   return mayClaimExtraction(document.status, document.extractionStartedAt, now);
 }

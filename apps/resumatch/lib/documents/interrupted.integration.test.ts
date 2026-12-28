@@ -16,11 +16,17 @@ const world = vi.hoisted(() => ({
   scans: 0,
   verdict: { outcome: "clean", scannerName: "test" } as Record<string, string>,
   duringScan: async () => {},
+  duringRead: async () => {},
+  duringStore: async (_key: string) => {},
 }));
 
 vi.mock("./storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./storage")>()),
-  readDocumentBytes: async () => (world.bytes ? { bytes: world.bytes, contentType: "text/plain" } : null),
+  readDocumentBytes: async () => {
+    await world.duringRead();
+    return world.bytes ? { bytes: world.bytes, contentType: "text/plain" } : null;
+  },
+  putDocumentBytes: async (key: string) => world.duringStore(key),
   deleteDocumentBytes: async (key: string) => {
     if (world.removed) world.deletedKeys.push(key);
     return world.removed;
@@ -57,6 +63,8 @@ describe.skipIf(!TEST_DB)("interrupted and expired documents", () => {
       scans: 0,
       verdict: { outcome: "clean", scannerName: "test" },
       duringScan: async () => {},
+      duringRead: async () => {},
+      duringStore: async () => {},
     });
   });
   afterAll(async () => {
@@ -141,6 +149,39 @@ describe.skipIf(!TEST_DB)("interrupted and expired documents", () => {
     };
     expect(await service.rescanDocument(workspaceId, id)).toMatchObject({ ok: true, status: "SCANNING" });
     expect((await read(id))?.status).toBe("SCANNING");
+  });
+
+  it("does not scan a slow upload again when a retry already did", async () => {
+    world.duringStore = async (storageKey) => {
+      const { id } = await db.candidateDocument.update({ where: { storageKey }, data: { uploadedAt: minutesAgo(11) } });
+      expect(await service.rescanDocument(workspaceId, id)).toMatchObject({ ok: true, status: "CLEAN" });
+    };
+    const upload = await service.uploadDocument(workspaceId, world.bytes!, "text/plain", "slow.txt");
+    expect(upload).toMatchObject({ ok: true, status: "SCANNING" });
+    expect(world.scans).toBe(1);
+  });
+
+  it("does not let a late reading replace the profile of a newer one", async () => {
+    const id = await create({ status: "CLEAN" });
+    const versions = () => db.candidateProfileVersion.count({ where: { documentId: id } });
+    let newer: Awaited<ReturnType<typeof service.extractDocument>> | undefined;
+    world.duringRead = async () => {
+      world.duringRead = async () => {};
+      await db.candidateDocument.update({ where: { id }, data: { extractionStartedAt: minutesAgo(11) } });
+      newer = await service.extractDocument(workspaceId, id);
+    };
+    const late = await service.extractDocument(workspaceId, id);
+    expect(newer?.ok).toBe(true);
+    expect(late).toEqual({ ok: false, reasonCode: "EXTRACTION_IN_PROGRESS", status: "EXTRACTING" });
+    expect(await versions()).toBe(1);
+    expect((await read(id))?.status).toBe("EXTRACTED");
+  });
+
+  it("gives up after the last allowed reading was cut off", async () => {
+    const id = await create({ status: "EXTRACTING", extractionAttempts: 3, extractionStartedAt: minutesAgo(11) });
+    expect((await service.rescanDocument(workspaceId, id)).ok).toBe(true);
+    expect(await service.extractDocument(workspaceId, id)).toEqual({ ok: false, reasonCode: "EXTRACTION_ERROR", status: "FAILED" });
+    expect(await read(id)).toMatchObject({ status: "FAILED", extractionAttempts: 3 });
   });
 
   it("deletes a CV past its date with the file, keeps the profile and newer CVs", async () => {

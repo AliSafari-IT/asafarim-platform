@@ -141,7 +141,7 @@ describe("documents cut off by a restart", () => {
   const now = new Date("2026-12-28T12:00:00Z");
   const old = new Date(now.getTime() - SCAN_LEASE_MS);
   const recent = new Date(now.getTime() - SCAN_LEASE_MS + 1);
-  const document = { uploadedAt: old, scanStartedAt: null, extractionStartedAt: null };
+  const document = { uploadedAt: old, scanStartedAt: null, scannedAt: null, extractionStartedAt: null };
 
   it("offers a retry for an old scan, not for one that may still be running", () => {
     for (const status of ["UPLOADED", "SCANNING"] as const) {
@@ -151,6 +151,11 @@ describe("documents cut off by a restart", () => {
       expect(isInterrupted({ ...document, status, scanStartedAt: recent }, now)).toBe(false);
       expect(isInterrupted({ ...document, status, scanStartedAt: old }, now)).toBe(true);
     }
+  });
+
+  it("does not call a file interrupted right after its clean scan", () => {
+    expect(isInterrupted({ ...document, status: "CLEAN", scannedAt: recent }, now)).toBe(false);
+    expect(isInterrupted({ ...document, status: "CLEAN", scannedAt: old }, now)).toBe(true);
   });
 
   it("offers a retry for an old reading, not for one that may still be running", () => {
