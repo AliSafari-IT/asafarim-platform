@@ -6,9 +6,10 @@ import { createAuthProxy } from "@asafarim/auth/proxy";
 //
 // /api/internal/* is machine-to-machine: no session cookie, so the proxy
 // must let it through — each route authenticates its own bearer secret and
-// 404s without it.
+// 404s without it. Tailscale has no session either: its webhook checks the
+// signature of every request.
 export const proxy = createAuthProxy({
-  publicRoutes: ["/sign-in", "/denied", "/api/health", "/api/internal"],
+  publicRoutes: ["/sign-in", "/denied", "/api/health", "/api/internal", "/api/webhooks/tailscale"],
 });
 
 export const config = {
