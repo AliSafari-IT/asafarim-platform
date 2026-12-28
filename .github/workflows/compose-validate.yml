@@ -21,6 +21,7 @@ on:
       - "infra/scripts/app-env.test.mjs"
       - "infra/scripts/vps-deploy.sh"
       # A new variable in an isolated app has to be allowed or withheld.
+      - "apps/labs/**"
       - "apps/resumatch/**"
       - "apps/tasks-ai/**"
       - "apps/testora/**"
@@ -36,6 +37,7 @@ on:
       - "infra/scripts/app-env.test.mjs"
       - "infra/scripts/vps-deploy.sh"
       # A new variable in an isolated app has to be allowed or withheld.
+      - "apps/labs/**"
       - "apps/resumatch/**"
       - "apps/tasks-ai/**"
       - "apps/testora/**"
