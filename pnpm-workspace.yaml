@@ -51,10 +51,10 @@ overrides:
   "brace-expansion@>=2.0.0 <2.1.7": ^2.1.7
   "brace-expansion@>=4.0.0 <5.0.12": ^5.0.12
   # prisma (CLI) -> @prisma/dev, @prisma/config; prisma pins mysql2 exactly.
-  "fast-uri@<3.1.8": ^3.1.8
-  "mysql2@<3.23.1": ^3.24.5
-  "hono@<4.12.34": ^4.12.34
-  "@hono/node-server@<1.19.15": ^1.19.15
+  "fast-uri@<3.1.9": ^3.1.9
+  "mysql2@<3.25.0": ^3.25.0
+  "hono@<4.13.26": ^4.13.26
+  "@hono/node-server@<1.19.18": ^1.19.18
   "valibot@<1.4.2": ^1.4.2
   # Major (7 -> 8): @prisma/config only calls deepmerge(); v8's breaks are
   # in deepmergeInto and the custom-merge type names.
@@ -66,7 +66,7 @@ overrides:
   "baseline-browser-mapping@<2.11.0": ^2.11.0
   # testcafe -> moment; stripe -> qs
   "moment@<2.31.0": ^2.31.0
-  "qs@>=6.0.0 <6.16.0": ^6.16.0
+  "qs@>=6.0.0 <=6.16.0": ^6.16.1
   # drizzle-kit (dev-only CLI) -> @esbuild-kit/core-utils pins esbuild 0.18.
   "@esbuild-kit/core-utils>esbuild": ^0.25.12
   # #817. drizzle-orm -> gel -> shell-quote (appbuilder, testora): critical,
@@ -83,3 +83,7 @@ overrides:
   # file read through the development server (fixed in 0.28.1). tsup only
   # calls esbuild's build API, never serve.
   "esbuild@>=0.27.3 <0.28.1": ^0.28.1
+  # testcafe, sharp, @babel/core -> semver: moderate, regular-expression DoS in
+  # range parsing (fixed in 7.8.6 and 6.3.2).
+  "semver@>=7.0.0 <7.8.6": ^7.8.6
+  "semver@>=6.0.0 <6.3.2": ^6.3.2
