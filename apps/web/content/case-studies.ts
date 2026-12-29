@@ -341,7 +341,7 @@ export const caseStudies: CaseStudy[] = [
       "Keeping demos, documentation and published versions in step.",
     ],
     outcomes: [
-      "35 packages listed, 27 of them with a live demo (December 2026).",
+      "37 packages listed, 28 of them with a live demo (December 2026).",
       "The packages are public on npm, with their source on GitHub.",
     ],
     technologies: ["React", "TypeScript", "npm"],

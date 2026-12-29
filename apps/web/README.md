@@ -25,6 +25,7 @@ The app reads shared environment variables from the repo-root `.env`/`.env.local
 - `content/case-studies.ts` — the case studies on `/work` and `/work/[slug]`
 - `content/shots` — real screenshots of the public project sites, 1440×900 WebP; for employer products, the public home page only
 - `content/projects.ts` — the full directory on `/studio/projects`
+- `content/packages.ts` — the public npm packages in that directory; add each newly published one
 - `content/career.ts` — career profiles; they only select from the two files above and also drive `/cv?profile=<slug>`
 - `content/site.ts` — page metadata, studio and public contact details
 - `lib/portfolio-dictionaries.ts` — navigation, footer and home page copy (`en`, `nl`, `fr`, `de`; `lb` falls back to `en`). The longer pages are English only
