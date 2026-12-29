@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-29",
+    "title": "Web: list every public npm package in the project directory",
+    "sha": "bbf247fe",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/bbf247fe"
+  },
+  {
+    "date": "2026-12-29",
     "title": "Web: show ImmoStory AI and IGS-Pharma screenshots on the project cards",
     "sha": "d11c9633",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d11c9633"
@@ -112,11 +118,5 @@
     "title": "Resumatch: staff-editable welcome e-mail via @asafarim/email-templates",
     "sha": "a59d4212",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/a59d4212"
-  },
-  {
-    "date": "2026-12-25",
-    "title": "Resumatch: every AI step runs on the admin-console model",
-    "sha": "42e954e7",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/42e954e7"
   }
 ]
