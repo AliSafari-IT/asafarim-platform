@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-29",
+    "title": "Web: show ImmoStory AI and IGS-Pharma screenshots on the project cards",
+    "sha": "d11c9633",
+    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/d11c9633"
+  },
+  {
     "date": "2026-12-27",
     "title": "Web: category icons and panels in the app dock (app-dock 0.2.0)",
     "sha": "717eecee",
@@ -112,11 +118,5 @@
     "title": "Resumatch: every AI step runs on the admin-console model",
     "sha": "42e954e7",
     "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/42e954e7"
-  },
-  {
-    "date": "2026-12-24",
-    "title": "Deploy: warn on Discord when the virus scanner is unhealthy",
-    "sha": "1d2b4978",
-    "url": "https://github.com/AliSafari-IT/asafarim-platform/commit/1d2b4978"
   }
 ]
