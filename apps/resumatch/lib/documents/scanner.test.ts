@@ -116,7 +116,7 @@ describe("ClamAV INSTREAM protocol", () => {
     const { factory } = fakeConnection((_received, emit) => {
       queueMicrotask(() => emit("error", new Error("ECONNREFUSED")));
     });
-    const scanner = createClamAvScanner("clamav", 3310, { connectionFactory: factory });
+    const scanner = createClamAvScanner("clamav", 3310, { retryDelayMs: 0, connectionFactory: factory });
     const verdict = await scanner.scan(new Uint8Array([1]));
     expect(verdict).toEqual({
       outcome: "unavailable",
@@ -131,9 +131,9 @@ describe("ClamAV INSTREAM protocol", () => {
       const { factory } = fakeConnection(() => {
         // Never emits data or close — the daemon has hung.
       });
-      const scanner = createClamAvScanner("clamav", 3310, { timeoutMs: 50, connectionFactory: factory });
+      const scanner = createClamAvScanner("clamav", 3310, { timeoutMs: 50, retryDelayMs: 10, connectionFactory: factory });
       const pending = scanner.scan(new Uint8Array([1]));
-      await vi.advanceTimersByTimeAsync(60);
+      await vi.advanceTimersByTimeAsync(120);
       const verdict = await pending;
       expect(verdict).toEqual({
         outcome: "unavailable",
@@ -159,6 +159,49 @@ describe("ClamAV INSTREAM protocol", () => {
     expect(sent.readUInt32BE(17)).toBe(0);
     expect(sent.length).toBe(21);
   });
+});
+
+describe("a second try", () => {
+  /** Answers each connection with the next behavior in the list. */
+  function daemon(...behaviors: Parameters<typeof fakeConnection>[0][]) {
+    let connections = 0;
+    const scanner = createClamAvScanner("clamav", 3310, {
+      timeoutMs: 20,
+      retryDelayMs: 0,
+      connectionFactory: () => fakeConnection(behaviors[connections++]!).factory(),
+    });
+    return { scanner, connections: () => connections };
+  }
+  const silent = () => {};
+  const refused: Parameters<typeof fakeConnection>[0] = (_received, emit) => {
+    queueMicrotask(() => emit("error", new Error("ECONNREFUSED")));
+  };
+
+  it.each([["ran out of time", silent], ["was refused", refused]])("clears a file when the first try %s", async (_name, first) => {
+    const { scanner, connections } = daemon(first, respondWith("stream: OK\0"));
+    expect((await scanner.scan(new Uint8Array([1]))).outcome).toBe("clean");
+    expect(connections()).toBe(2);
+  });
+
+  it("still reports malware found on the second try", async () => {
+    const { scanner } = daemon(silent, respondWith("stream: Eicar-Test-Signature FOUND\0"));
+    expect(await scanner.scan(new Uint8Array([1]))).toMatchObject({ outcome: "infected" });
+  });
+
+  it("holds the file back after two failed tries", async () => {
+    const { scanner, connections } = daemon(silent, silent);
+    expect(await scanner.scan(new Uint8Array([1]))).toMatchObject({ outcome: "unavailable", detail: "timeout" });
+    expect(connections()).toBe(2);
+  });
+
+  it.each(["stream: OK\0", "stream: Eicar-Test-Signature FOUND\0", "INSTREAM size limit exceeded. ERROR\0", "garbage\0"])(
+    "does not try again after the answer %j",
+    async (answer) => {
+      const { scanner, connections } = daemon(respondWith(answer));
+      await scanner.scan(new Uint8Array([1]));
+      expect(connections()).toBe(1);
+    },
+  );
 });
 
 describe("scanner health check", () => {
