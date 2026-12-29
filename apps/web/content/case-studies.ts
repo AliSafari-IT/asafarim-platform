@@ -4,12 +4,15 @@
  * Facts come from the CV, this repository and the projects' own public sites
  * (checked December 2026). Say what works today; mark the rest as planned.
  * For employer-owned products, describe only Ali's own contribution and
- * nothing internal: no source, architecture, customers or roadmap.
+ * nothing internal: no source, architecture, customers or roadmap. Their
+ * screenshots show the public home page only.
  */
 import type { StaticImageData } from "next/image";
 import { HOME_APPS } from "./apps";
 import devtoolsShot from "./shots/asafarim-devtools.webp";
 import osShot from "./shots/asafarim-os.webp";
+import igsPharmaShot from "./shots/igs-pharma.webp";
+import immostoryShot from "./shots/immostory.webp";
 import rffmCalibration from "./shots/rffm-calibration.webp";
 import rffmExplorer from "./shots/rffm-explorer.webp";
 import testoraAbout from "./shots/testora-about.webp";
@@ -39,7 +42,7 @@ export interface CaseStudy {
   status: string;
   /** Shown on the home page; the first one is the flagship. */
   featured: boolean;
-  /** Real screenshots of the public site. None for employer products. */
+  /** Real screenshots of the public site. */
   screenshots: Screenshot[];
   /** The capability it demonstrates. */
   demonstrates: string;
@@ -266,7 +269,13 @@ export const caseStudies: CaseStudy[] = [
     stage: "production",
     status: "In production at Probex Belgium",
     featured: true,
-    screenshots: [],
+    screenshots: [
+      {
+        src: immostoryShot,
+        alt: "ImmoStory AI home page: a field to paste a property listing URL, which the product turns into a video.",
+        caption: "The public home page of immostory.ai, a product of Probex Belgium, December 2026.",
+      },
+    ],
     demonstrates: "Professional AI application development",
     overview:
       "ImmoStory AI is a product of Probex Belgium, where I work as an AI application developer. It was built by a team; this page covers only my part.",
@@ -347,7 +356,13 @@ export const caseStudies: CaseStudy[] = [
     stage: "beta",
     status: "Webshop in early access, Android app in testing",
     featured: false,
-    screenshots: [],
+    screenshots: [
+      {
+        src: igsPharmaShot,
+        alt: "IGS-Pharma webshop home page with product search, categories and a notice that the shop is a preview.",
+        caption: "The preview of the webshop on igs-pharma.be, December 2026. Orders are test orders until the launch in 2027.",
+      },
+    ],
     demonstrates: "Business workflows & operations",
     overview:
       "IGS-Pharma is a Belgian online pharmacy: a webshop for customers, a back office for the pharmacy team, and a companion mobile app.",

@@ -45,12 +45,15 @@ describe("portfolio content", () => {
     for (const c of caseStudies) expect(webDictionaries.en?.[`web.portfolio.stage.${c.stage}`], c.slug).toBeTruthy();
   });
 
+  it("shows a screenshot on every project card", () => {
+    for (const c of caseStudies) expect(c.screenshots.length, c.slug).toBeGreaterThan(0);
+  });
+
   it("marks ImmoStory as employer-owned, without its architecture or a repository", () => {
     const immo = caseStudies.find((c) => c.slug === "immostory");
     expect(immo?.ownership).toBe("employer");
     expect(immo?.architecture).toBeUndefined();
     expect(immo?.repository).toBeUndefined();
-    expect(immo?.screenshots).toEqual([]);
   });
 
   it("publishes no private contact details", () => {

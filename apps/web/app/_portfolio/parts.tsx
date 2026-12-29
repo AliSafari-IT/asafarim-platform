@@ -121,11 +121,7 @@ export function CaseStudyList({ items, t }: { items: CaseStudy[]; t: Translate }
       {items.map((item) => (
         <li key={item.slug}>
           <a href={`/work/${item.slug}`} className={s.case}>
-            {item.screenshots[0] ? (
-              <Shot shot={{ ...item.screenshots[0], alt: "" }} />
-            ) : item.ownership === "employer" ? (
-              <span className={s.noShot}>{t("web.portfolio.projects.noScreenshot")}</span>
-            ) : null}
+            {item.screenshots[0] ? <Shot shot={{ ...item.screenshots[0], alt: "" }} /> : null}
             <h3>{item.name}</h3>
             <p>{t(item.descKey)}</p>
             <span className={s.caseFoot}>
