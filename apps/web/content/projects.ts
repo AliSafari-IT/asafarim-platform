@@ -3,6 +3,7 @@
  */
 import { getPlatformLinks } from "@asafarim/ui";
 import { HOME_APPS } from "./apps";
+import { packageProjects } from "./packages";
 
 const links = getPlatformLinks();
 
@@ -74,6 +75,20 @@ export const projectGroups: ProjectGroup[] = [
         description:
           "S3-compatible object storage wrapper (AWS SDK v3) used for uploads and generated media across the product apps.",
         tech: ["AWS SDK", "TypeScript"],
+      },
+      {
+        name: "@asafarim/config",
+        status: "live",
+        description:
+          "Shared tooling configuration for ESLint, Prettier, TypeScript, and Tailwind.",
+        tech: ["TypeScript", "ESLint", "Prettier"],
+      },
+      {
+        name: "@asafarim/theme-toggle",
+        status: "live",
+        description:
+          "Shared light/dark mode toggle used across every app in the platform.",
+        tech: ["React", "TypeScript"],
       },
     ],
   },
@@ -215,36 +230,7 @@ export const projectGroups: ProjectGroup[] = [
     title: "Open source",
     kicker: "Packages",
     intro:
-      "Reusable libraries published to npm and GitHub as the platform's foundations mature.",
-    projects: [
-      {
-        name: "@asafarim/config",
-        status: "live",
-        description:
-          "Shared tooling configuration for ESLint, Prettier, TypeScript, and Tailwind.",
-        tech: ["TypeScript", "ESLint", "Prettier"],
-      },
-      {
-        name: "@asafarim/shared-i18n",
-        status: "live",
-        description:
-          "Internationalization utilities and locale dictionaries (English, Dutch, French, German, Luxembourgish) shared across apps.",
-        tech: ["TypeScript", "i18next"],
-      },
-      {
-        name: "@asafarim/country-language-selector",
-        status: "live",
-        description:
-          "React component for picking countries, regions, and languages with built-in data and region detection.",
-        tech: ["React", "TypeScript"],
-      },
-      {
-        name: "@asafarim/theme-toggle",
-        status: "live",
-        description:
-          "Shared light/dark mode toggle used across every app in the platform.",
-        tech: ["React", "TypeScript"],
-      },
-    ],
+      "Reusable packages published to npm, each with its install command and, where there is one, a live demo.",
+    projects: packageProjects,
   },
 ];
