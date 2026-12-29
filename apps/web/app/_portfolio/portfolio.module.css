@@ -592,19 +592,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
 }
-.noShot {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 8 / 5;
-  padding: 1.5rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 0.95rem;
-  text-align: center;
-}
-.case .shot,
-.case .noShot {
+.case .shot {
   margin-bottom: 1rem;
 }
 .flagship {
